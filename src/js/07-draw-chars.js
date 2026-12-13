@@ -1,4 +1,4 @@
-// Drawing characters and things: the bear, aliens, Zap-bots, friends, snacks and ship parts.
+// Drawing characters and things: the bear, aliens, Zap-bots, friends, snacks, ship parts, shards and the decoy.
 function drawBear(c, x, y, opts = {}) {
   const t = R.t, bob = R.moving ? Math.abs(Math.sin(R.walk)) * 3 : Math.sin(t * 2) * 0.8;
   const step = R.moving ? Math.sin(R.walk) * 4 : 0, sq = R.sneak ? 0.85 : 1;
@@ -36,6 +36,10 @@ function drawBear(c, x, y, opts = {}) {
   } else {
     c.fillStyle = '#2a1a12'; c.beginPath(); c.arc(10, -47, 2.4, 0, 7); c.fill();
   }
+  if (R.shielded && !opts.face) { // heat shield bubble over the lava
+    c.fillStyle = 'rgba(170,230,255,.28)'; c.strokeStyle = 'rgba(220,245,255,.9)'; c.lineWidth = 2.5;
+    c.beginPath(); c.ellipse(2, -30, 34, 40, 0, 0, 7); c.fill(); c.stroke();
+  }
   c.restore();
 }
 
@@ -44,12 +48,19 @@ function drawAlien(a, sitting) {
   if (!a.sleep && !sitting) shadow(x, y, 14, 5);
   // looking cone, so you can tell where they are watching
   if (!a.sleep && !disguised() && a.a !== undefined) {
-    ctx.fillStyle = a.shout > 0 ? 'rgba(255,90,90,.16)' : 'rgba(255,255,255,.12)';
-    ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.arc(x, y - 14, 115 * (R.sneak ? 0.6 : 1) * (isNight() ? 0.75 : 1), a.a - 0.8, a.a + 0.8); ctx.fill();
+    const D = P.diff;
+    ctx.fillStyle = a.shout > 0 ? 'rgba(255,90,90,.16)' : P.look.alienCone;
+    ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.arc(x, y - 14, D.alien * (R.sneak ? 0.6 : 1) * (isNight() ? 0.75 : 1), a.a - D.alienCone, a.a + D.alienCone); ctx.fill();
   }
   ctx.save(); ctx.translate(x, y + (sitting ? 0 : bob));
+  if (a.big) ctx.scale(1.25, 1.25);
   ctx.fillStyle = a.color; ctx.beginPath(); ctx.ellipse(0, -16, 15, 18, 0, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.ellipse(-5, -24, 5, 7, -0.3, 0, 7); ctx.fill();
+  if (a.guard) { // Frozzle guards wear helmets
+    ctx.fillStyle = '#53618a'; ctx.beginPath(); ctx.ellipse(0, -27, 15, 9, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(-15, -28, 30, 4);
+    ctx.fillStyle = '#9aa8c8'; ctx.beginPath(); ctx.moveTo(-4, -35); ctx.lineTo(0, -43); ctx.lineTo(4, -35); ctx.fill();
+  }
+  if (a.carries && S.parts[a.carries] === 'lost') drawShard(ctx, -15, -12, 9);
   const lx = Math.cos(a.a || 0) * 3, ly = Math.sin(a.a || 0) * 2;
   for (let i = 0; i < a.eyes; i++) {
     const ex = (i - (a.eyes - 1) / 2) * 10, ey = -40 - (i % 2) * 5;
@@ -64,21 +75,23 @@ function drawAlien(a, sitting) {
   if (a.shout > 4) { ctx.fillStyle = '#ff5c5c'; ctx.font = '900 26px Nunito, sans-serif'; ctx.fillText('!', x, y - 58); }
 }
 
+// yellow light: a normal Zap-bot. Purple light: a seeker that sees through your disguise
 function drawBotCone(b) {
   if (!visible(b.x, b.y, 300)) return;
-  const r = botRange(b), chase = b.mode === 'chase';
-  ctx.fillStyle = chase ? 'rgba(255,80,80,.22)' : disguised() ? 'rgba(160,255,200,.12)' : 'rgba(255,230,90,.28)';
+  const r = botRange(b), chase = b.mode === 'chase', cone = P.diff.cone;
+  ctx.fillStyle = chase ? 'rgba(255,80,80,.22)' : b.mode === 'decoy' ? 'rgba(255,158,199,.16)'
+    : b.seek ? 'rgba(190,120,255,.3)' : disguised() ? 'rgba(160,255,200,.12)' : 'rgba(255,230,90,.28)';
   ctx.beginPath(); ctx.moveTo(b.x, b.y);
-  if (chase) ctx.arc(b.x, b.y, r, 0, 7); else ctx.arc(b.x, b.y, r, b.a - 0.62, b.a + 0.62);
+  if (chase) ctx.arc(b.x, b.y, r, 0, 7); else ctx.arc(b.x, b.y, r, b.a - cone, b.a + cone);
   ctx.fill();
 }
 function drawBot(b) {
   const hov = Math.sin(R.t * 3 + b.id) * 3, y = b.y - 26 + hov;
   shadow(b.x - 4, b.y, 18, 6);
-  ctx.fillStyle = '#7d8aa0'; ctx.beginPath(); ctx.ellipse(b.x, y + 4, 24, 9, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#c9d3df'; ctx.beginPath(); ctx.ellipse(b.x, y, 24, 9, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#e8eef5'; ctx.beginPath(); ctx.ellipse(b.x, y - 4, 14, 14, 0, Math.PI, 0); ctx.fill();
-  const col = b.mode === 'chase' ? '#ff5050' : b.mode === 'search' ? '#ffb347' : '#ffe65a';
+  ctx.fillStyle = b.seek ? '#6a52a0' : '#7d8aa0'; ctx.beginPath(); ctx.ellipse(b.x, y + 4, 24, 9, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = b.seek ? '#a993dc' : '#c9d3df'; ctx.beginPath(); ctx.ellipse(b.x, y, 24, 9, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = b.seek ? '#d9ccf5' : '#e8eef5'; ctx.beginPath(); ctx.ellipse(b.x, y - 4, 14, 14, 0, Math.PI, 0); ctx.fill();
+  const col = b.mode === 'chase' ? '#ff5050' : b.mode === 'search' ? '#ffb347' : b.mode === 'decoy' ? '#ff9ec7' : b.seek ? '#d29bff' : '#ffe65a';
   ctx.fillStyle = col; ctx.beginPath(); ctx.arc(b.x + Math.cos(b.a) * 6, y - 8 + Math.sin(b.a) * 2, 5, 0, 7); ctx.fill();
   ctx.strokeStyle = '#7d8aa0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x, y - 18); ctx.lineTo(b.x, y - 26); ctx.stroke();
   ctx.fillStyle = col; ctx.beginPath(); ctx.arc(b.x, y - 27, 3, 0, 7); ctx.fill();
@@ -122,6 +135,39 @@ function drawFriend(c, id, x, y) {
     c.strokeStyle = '#8f9bb0'; c.lineWidth = 3; c.beginPath(); c.moveTo(14, -24); c.lineTo(24, -30 + Math.sin(t * 6) * 4); c.stroke();
     c.beginPath(); c.moveTo(0, -40); c.lineTo(0, -50); c.stroke();
     c.fillStyle = Math.sin(t * 5) > 0 ? '#d8f26a' : '#ff5c5c'; c.beginPath(); c.arc(0, -52, 3, 0, 7); c.fill();
+  } else if (id === 'nimbo') { // a little cloud-whale that floats above the snow
+    const f = Math.sin(t * 2) * 3;
+    c.translate(0, f - 6);
+    c.fillStyle = '#e9f2ff';
+    [[-12, -26, 13], [2, -32, 15], [14, -24, 11], [0, -18, 14]].forEach(([a, b, r]) => { c.beginPath(); c.arc(a, b, r, 0, 7); c.fill(); });
+    c.beginPath(); c.moveTo(-22, -24); c.quadraticCurveTo(-34, -34, -36, -22); c.quadraticCurveTo(-34, -16, -22, -18); c.fill();
+    c.fillStyle = '#bcd6f5'; c.beginPath(); c.ellipse(2, -14, 14, 5, 0, 0, Math.PI); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(8, -28, 2.6, 0, 7); c.arc(18, -27, 2.2, 0, 7); c.fill();
+    c.fillStyle = '#ffb0d0'; c.beginPath(); c.arc(14, -21, 3, 0, 7); c.fill();
+    c.fillStyle = '#bfe8ff'; for (let i = 0; i < 3; i++) { const k = (t * 0.8 + i / 3) % 1; c.globalAlpha = 1 - k; c.beginPath(); c.arc(2 + Math.sin(i * 2) * 4, -46 - k * 16, 2.5, 0, 7); c.fill(); }
+    c.globalAlpha = 1;
+  } else if (id === 'bix') { // frost beetle tinkerer with big goggles
+    c.fillStyle = '#2d5f6e'; [-10, 0, 10].forEach(dx => { c.fillRect(dx - 1.5, -8, 3, 8); });
+    c.fillStyle = '#4fb3a9'; c.beginPath(); c.ellipse(0, -18, 17, 14, 0, 0, 7); c.fill();
+    c.strokeStyle = '#2d7f78'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -31); c.lineTo(0, -5); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-7, -24, 5, 3, -0.4, 0, 7); c.fill();
+    c.fillStyle = '#2d6f7a'; c.beginPath(); c.arc(0, -36, 10, 0, 7); c.fill();
+    c.strokeStyle = '#2d6f7a'; c.lineWidth = 2; c.beginPath(); c.moveTo(-4, -44); c.lineTo(-9, -54); c.moveTo(4, -44); c.lineTo(9, -54); c.stroke();
+    c.fillStyle = '#d8f26a'; c.beginPath(); c.arc(-9, -55, 2.5, 0, 7); c.arc(9, -55, 2.5, 0, 7); c.fill();
+    c.fillStyle = '#d8f26a'; c.beginPath(); c.arc(-5, -37, 5.5, 0, 7); c.arc(5, -37, 5.5, 0, 7); c.fill();
+    c.fillStyle = '#bfe8ff'; c.beginPath(); c.arc(-5, -37, 3.6, 0, 7); c.arc(5, -37, 3.6, 0, 7); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(-4, -37, 1.6, 0, 7); c.arc(6, -37, 1.6, 0, 7); c.fill();
+    c.strokeStyle = '#9aa8c8'; c.lineWidth = 3; c.beginPath(); c.moveTo(14, -20); c.lineTo(24, -28 + Math.sin(t * 5) * 3); c.stroke();
+  } else if (id === 'pobble') { // fluffy snow-mite with a scarf and a mug of cocoa
+    c.fillStyle = '#ffffff';
+    for (let i = 0; i < 10; i++) { const a = i * 0.628; c.beginPath(); c.arc(Math.cos(a) * 14, -22 + Math.sin(a) * 14, 7, 0, 7); c.fill(); }
+    c.beginPath(); c.arc(0, -22, 15, 0, 7); c.fill();
+    c.fillStyle = '#ff5c5c'; rrect(c, -15, -14, 30, 6, 3); c.fill(); c.fillRect(6, -10, 6, 10);
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(0, -28, 7, 0, 7); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(1, -28, 3.6, 0, 7); c.fill();
+    c.fillStyle = '#ffb0d0'; c.beginPath(); c.arc(-8, -21, 2.5, 0, 7); c.arc(9, -21, 2.5, 0, 7); c.fill();
+    c.fillStyle = '#8a5a3b'; rrect(c, -26, -20, 10, 11, 3); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(-21, -26 - (t * 10) % 8, 2, 0, 7); c.fill();
   }
   c.restore();
 }
@@ -135,13 +181,19 @@ function drawSnack(k, x, y, s = 1) {
   else if (k === 'jelly') { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 10, 8 + Math.sin(R.t * 6) * 1.5, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(-10, 0, 20, 3); }
   else if (k === 'cake') { ctx.fillStyle = '#ff9ec7'; ctx.fillRect(-10, -4, 20, 10); ctx.fillStyle = col; ctx.fillRect(-10, -9, 20, 6); ctx.fillStyle = '#ff5c5c'; ctx.beginPath(); ctx.arc(0, -12, 3, 0, 7); ctx.fill(); }
   else if (k === 'noodle') { ctx.fillStyle = '#7b4dff'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 10, 4, 0, 0, 7); ctx.fill(); }
+  else if (k === 'fizz') { ctx.fillStyle = col; rrect(ctx, -5, -10, 10, 18, 3); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(-2, -14, 4, 5); ctx.beginPath(); ctx.arc(3, -16 - (R.t * 12) % 6, 1.6, 0, 7); ctx.fill(); }
+  else if (k === 'pepper') { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 11, 5, 0.4, 0, 7); ctx.fill(); ctx.fillStyle = '#7fe36b'; ctx.fillRect(-12, -7, 4, 4); }
+  else if (k === 'bun') { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 11, 8, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(-11, 0, 22, 4); ctx.fillStyle = '#ff5c3a'; ctx.beginPath(); ctx.arc(0, -4, 2.5, 0, 7); ctx.fill(); }
+  else if (k === 'melon') { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, 10, 0, 7); ctx.fill(); ctx.strokeStyle = '#5fae4a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, -7); ctx.quadraticCurveTo(0, 0, -6, 7); ctx.moveTo(4, -9); ctx.quadraticCurveTo(10, 0, 4, 9); ctx.stroke(); }
+  else if (k === 'pudding') { ctx.fillStyle = '#c98b4a'; ctx.beginPath(); ctx.moveTo(-11, 5); ctx.lineTo(-8, -8); ctx.lineTo(8, -8); ctx.lineTo(11, 5); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, -8, 8, 4, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ff5c5c'; ctx.beginPath(); ctx.arc(0, -12, 3, 0, 7); ctx.fill(); }
   else { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 10, 6, 0, 0, 7); ctx.fill(); }
   ctx.restore();
 }
 function drawPicnic(p) {
   shadow(p.x, p.y + 20, 60, 10);
   ctx.save(); ctx.translate(p.x, p.y);
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { ctx.fillStyle = (i + j) % 2 ? '#fff6ec' : '#ff7b5c'; ctx.fillRect(-55 + i * 22, -24 + j * 16, 22, 16); }
+  const [a, b] = P.look.blanket;
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { ctx.fillStyle = (i + j) % 2 ? b : a; ctx.fillRect(-55 + i * 22, -24 + j * 16, 22, 16); }
   ctx.restore();
   p.slots.forEach((sl, i) => { if (R.t >= sl.back) drawSnack(sl.k, p.x - 22 + i * 44, p.y); });
 }
@@ -157,19 +209,45 @@ function drawStall(s) {
 function drawCrystal(c) {
   shadow(c.x, c.y, 26, 8);
   if (R.t < c.back) { ctx.fillStyle = '#4a7f9a'; ctx.beginPath(); ctx.ellipse(c.x, c.y - 4, 14, 6, 0, 0, 7); ctx.fill(); return; }
-  [[-12, 26, '#46d7cf'], [0, 44, '#6ff5e8'], [12, 30, '#a8fff6']].forEach(([dx, h, col]) => {
+  const [c1, c2, c3] = P.look.crystal;
+  [[-12, 26, c1], [0, 44, c2], [12, 30, c3]].forEach(([dx, h, col]) => {
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(c.x + dx - 8, c.y); ctx.lineTo(c.x + dx, c.y - h); ctx.lineTo(c.x + dx + 8, c.y); ctx.fill();
   });
 }
+// a golden four-pointed shard of the Star Lantern
+function drawShard(c, x, y, s) {
+  c.fillStyle = '#ffe36b'; c.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, r = i % 2 ? 0.38 * s : s; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  c.closePath(); c.fill();
+  c.fillStyle = '#fffbe0'; c.beginPath(); c.arc(x, y, s * 0.25, 0, 7); c.fill();
+}
 function drawPart(k) {
-  const p = PART_SPOTS[k], f = Math.sin(R.t * 3) * 4;
+  const p = PARTS[k], f = Math.sin(R.t * 3) * 4;
   shadow(p.x, p.y, 22, 7);
   ctx.fillStyle = 'rgba(216,242,106,.25)'; ctx.beginPath(); ctx.arc(p.x, p.y - 20, 32 + f, 0, 7); ctx.fill();
-  if (k === 'engine') {
+  if (p.planet === 1) drawShard(ctx, p.x, p.y - 26 + f, 18);
+  else if (k === 'engine') {
     ctx.fillStyle = '#ff9a4d'; rrect(ctx, p.x - 16, p.y - 36 + f, 32, 30, 8); ctx.fill();
     ctx.fillStyle = '#6ff5e8'; ctx.beginPath(); ctx.arc(p.x, p.y - 21 + f, 8, 0, 7); ctx.fill();
   } else {
     ctx.fillStyle = '#ff5fa2'; ctx.beginPath(); ctx.moveTo(p.x, p.y - 56 + f); ctx.lineTo(p.x + 14, p.y - 22 + f); ctx.lineTo(p.x, p.y - 6 + f); ctx.lineTo(p.x - 14, p.y - 22 + f); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(p.x, p.y - 50 + f); ctx.lineTo(p.x + 6, p.y - 24 + f); ctx.lineTo(p.x, p.y - 26 + f); ctx.fill();
   }
+}
+
+// the decoy balloon: a bear head on a string, flickering just before it pops
+function drawDecoy(D) {
+  const left = D.until - R.t, y = D.y - 72 + Math.sin(R.t * 3) * 4;
+  shadow(D.x, D.y, 10, 4);
+  ctx.fillStyle = '#5a3a2a'; ctx.fillRect(D.x - 5, D.y - 7, 10, 7);
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(D.x, D.y - 7); ctx.quadraticCurveTo(D.x + 10, D.y - 36, D.x, y + 18); ctx.stroke();
+  if (left < 1.5) ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(R.t * 14));
+  ctx.fillStyle = '#c98a5e';
+  ctx.beginPath(); ctx.arc(D.x - 13, y - 14, 7, 0, 7); ctx.arc(D.x + 13, y - 14, 7, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(D.x, y, 19, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e8c39e'; ctx.beginPath(); ctx.ellipse(D.x, y + 6, 8, 6, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2a1a12'; ctx.beginPath(); ctx.arc(D.x - 7, y - 4, 2.4, 0, 7); ctx.arc(D.x + 7, y - 4, 2.4, 0, 7); ctx.arc(D.x, y + 4, 2.4, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(D.x - 8, y - 10, 5, 3, -0.5, 0, 7); ctx.fill();
+  ctx.globalAlpha = 1;
 }

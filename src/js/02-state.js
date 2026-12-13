@@ -6,18 +6,25 @@ const $ = id => document.getElementById(id);
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-// what gets saved
+// what gets saved. planet: 0 is Zibbo, 1 is Frozzle. seen2: been to Frozzle. won: the Star Lantern is lit
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
-  parts: { engine: 'lost', crystal: 'lost', chip: 'lost' },   // lost, found, fixed
-  x: 470, y: 1880, time: 60, shipFixed: false, flewHome: 0, talked: {}, tut: null,
+  parts: Object.fromEntries(Object.keys(PARTS).map(k => [k, 'lost'])),   // lost, found, fixed
+  x: 470, y: 1880, time: 60, shipFixed: false, talked: {}, tut: null,
+  planet: 0, seen2: false, won: false,
 });
 let S = fresh();
 
+// older saves only know the three ship parts, so fill in the rest
+function restore(data) {
+  S = Object.assign(fresh(), data);
+  S.parts = Object.assign(fresh().parts, data.parts);
+  if (!PLANETS[S.planet]) S.planet = 0;
+}
 function load() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) S = Object.assign(fresh(), JSON.parse(raw));
+    if (raw) restore(JSON.parse(raw));
     return !!raw;
   } catch (e) { return false; }
 }
@@ -30,29 +37,28 @@ window.claude?.hot?.snapshot?.(() => S);
 const R = {
   t: 0, dir: 1, walk: 0, moving: false, sneak: false, sneakToggle: false,
   disguise: false, disguiseBlownUntil: 0, cloakUntil: 0, cloakReady: 0,
-  fishing: null, dialog: null, caughtFlash: 0, flying: 0, playing: false,
+  fishing: null, dialog: null, caughtFlash: 0, flying: false, shielded: false, playing: false,
+  decoy: null, decoyReady: 0, riverHintAt: 0,
   bots: [], walkers: [], picnics: [], stalls: [], crystals: [], trees: [], rocks: [],
 };
 const capacity = () => S.owned.pouch ? 8 : 3;
-const speedOf = () => (S.owned.boots ? 230 : 150) * (R.sneak ? 0.55 : 1);
+const speedOf = () => (S.owned.boots ? 230 : 150) * (R.sneak ? (S.owned.paws ? 0.85 : 0.55) : 1);
 const isNight = () => { const p = (S.time % DAY_LEN) / DAY_LEN; return p > 0.62 && p < 0.97; };
 const cloaked = () => R.t < R.cloakUntil;
 const disguised = () => R.disguise && S.owned.disguise && R.t >= R.disguiseBlownUntil;
 
-// dirt paths between places (drawn only)
-const PATHS = [
-  [[470, 1880], [520, 1500], [560, 1200]],
-  [[600, 1300], [900, 1500], [1300, 1720]],
-  [[560, 1200], [900, 900], [1150, 820], [1500, 700]],
-  [[1650, 1900], [1950, 1870], [2150, 1858]],
-  [[1850, 700], [2080, 700], [2150, 720]],
-];
+// set up a planet: its data, trees and rocks, ground art and everyone on it
+function enterPlanet(n) {
+  S.planet = n; usePlanet(n);
+  makeWorld(); makeArt(); makeActors();
+  R.fishing = null; R.decoy = null;
+}
 
 function makeWorld() {
-  seed = 7;
+  seed = P.seed;
   R.trees = []; R.rocks = [];
   const blocked = (x, y, pad) =>
-    ZONES.some(z => z.name !== 'Crystal Caves' && x > z.x - pad && x < z.x + z.w + pad && y > z.y - pad && y < z.y + z.h + pad) ||
+    ZONES.some(z => !z.rocky && x > z.x - pad && x < z.x + z.w + pad && y > z.y - pad && y < z.y + z.h + pad) ||
     GOO.some(g => x > g.x - pad && x < g.x + g.w + pad && y > g.y - pad && y < g.y + g.h + pad) ||
     ((x - LAKE.x) / (LAKE.rx + pad)) ** 2 + ((y - LAKE.y) / (LAKE.ry + pad)) ** 2 < 1 ||
     PATHS.some(p => p.some((q, i) => i && segDist(x, y, p[i - 1], q) < pad + 20));
@@ -62,17 +68,17 @@ function makeWorld() {
   // scattered trees and rocks outside the busy places
   for (let i = 0; i < 900 && R.trees.length < 220; i++) {
     const x = 120 + rnd() * (W - 240), y = 120 + rnd() * (H - 240);
-    const inCave = x > 2290 && y < 1330;
+    const inCave = inRect(x, y, P.rocky);
     if (inCave) { if (rnd() < 0.5 && !blocked(x, y, 30) && !near(x, y, 110)) R.rocks.push({ x, y, s: 0.7 + rnd() * 0.7, cave: true }); continue; }
     if (blocked(x, y, 40) || near(x, y, 90)) continue;
     if (rnd() < 0.8) R.trees.push(tree(x, y, 0.8 + rnd() * 0.6)); else R.rocks.push({ x, y, s: 0.6 + rnd() * 0.6 });
   }
   // a few cosy trees inside the crash site and friend hollow
-  [[230, 1770], [720, 2220], [740, 1760], [340, 1300], [880, 960], [330, 920]].forEach(([x, y]) => R.trees.push(tree(x, y, 1)));
+  P.cosy.forEach(([x, y]) => R.trees.push(tree(x, y, 1)));
   R.trees.sort((a, b) => a.y - b.y);
 }
 function tree(x, y, s) {
-  const caps = ['#ff7b5c', '#ffb0d0', '#b49bff', '#ffc65c', '#ff8fa3'];
+  const caps = P.look.caps;
   return { x, y, s, r: 30 * s, cap: caps[Math.floor(rnd() * caps.length)], spots: rnd() };
 }
 function segDist(x, y, a, b) {
@@ -82,21 +88,22 @@ function segDist(x, y, a, b) {
 }
 // keep decor away from things you need to reach
 function near(x, y, d) {
-  return [...FRIENDS, ...PICNICS, ...STALLS, ...CRYSTALS, PART_SPOTS.crystal, SHIP].some(p => dist(x, y, p.x, p.y) < d) ||
+  const spots = partsOn(P.id).map(k => PARTS[k]).filter(p => p.x != null);
+  return [...FRIENDS, ...PICNICS, ...STALLS, ...CRYSTALS, ...spots, SHIP].some(p => dist(x, y, p.x, p.y) < d) ||
     HOUSES.some(h => x > h.x - d && x < h.x + h.w + d && y > h.y - d && y < h.y + h.h + d) ||
     GRASS.some(g => x > g.x - 30 && x < g.x + g.w + 30 && y > g.y - 30 && y < g.y + g.h + 30);
 }
 
 function makeActors() {
-  R.bots = BOT_ROUTES.map((route, i) => ({
-    route, leg: 1, x: route[0][0], y: route[0][1], a: 0, mode: 'patrol',
-    lastX: 0, lastY: 0, lost: 0, wait: 0, hx: route[0][0], hy: route[0][1], id: i,
+  R.bots = BOT_ROUTES.map(({ r: route, seek }, i) => ({
+    route, seek: !!seek, leg: 1, x: route[0][0], y: route[0][1], a: 0, mode: 'patrol',
+    lastX: 0, lastY: 0, lost: 0, wait: 0, id: i,
   }));
-  R.walkers = WALKERS.map((route, i) => ({ route, leg: 1, x: route[0][0], y: route[0][1], a: 0, shout: 0, color: i ? '#ffd166' : '#a6e86a', eyes: i + 2 }));
-  const alienColors = ['#b6a3ff', '#ffd166', '#7fd6ff', '#ff9ec7', '#a6e86a', '#ffb07a'];
-  const look = i => ({ a: i * 1.7, want: i * 1.7, turn: 1 + i % 3, shout: 0, sleep: false });
-  R.picnics = PICNICS.map((p, i) => ({ ...p, slots: p.menu.map(k => ({ k, back: 0 })), alien: { x: p.x + 50, y: p.y - 4, color: alienColors[i], eyes: 1 + (i % 3), ...look(i) } }));
-  R.stalls = STALLS.map((s, i) => ({ ...s, slots: s.menu.map(k => ({ k, back: 0 })), alien: { x: s.x, y: s.y - 46, color: s.color === '#7b4dff' ? '#ffd166' : '#b6a3ff', eyes: 2, ...look(i + 3) } }));
+  const guard = P.diff.guards;
+  R.walkers = WALKERS.map(w => ({ route: w.r, leg: 1, x: w.r[0][0], y: w.r[0][1], a: 0, shout: 0, color: w.color, eyes: w.eyes, guard, big: !!w.big, carries: w.carries }));
+  const look = i => ({ a: i * 1.7, want: i * 1.7, turn: 1 + i % 3, shout: 0, sleep: false, guard });
+  R.picnics = PICNICS.map((p, i) => ({ ...p, slots: p.menu.map(k => ({ k, back: 0 })), alien: { x: p.x + 50, y: p.y - 4, color: P.alienColors[i % P.alienColors.length], eyes: 1 + (i % 3), ...look(i) } }));
+  R.stalls = STALLS.map((s, i) => ({ ...s, slots: s.menu.map(k => ({ k, back: 0 })), alien: { x: s.x, y: s.y - 46, color: s.keeper || '#b6a3ff', eyes: 2, ...look(i + 3) } }));
   R.crystals = CRYSTALS.map(c => ({ ...c, back: 0 }));
 }
 

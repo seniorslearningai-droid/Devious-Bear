@@ -1,9 +1,9 @@
 // Step-by-step tutorial. Each step shows a hint and an arrow, and ends when you do the thing it asks.
-// S.tut is the current step number while the tutorial runs, or null when it is off.
+// S.tut is the current step number while the tutorial runs, or null when it is off. It only runs on Zibbo.
 const touch = () => matchMedia('(pointer:coarse)').matches;
 const friendAt = id => FRIENDS.find(f => f.id === id);
 const nearestOf = list => list.reduce((b, p) => dist(S.x, S.y, p.x, p.y) < dist(S.x, S.y, b.x, b.y) ? p : b);
-const MEADOW = ZONES.find(z => z.name === 'Picnic Meadow');
+const MEADOW = PLANETS[0].zones.find(z => z.name === 'Picnic Meadow');
 
 const TUT = [
   { done: 'move',
@@ -33,7 +33,7 @@ const TUT = [
 let tutMoved = 0, tutTimer = 0, tutShown = '';
 function tutStart() { S.tut = 0; tutMoved = tutTimer = 0; tutShown = ''; }
 function tutEnd() { S.tut = null; $('tut').hidden = true; save(); }
-function tutStep() { return S.tut == null ? null : TUT[S.tut]; }
+function tutStep() { return S.tut == null || P.id !== 0 ? null : TUT[S.tut]; }
 function tutEvent(name) {
   const st = tutStep();
   if (!st || st.done !== name) return;

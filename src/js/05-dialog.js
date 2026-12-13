@@ -1,4 +1,5 @@
-// Talking to friends: Zip's shop, Glorp's snack shack, Mossa's hints and Tik's repairs.
+// Talking to friends. Zibbo: Zip's shop, Glorp's snack shack, Mossa's hints. Frozzle: Bix's gizmos,
+// Pobble's cocoa hut and Nimbo's Star Lantern. Tik repairs the ship and flies you between planets.
 function openDialog(id) {
   R.dialog = id; R.fishing = null;
   S.talked[id] = (S.talked[id] || 0) + 1;
@@ -33,40 +34,66 @@ function say(text, opts) {
 
 function renderDialog(extra) {
   const id = R.dialog;
-  if (id === 'zip') {
-    const first = S.talked.zip === 1 && !Object.keys(S.owned).length;
-    say(extra || (first
-      ? 'Whoa, a bear! From space! I\'m Zip. I build gadgets out of crashed-ship bits. You bring star-bits, I make you sneakier. Deal?'
-      : `Fresh gadgets, still warm! You have ${S.coins} star-bits.`),
-      GADGETS.map(g => ({
-        label: g.name + (g.key && !matchMedia('(pointer:coarse)').matches ? `  (press ${g.key})` : ''), sub: g.about, buy: !S.owned[g.id] && S.coins >= g.cost,
-        price: S.owned[g.id] ? 'Owned' : g.cost + ' bits', off: S.owned[g.id],
-        fn: () => buy(g),
-      })));
-  } else if (id === 'glorp') {
-    const total = S.pouch.reduce((s, k) => s + ITEMS[k].value, 0);
-    say(extra || (S.pouch.length
-      ? `Ooh, is that ${ITEMS[S.pouch[0]].name.toLowerCase()} I smell? I'll give you ${total} star-bits for the lot. Wobble wobble!`
-      : 'Hello, fuzzy friend! Bring me picnic snacks, fish or sky crystals and I\'ll pay you in star-bits.'),
-      [
-        { label: S.pouch.length ? `Sell everything (${S.pouch.length} things)` : 'Nothing to sell yet', price: total ? total + ' bits' : '', off: !S.pouch.length, buy: !!S.pouch.length, fn: sell },
-        { label: 'What sells best?', fn: () => renderDialog('Fancy village snacks like comet cake pay the most, but the stall keepers watch closely. Sky crystals from the caves and moon rays (they only bite at night) are worth a lot too.') },
-        { label: 'Tell me about the Comet Carp', fn: () => renderDialog('The Comet Carp lives in Glow Lake. It ate something shiny that fell from your ship! It only comes up at night, so fish from the dock after dark.') },
-      ]);
-  } else if (id === 'mossa') {
+  if (id === 'zip' || id === 'bix') shopDialog(id, extra);
+  else if (id === 'glorp' || id === 'pobble') buyerDialog(id, extra);
+  else if (id === 'mossa') {
     say(extra || hint(), [
       { label: 'Any other tips?', fn: () => renderDialog(TIPS[(S.talked.mossa + R.t | 0) % TIPS.length]) },
       { label: 'What do the gadgets do?', fn: () => renderDialog('The disguise fools the Zap-bots. Hover boots make you fast. Cloak fur makes you see-through for a moment. And a jet pack carries you over the goo river. Zip sells them all.') },
     ]);
-  } else if (id === 'tik') tikDialog(extra);
+  } else if (id === 'nimbo') nimboDialog(extra);
+  else if (id === 'tik') tikDialog(extra);
 }
 
+// Zip and Bix sell gadgets
+function shopDialog(id, extra) {
+  const list = GADGETS.filter(g => g.shop === id);
+  const first = S.talked[id] === 1 && !list.some(g => S.owned[g.id]);
+  const hello = id === 'zip'
+    ? (first ? 'Whoa, a bear! From space! I\'m Zip. I build gadgets out of crashed-ship bits. You bring star-bits, I make you sneakier. Deal?'
+      : `Fresh gadgets, still warm! You have ${S.coins} star-bits.`)
+    : (first ? 'Bzzt! A bear on Frozzle! I\'m Bix. Boss Blorb\'s guards are the toughest in the galaxy, so you\'ll want my gizmos. They\'re not cheap, though!'
+      : `Frosty gizmos, fresh off the bench! You have ${S.coins} star-bits.`);
+  say(extra || hello, list.map(g => ({
+    label: g.name + (g.key && !matchMedia('(pointer:coarse)').matches ? `  (press ${g.key})` : ''), sub: g.about, buy: !S.owned[g.id] && S.coins >= g.cost,
+    price: S.owned[g.id] ? 'Owned' : g.cost + ' bits', off: S.owned[g.id],
+    fn: () => buy(g),
+  })));
+}
 function buy(g) {
   if (S.owned[g.id]) return;
   if (S.coins < g.cost) return renderDialog(`That one is ${g.cost} star-bits. You have ${S.coins}. Come back soon!`);
   S.coins -= g.cost; S.owned[g.id] = true; save();
-  const how = { disguise: 'Press Q (or the Disguise button) to put it on.', cloak: 'Press Space (or the Cloak button) to vanish.', jet: 'Just walk into the goo river and you\'ll fly over it.', rod: 'Go to the dock on Glow Lake and press E.', boots: 'Zoom zoom!', pouch: 'Room for 8 things now.', magnet: 'Snacks will jump to you from further away.' }[g.id];
+  const how = {
+    disguise: 'Press Q (or the Disguise button) to put it on.', cloak: 'Press Space (or the Cloak button) to vanish.',
+    jet: 'Just walk into the goo river and you\'ll fly over it.', rod: 'Go to the dock on the lake and press E.',
+    boots: 'Zoom zoom!', pouch: 'Room for 8 things now.', magnet: 'Snacks will jump to you from further away.',
+    paws: 'Sneak, sneak, sneak!', decoy: 'Press F (or the Decoy button) to let it go.',
+    shield: 'Walk into the lava river and the bubble keeps you cool.',
+  }[g.id];
   renderDialog(`One ${g.name.toLowerCase()}, coming up! ${how}`);
+}
+
+// Glorp and Pobble buy whatever is in your pouch
+function buyerDialog(id, extra) {
+  const total = S.pouch.reduce((s, k) => s + ITEMS[k].value, 0);
+  const zib = id === 'glorp', what = S.pouch.length ? ITEMS[S.pouch[0]].name.toLowerCase() : '';
+  const text = zib
+    ? (S.pouch.length ? `Ooh, is that ${what} I smell? I'll give you ${total} star-bits for the lot. Wobble wobble!`
+      : 'Hello, fuzzy friend! Bring me picnic snacks, fish or sky crystals and I\'ll pay you in star-bits.')
+    : (S.pouch.length ? `Brrr, is that ${what}? Yummy! I'll give you ${total} star-bits for the lot.`
+      : 'Hello, fluffy friend! I\'m Pobble. I make cocoa for the whole camp, and I buy snacks, fish and ember stones. Bring me anything tasty!');
+  const talk = zib ? [
+    { label: 'What sells best?', fn: () => renderDialog('Fancy village snacks like comet cake pay the most, but the stall keepers watch closely. Sky crystals from the caves and moon rays (they only bite at night) are worth a lot too.') },
+    { label: 'Tell me about the Comet Carp', fn: () => renderDialog('The Comet Carp lives in Glow Lake. It ate something shiny that fell from your ship! It only comes up at night, so fish from the dock after dark.') },
+  ] : [
+    { label: 'What sells best?', fn: () => renderDialog('Royal pudding from the Frost Market pays the most, and moon melons are good too. Ember stones from the Fire Fields sell well, if you can get across the lava.') },
+    { label: 'Who is Boss Blorb?', fn: () => renderDialog('Boss Blorb is the grumpy boss of the fort up north. Blorb\'s guards smashed Nimbo\'s Star Lantern and hid the shards, and now every night is colder than the last. Brrr!') },
+  ];
+  say(extra || text, [
+    { label: S.pouch.length ? `Sell everything (${S.pouch.length} things)` : 'Nothing to sell yet', price: total ? total + ' bits' : '', off: !S.pouch.length, buy: !!S.pouch.length, fn: sell },
+    ...talk,
+  ]);
 }
 function sell() {
   if (!S.pouch.length) return;
@@ -75,41 +102,87 @@ function sell() {
   renderDialog(`Mmm, thank you! Here are ${total} star-bits. You have ${S.coins} now.`);
 }
 
+// Tik: ship repairs on Zibbo, and flights between the planets once the ship works
 function tikDialog(extra) {
-  const found = Object.keys(PARTS).filter(k => S.parts[k] === 'found');
-  const fixed = Object.keys(PARTS).filter(k => S.parts[k] === 'fixed');
-  const list = Object.keys(PARTS).map(k => `${PARTS[k].name}: ${S.parts[k] === 'fixed' ? 'fixed' : S.parts[k] === 'found' ? 'in your paws' : 'missing'}`).join('. ');
+  if (P.id === 1) {
+    return say(extra || (S.won ? 'Beep boop! Frozzle is toasty now. My bolts have finally thawed.'
+      : 'Beep! Brrr, my bolts are freezing. Nimbo in Glim Camp needs your help. I can fly you back to Zibbo any time.'),
+      [{ label: 'Fly back to Zibbo', sub: 'Visit Zip, Glorp and Mossa', buy: true, fn: () => travel(0) }]);
+  }
+  const ks = partsOn(0);
+  const found = ks.filter(k => S.parts[k] === 'found');
+  const fixed = ks.filter(k => S.parts[k] === 'fixed');
+  const list = ks.map(k => `${PARTS[k].name}: ${S.parts[k] === 'fixed' ? 'fixed' : S.parts[k] === 'found' ? 'in your paws' : 'missing'}`).join('. ');
   const opts = [];
   if (found.length) opts.push({ label: `Give Tik the ${found.map(k => PARTS[k].name).join(' and ')}`, buy: true, fn: install });
-  if (S.shipFixed) opts.push({ label: 'Fly home', sub: 'Take the ship for a spin', buy: true, fn: flyHome });
+  if (S.shipFixed) opts.push({ label: 'Fly to planet Frozzle', sub: S.seen2 ? 'Back to the icy planet' : 'Tougher guards and five lost lantern shards', buy: true, fn: () => travel(1) });
   say(extra || (S.shipFixed
-    ? 'Beep boop! The ship is ready whenever you are. Or stay. Zibbo likes you.'
+    ? (S.won ? 'Beep boop! The ship is ready whenever you are.' : 'Beep boop! The ship works! My radio hears a call for help from an icy planet called Frozzle. Shall we go?')
     : `Beep! Repair report. ${list}. ${fixed.length + found.length < 3 ? 'Ask Mossa where to look.' : ''}`), opts);
 }
 function install() {
-  for (const k in PARTS) if (S.parts[k] === 'found') S.parts[k] = 'fixed';
-  const done = Object.values(S.parts).every(v => v === 'fixed');
-  if (done && !S.shipFixed) {
+  const ks = partsOn(0);
+  ks.forEach(k => { if (S.parts[k] === 'found') S.parts[k] = 'fixed'; });
+  const left = ks.filter(k => S.parts[k] !== 'fixed').length;
+  if (!left && !S.shipFixed) {
     S.shipFixed = true; save(); closeDialog();
-    $('endText').textContent = 'Tik tightens the last bolt and the engine hums. You can fly home any time by talking to Tik, or stay and keep exploring Zibbo with your friends.';
-    $('ending').hidden = false; R.playing = false;
+    showCard('The ship is fixed!', 'Tik tightens the last bolt and the engine hums. Then the radio crackles: someone on the icy planet Frozzle needs help! Talk to Tik when you\'re ready to fly there. The guards on Frozzle are much tougher, so stock up on gadgets first.');
     return;
   }
   save();
-  tikDialog('Whirr, clank, ding! Installed. ' + (done ? '' : 'Just ' + Object.values(S.parts).filter(v => v !== 'fixed').length + ' more to go.'));
+  tikDialog('Whirr, clank, ding! Installed. ' + (left ? `Just ${left} more to go.` : ''));
 }
-function flyHome() {
-  S.flewHome++; save(); closeDialog();
-  $('endText').textContent = S.flewHome > 1
-    ? 'Another loop around the two moons! Zip, Glorp, Mossa and Tik wave from below as you glide back down.'
-    : 'You blast off past the two moons and look back at Zibbo glowing below. Then you remember Glorp\'s snack shack, Zip\'s gadgets and Mossa\'s stories. You turn the ship around. Zibbo is home now.';
+function travel(to) {
+  closeDialog();
+  if (S.tut != null) tutEnd();
+  enterPlanet(to);
+  S.x = P.spawn.x; S.y = P.spawn.y;
+  R.caughtFlash = 1.2;
+  if (to === 1 && !S.seen2) {
+    S.seen2 = true;
+    showCard('Planet Frozzle', 'Brrr! Tik lands the ship on an icy planet with a bubbling lava river. The Zap-bots here fly faster than you can walk, and the purple ones see right through your disguise. The aliens never sleep, and they see further too. Find Nimbo the cloud-whale in Glim Camp, just north of the ship.', 'Let\'s go');
+  } else toast(to ? 'Whoosh! Back on chilly Frozzle.' : 'Whoosh! Back on cosy Zibbo.', 3);
+  save();
+}
+// a big card over the game: the ship is fixed, a new planet, you won
+function showCard(title, text, button = 'Keep exploring') {
+  $('endTitle').textContent = title; $('endText').textContent = text; $('bStay').textContent = button;
   $('ending').hidden = false; R.playing = false;
+  setTimeout(() => $('bStay').focus({ preventScroll: true }), 0);
+}
+
+// Nimbo: the Star Lantern and its five shards
+function nimboDialog(extra) {
+  const ks = partsOn(1);
+  const found = ks.filter(k => S.parts[k] === 'found');
+  const fixed = ks.filter(k => S.parts[k] === 'fixed');
+  const opts = [];
+  if (found.length) opts.push({ label: `Give Nimbo the ${found.map(k => PARTS[k].name).join(' and ')}`, buy: true, fn: giveShards });
+  opts.push({ label: 'Any tips?', fn: () => renderDialog(TIPS2[(S.talked.nimbo + R.t | 0) % TIPS2.length]) });
+  opts.push({ label: 'What happened to the lantern?', fn: () => renderDialog('The Star Lantern keeps Frozzle warm. Boss Blorb thought it was too bright for napping, so Blorb\'s guards smashed it and hid the five shards all over the planet. Every night since has been colder than the last.') });
+  const first = S.talked.nimbo === 1 && !fixed.length;
+  say(extra || (S.won ? 'The Star Lantern is shining and Frozzle is cosy again. Thank you, little bear!'
+    : first ? 'Oh! A bear! I\'m Nimbo. I look after the Star Lantern that keeps Frozzle warm, but it was smashed and its five shards were hidden all over the planet. Could you find them? ' + hint2()
+    : `The Star Lantern has ${fixed.length} of 5 shards. ${hint2()}`), opts);
+}
+function giveShards() {
+  const ks = partsOn(1);
+  ks.forEach(k => { if (S.parts[k] === 'found') S.parts[k] = 'fixed'; });
+  const left = ks.filter(k => S.parts[k] !== 'fixed').length;
+  if (!left && !S.won) {
+    S.won = true; save(); closeDialog();
+    showCard('You won!', 'Nimbo clicks the last shard into place and the Star Lantern blazes. Warm light spreads across Frozzle, the frost melts off every roof, and even Boss Blorb comes out to warm up. You beat Devious Bear! Keep exploring, or fly between Zibbo and Frozzle with Tik any time.');
+    return;
+  }
+  save();
+  nimboDialog(`Click! The shard glows inside the Star Lantern. ${left} more to go. ${hint2()}`);
 }
 
 function hint() {
   const o = S.owned, p = S.parts;
-  if (S.shipFixed) return 'Your ship is fixed, little bear. Fly home if you like, but the picnics will miss you.';
-  if (Object.values(p).includes('found')) return 'You have a ship part! Take it to Tik at your ship, just over there.';
+  if (S.won) return 'You lit the Star Lantern on Frozzle! All of Zibbo is proud of you, little bear.';
+  if (S.shipFixed) return 'Your ship is fixed! Tik can fly you to the icy planet Frozzle, where someone needs help. Its guards are much tougher, so hover boots and cloak fur from Zip will help a lot.';
+  if (partsOn(0).some(k => p[k] === 'found')) return 'You have a ship part! Take it to Tik at your ship, just over there.';
   if (S.pouch.length && S.coins < 30) return 'Glorp in Friend Hollow, just north of here, will buy those for star-bits.';
   if (!o.disguise && S.coins < 30) return 'Your ship needs three parts, but first you need star-bits. Picnic Meadow is east. The aliens there look one way at a time: sneak up behind them (hold Shift) and press E to grab a snack. Stay out of the Zap-bots\' yellow light!';
   if (!o.disguise) return 'You have enough for Zip\'s alien disguise! With it on, the Zap-bots leave you alone, as long as nobody sees you grab anything.';
@@ -127,4 +200,27 @@ const TIPS = [
   'Village stall snacks are worth the most, but stall keepers look around a lot.',
   'If a Zap-bot catches you, your pouch spills. Sell your snacks often!',
   'With the snack magnet you can grab snacks from much further away, out of the aliens\' sight.',
+];
+
+// Nimbo's advice on Frozzle: one shard at a time, easiest first
+function hint2() {
+  const o = S.owned, p = S.parts;
+  if (S.won) return 'Frozzle is warm again, all thanks to you.';
+  if (partsOn(1).some(k => p[k] === 'found')) return 'Is that a shard in your paws? Give it to me and I\'ll fit it into the lantern!';
+  if (S.coins < 60 && !o.decoy) return 'You\'ll need star-bits for Bix\'s gizmos. The Icicle Camp, west of your ship, has snacks, but these aliens never sleep and see far. Sell to Pobble, right here in Glim Camp.';
+  if (p.market === 'lost') return 'One shard sits in front of a stall in the middle of the Frost Market. Wait until the stall keeper looks away, then sneak in. If anyone sees you reach for it, it gets snatched back.';
+  if (p.pocket === 'lost') return 'Captain Grumm, the big guard in the helmet, carries a shard. Grumm marches around the Frost Market and below the fort. Sneak up from behind and press E.';
+  if (p.night === 'lost') return 'The Moon shard only shows up at night, in the middle of the Glowshroom Ring in the north-east. The night owls there stay awake, so watch where they look.';
+  if (p.vault === 'lost') return 'Boss Blorb keeps a shard in the vault up north. Purple Zap-bots guard it, and they see right through disguises. Cloak fur from Zip or a decoy balloon from Bix will help you slip in.';
+  if (!o.shield) return 'The last shard is in the Fire Fields, across the lava river to the west. Only Bix\'s heat shield gets you across: 220 star-bits.';
+  if (p.lava === 'lost') return 'Walk across the lava with your heat shield. The Fire shard is deep in the Fire Fields, and a purple Zap-bot guards it. Ember stones there sell for a lot.';
+  return 'Keep looking, little bear!';
+}
+const TIPS2 = [
+  'Purple Zap-bots see right through your disguise. The yellow ones are still fooled by it.',
+  'Frozzle aliens never sleep, but at night they can\'t see as far.',
+  'A decoy balloon makes every Zap-bot and alien nearby stare at it. Perfect for sneaking past!',
+  'Zap-bots here fly faster than a walking bear. Hover boots, frost ferns or cloak fur will get you away.',
+  'Frost ferns hide you just like glow-grass on Zibbo. Sneak inside one and nobody can see you.',
+  'Quiet paws from Bix let you sneak almost as fast as you walk.',
 ];

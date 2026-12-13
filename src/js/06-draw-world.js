@@ -1,4 +1,5 @@
-// Drawing the planet: ground, paths, goo, lake, grass, buildings, trees and night light.
+// Drawing the planet: ground, paths, river, lake, grass, buildings, trees, the Star Lantern and night light.
+// Colours come from the planet's "look" in 01-data.js.
 const cv = $('cv'), ctx = cv.getContext('2d');
 const cam = { x: 0, y: 0, z: 1, w: 0, h: 0 };
 let groundPat = null, grassBlades = [];
@@ -15,14 +16,15 @@ resizer.observe(cv);
 
 function makeArt() {
   // speckled alien turf
+  const [base, light, dark, dot] = P.look.ground;
   const p = document.createElement('canvas'); p.width = p.height = 160;
-  const g = p.getContext('2d'); g.fillStyle = '#3e9e8f'; g.fillRect(0, 0, 160, 160);
+  const g = p.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 160, 160);
   seed = 99;
   for (let i = 0; i < 60; i++) {
-    g.fillStyle = rnd() < 0.5 ? '#46ab9b' : '#378f82';
+    g.fillStyle = rnd() < 0.5 ? light : dark;
     g.beginPath(); g.ellipse(rnd() * 160, rnd() * 160, 2 + rnd() * 5, 1.5 + rnd() * 2, 0, 0, 7); g.fill();
   }
-  for (let i = 0; i < 6; i++) { g.fillStyle = '#ffd6f0'; g.beginPath(); g.arc(rnd() * 160, rnd() * 160, 1.6, 0, 7); g.fill(); }
+  for (let i = 0; i < 6; i++) { g.fillStyle = dot; g.beginPath(); g.arc(rnd() * 160, rnd() * 160, 1.6, 0, 7); g.fill(); }
   groundPat = ctx.createPattern(p, 'repeat');
   grassBlades = GRASS.map(gr => { const b = []; for (let i = 0; i < gr.w * gr.h / 260; i++) b.push([gr.x + 6 + rnd() * (gr.w - 12), gr.y + 10 + rnd() * (gr.h - 12), 0.7 + rnd() * 0.6, rnd() * 6]); return b.sort((a, c) => a[1] - c[1]); });
 }
@@ -43,52 +45,67 @@ function drawGround() {
   for (const z of ZONES) {
     ctx.fillStyle = z.ground; rrect(ctx, z.x, z.y, z.w, z.h, 90); ctx.fill();
   }
-  // village paving circles
-  ctx.fillStyle = '#e6c898';
-  [[1400, 470, 120], [1700, 470, 110], [1560, 760, 90]].forEach(([x, y, r]) => { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.6, 0, 0, 7); ctx.fill(); });
-  // cave floor glints
-  ctx.fillStyle = '#4a4380';
-  seed = 5; for (let i = 0; i < 40; i++) { ctx.beginPath(); ctx.ellipse(2320 + rnd() * 820, 100 + rnd() * 1180, 20 + rnd() * 40, 10 + rnd() * 16, 0, 0, 7); ctx.fill(); }
+  const L = P.look;
+  // paving circles in the village or market
+  ctx.fillStyle = L.pave;
+  P.pave.forEach(([x, y, r]) => { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.6, 0, 0, 7); ctx.fill(); });
+  // cave or fire-field floor glints
+  ctx.fillStyle = L.glint;
+  for (const gl of P.glints) { seed = gl.seed; for (let i = 0; i < gl.n; i++) { ctx.beginPath(); ctx.ellipse(gl.x + rnd() * gl.w, gl.y + rnd() * gl.h, 20 + rnd() * 40, 10 + rnd() * 16, 0, 0, 7); ctx.fill(); } }
   // paths
   ctx.lineCap = ctx.lineJoin = 'round';
-  for (const [w, col] of [[50, '#d9b486'], [38, '#ecd2a4']]) {
+  for (const [w, col] of [[50, L.path[0]], [38, L.path[1]]]) {
     ctx.strokeStyle = col; ctx.lineWidth = w;
     for (const p of PATHS) { ctx.beginPath(); p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
   }
-  // garden beds inside the Mayor's fence
+  // inside the fence: flower beds in the Mayor's garden, stone tiles in Blorb's vault
   const g = GARDEN;
-  ctx.fillStyle = '#7fcf6a'; rrect(ctx, g.x + 10, g.y + 10, g.w - 20, g.h - 20, 20); ctx.fill();
-  ctx.fillStyle = '#ffe36b';
-  seed = 3; for (let i = 0; i < 26; i++) { const x = g.x + 26 + rnd() * (g.w - 52), y = g.y + 26 + rnd() * (g.h - 60); if (dist(x, y, PART_SPOTS.engine.x, PART_SPOTS.engine.y) > 40) { ctx.fillStyle = ['#ffe36b', '#ff8fa3', '#b49bff'][i % 3]; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); } }
+  ctx.fillStyle = L.bed; rrect(ctx, g.x + 10, g.y + 10, g.w - 20, g.h - 20, 20); ctx.fill();
+  const spots = partsOn(P.id).map(k => PARTS[k]).filter(p => p.x != null);
+  if (L.flowers.length) {
+    seed = 3; for (let i = 0; i < 26; i++) { const x = g.x + 26 + rnd() * (g.w - 52), y = g.y + 26 + rnd() * (g.h - 60); if (spots.every(p => dist(x, y, p.x, p.y) > 40)) { ctx.fillStyle = L.flowers[i % L.flowers.length]; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); } }
+  } else {
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2;
+    for (let x = g.x + 50; x < g.x + g.w - 20; x += 40) { ctx.beginPath(); ctx.moveTo(x, g.y + 14); ctx.lineTo(x, g.y + g.h - 14); ctx.stroke(); }
+    for (let y = g.y + 50; y < g.y + g.h - 20; y += 40) { ctx.beginPath(); ctx.moveTo(g.x + 14, y); ctx.lineTo(g.x + g.w - 14, y); ctx.stroke(); }
+  }
+  // glowing mushrooms (Frozzle's Glowshroom Ring)
+  for (const [x, y, col] of P.shrooms || []) {
+    if (!visible(x, y)) continue;
+    ctx.fillStyle = '#e8e4ff'; ctx.fillRect(x - 3, y - 12, 6, 12);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y - 12, 11, 8, 0, Math.PI, 0); ctx.fill();
+  }
 }
 
 function drawWater() {
-  // goo river with drifting bubbles
+  // goo or lava river with drifting bubbles
+  const look = P.look;
   for (const r of GOO) {
-    ctx.fillStyle = '#c93a8a'; ctx.fillRect(r.x - 6, r.y, r.w + 12, r.h + 6);
-    ctx.fillStyle = '#e0479e'; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = look.river[0]; ctx.fillRect(r.x - 6, r.y, r.w + 12, r.h + 6);
+    ctx.fillStyle = look.river[1]; ctx.fillRect(r.x, r.y, r.w, r.h);
   }
-  ctx.fillStyle = '#ff8cc6';
+  ctx.fillStyle = look.river[2];
   for (let i = 0; i < 46; i++) {
-    const r = GOO[i % 2], k = (i * 97 + R.t * (i % 2 ? 26 : 34)) % (i % 2 ? r.w : r.h);
-    const x = i % 2 ? r.x + k : r.x + 14 + (i * 37) % (r.w - 28), y = i % 2 ? r.y + 12 + (i * 23) % (r.h - 24) : r.y + k;
+    const r = GOO[i % GOO.length], along = r.w > r.h;   // bubbles drift along the river
+    const k = (i * 97 + R.t * (along ? 26 : 34)) % (along ? r.w : r.h);
+    const x = along ? r.x + k : r.x + 14 + (i * 37) % (r.w - 28), y = along ? r.y + 12 + (i * 23) % (r.h - 24) : r.y + k;
     if (visible(x, y)) { ctx.beginPath(); ctx.arc(x, y, 3 + (i % 4), 0, 7); ctx.fill(); }
   }
-  // Glow Lake
+  // the lake
   const L = LAKE;
-  ctx.fillStyle = '#e6d3a3'; ctx.beginPath(); ctx.ellipse(L.x, L.y, L.rx + 22, L.ry + 22, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = look.shore; ctx.beginPath(); ctx.ellipse(L.x, L.y, L.rx + 22, L.ry + 22, 0, 0, 7); ctx.fill();
   const grad = ctx.createRadialGradient(L.x - 80, L.y - 60, 40, L.x, L.y, L.rx);
-  grad.addColorStop(0, '#2b74c9'); grad.addColorStop(1, '#3fc3d8');
+  grad.addColorStop(0, look.lake[0]); grad.addColorStop(1, look.lake[1]);
   ctx.fillStyle = grad; ctx.beginPath(); ctx.ellipse(L.x, L.y, L.rx, L.ry, 0, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3;
   for (let i = 0; i < 7; i++) {
     const a = i * 0.9 + R.t * 0.05, x = L.x + Math.cos(a) * L.rx * 0.55, y = L.y + Math.sin(a * 1.3) * L.ry * 0.5;
     ctx.beginPath(); ctx.ellipse(x, y, 26 + (R.t * 8 + i * 9) % 20, 8, 0, 0, 7); ctx.stroke();
   }
-  // glowing lily pads
-  [[2760, 1720], [2880, 1960], [2470, 2020], [2650, 1660]].forEach(([x, y], i) => {
-    ctx.fillStyle = '#9be37a'; ctx.beginPath(); ctx.arc(x, y, 18, 0.3, 6.0); ctx.lineTo(x, y); ctx.fill();
-    ctx.fillStyle = '#fff4a8'; ctx.beginPath(); ctx.arc(x + 4, y - 3, 4, 0, 7); ctx.fill();
+  // glowing lily pads, or little ice floes
+  P.pads.forEach(([x, y]) => {
+    ctx.fillStyle = look.pad[0]; ctx.beginPath(); ctx.arc(x, y, 18, 0.3, 6.0); ctx.lineTo(x, y); ctx.fill();
+    ctx.fillStyle = look.pad[1]; ctx.beginPath(); ctx.arc(x + 4, y - 3, 4, 0, 7); ctx.fill();
   });
   // dock
   const D = DOCK;
@@ -101,12 +118,13 @@ function drawWater() {
 function drawGrass() {
   GRASS.forEach((gr, gi) => {
     if (!visible(gr.x + gr.w / 2, gr.y + gr.h / 2, 300)) return;
-    ctx.fillStyle = '#2f8a6e'; rrect(ctx, gr.x, gr.y, gr.w, gr.h, 30); ctx.fill();
+    const [bed, blade, tip] = P.look.grass;
+    ctx.fillStyle = bed; rrect(ctx, gr.x, gr.y, gr.w, gr.h, 30); ctx.fill();
     for (const [x, y, s, ph] of grassBlades[gi]) {
       const sway = Math.sin(R.t * 1.6 + ph) * 3;
-      ctx.fillStyle = '#5fd39b';
+      ctx.fillStyle = blade;
       ctx.beginPath(); ctx.moveTo(x - 4 * s, y); ctx.quadraticCurveTo(x + sway, y - 20 * s, x + sway * 1.5, y - 30 * s); ctx.quadraticCurveTo(x + 2, y - 14 * s, x + 4 * s, y); ctx.fill();
-      ctx.fillStyle = '#c9ff9e'; ctx.beginPath(); ctx.arc(x + sway * 1.5, y - 30 * s, 2.2, 0, 7); ctx.fill();
+      ctx.fillStyle = tip; ctx.beginPath(); ctx.arc(x + sway * 1.5, y - 30 * s, 2.2, 0, 7); ctx.fill();
     }
   });
 }
@@ -123,11 +141,12 @@ function drawTree(t) {
   [[-18, -58, 5], [10, -68, 6], [20, -54, 4], [-4, -74, 3]].forEach(([dx, dy, r], i) => { if ((t.spots * 10 + i) % 3 > 0.6) { ctx.beginPath(); ctx.arc(t.x + dx * s, t.y + dy * s, r * s, 0, 7); ctx.fill(); } });
 }
 function drawRock(k) {
+  const [dark, light, spike] = k.cave ? P.look.caveRock : P.look.rock;
   shadow(k.x, k.y, 24 * k.s, 10 * k.s);
-  ctx.fillStyle = k.cave ? '#58508f' : '#9c93b8';
+  ctx.fillStyle = dark;
   ctx.beginPath(); ctx.ellipse(k.x, k.y - 8 * k.s, 24 * k.s, 18 * k.s, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = k.cave ? '#7a71b8' : '#c3bbd9'; ctx.beginPath(); ctx.ellipse(k.x - 6 * k.s, k.y - 14 * k.s, 12 * k.s, 8 * k.s, -0.3, 0, 7); ctx.fill();
-  if (k.cave) { ctx.fillStyle = '#6ff5e8'; ctx.beginPath(); ctx.moveTo(k.x + 8 * k.s, k.y - 10 * k.s); ctx.lineTo(k.x + 14 * k.s, k.y - 34 * k.s); ctx.lineTo(k.x + 20 * k.s, k.y - 8 * k.s); ctx.fill(); }
+  ctx.fillStyle = light; ctx.beginPath(); ctx.ellipse(k.x - 6 * k.s, k.y - 14 * k.s, 12 * k.s, 8 * k.s, -0.3, 0, 7); ctx.fill();
+  if (k.cave) { ctx.fillStyle = spike; ctx.beginPath(); ctx.moveTo(k.x + 8 * k.s, k.y - 10 * k.s); ctx.lineTo(k.x + 14 * k.s, k.y - 34 * k.s); ctx.lineTo(k.x + 20 * k.s, k.y - 8 * k.s); ctx.fill(); }
 }
 function drawHouse(h) {
   shadow(h.x + h.w / 2, h.y + h.h - 4, h.w * 0.55, 16);
@@ -151,12 +170,27 @@ function drawHouse(h) {
   ctx.fillText(h.label, h.x + h.w / 2, h.y + 32);
 }
 function drawFence() {
-  ctx.fillStyle = '#b98a5e';
+  ctx.fillStyle = P.look.fence[0];
   for (const f of FENCE) { ctx.fillRect(f.x, f.y, f.w, f.h); }
-  ctx.fillStyle = '#e0b07e';
+  ctx.fillStyle = P.look.fence[1];
   for (const f of FENCE) for (let i = 0; i <= Math.max(f.w, f.h); i += 30) { const x = f.w > f.h ? f.x + i : f.x + f.w / 2, y = f.w > f.h ? f.y + f.h / 2 : f.y + i; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); }
   ctx.fillStyle = '#123f3e'; ctx.font = '800 14px Nunito, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Mayor\'s garden', GARDEN.x + GARDEN.w / 2, GARDEN.y + GARDEN.h + 26);
+  ctx.fillText(GARDEN.label, GARDEN.x + GARDEN.w / 2, GARDEN.y + GARDEN.h + 26);
+}
+// Nimbo's Star Lantern: one light for each shard you bring back
+function drawLantern() {
+  const L = P.lantern, lit = partsOn(1).filter(k => S.parts[k] === 'fixed').length;
+  shadow(L.x, L.y, 22, 7);
+  ctx.fillStyle = '#5a4a7a'; ctx.fillRect(L.x - 4, L.y - 92, 8, 92);
+  ctx.fillStyle = '#3a3050'; rrect(ctx, L.x - 22, L.y - 134, 44, 46, 10); ctx.fill();
+  ctx.fillStyle = S.won ? `rgba(255,246,176,${0.85 + Math.sin(R.t * 3) * 0.15})` : '#2b2f55'; rrect(ctx, L.x - 16, L.y - 128, 32, 34, 7); ctx.fill();
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + i * Math.PI * 2 / 5, x = L.x + Math.cos(a) * 9, y = L.y - 111 + Math.sin(a) * 9;
+    ctx.fillStyle = i < lit ? '#ffe36b' : 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = '#3a3050'; ctx.beginPath(); ctx.moveTo(L.x - 28, L.y - 132); ctx.lineTo(L.x, L.y - 152); ctx.lineTo(L.x + 28, L.y - 132); ctx.fill();
+  ctx.fillStyle = '#123f3e'; ctx.font = '800 14px Nunito, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Star Lantern', L.x, L.y + 24);
 }
 function drawShip() {
   const { x, y } = SHIP;

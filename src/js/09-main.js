@@ -4,14 +4,14 @@ function render() {
   cam.x = vw >= W ? (W - vw) / 2 : clamp(S.x - vw / 2, 0, W - vw);
   cam.y = vh >= H ? (H - vh) / 2 : clamp(S.y - 30 - vh / 2, 0, H - vh);
   ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
-  ctx.fillStyle = '#2f7f73'; ctx.fillRect(0, 0, cam.w, cam.h);
+  ctx.fillStyle = P.look.void; ctx.fillRect(0, 0, cam.w, cam.h);
   ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
 
   drawGround(); drawWater(); drawGrass(); drawFence();
   R.picnics.forEach(p => visible(p.x, p.y) && drawPicnic(p));
-  ctx.font = '400 30px "Lilita One", Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(18,63,62,.45)';
-  ZONES.forEach(z => ctx.fillText(z.name, z.x + z.w / 2, z.ly || z.y + 46));
-  ctx.fillText('Glow Lake', LAKE.x + 60, LAKE.y + LAKE.ry + 58);
+  ctx.font = '400 30px "Lilita One", Nunito, sans-serif'; ctx.textAlign = 'center';
+  ZONES.forEach(z => { ctx.fillStyle = z.ink || P.look.label; ctx.fillText(z.name, z.x + z.w / 2, z.ly || z.y + 46); });
+  ctx.fillStyle = P.look.label; ctx.fillText(LAKE.name, LAKE.x + 60, LAKE.y + LAKE.ry + 58);
   R.bots.forEach(drawBotCone);
 
   // everything that stands up, drawn back to front
@@ -24,8 +24,11 @@ function render() {
   R.picnics.forEach(p => add(p.alien.y, p.alien.x, () => drawAlien(p.alien, true)));
   R.walkers.forEach(w => add(w.y, w.x, () => drawAlien(w)));
   R.crystals.forEach(c => add(c.y, c.x, () => drawCrystal(c)));
-  for (const k in PART_SPOTS) if (S.parts[k] === 'lost') add(PART_SPOTS[k].y, PART_SPOTS[k].x, () => drawPart(k));
+  const spots = partsOn(P.id).filter(k => S.parts[k] === 'lost' && PARTS[k].x != null && (!PARTS[k].night || isNight()));
+  spots.forEach(k => add(PARTS[k].y, PARTS[k].x, () => drawPart(k)));
   add(SHIP.y + 20, SHIP.x, drawShip);
+  if (P.lantern) add(P.lantern.y, P.lantern.x, drawLantern);
+  if (R.decoy) add(R.decoy.y, R.decoy.x, () => drawDecoy(R.decoy));
   FRIENDS.forEach(f => add(f.y, f.x, () => { shadow(f.x, f.y, 18, 6); drawFriend(ctx, f.id, f.x, f.y); }));
   R.bots.forEach(b => add(b.y + 1, b.x, () => drawBot(b)));
   const alpha = cloaked() ? 0.28 + Math.sin(R.t * 12) * 0.06 : hidden() ? 0.55 : 1;
@@ -34,8 +37,8 @@ function render() {
 
   // fishing bobber
   if (R.fishing) {
-    const bx = FISH_SPOT.x + 60, by = FISH_SPOT.y + Math.sin(R.t * 4) * 2, bite = R.fishing.phase === 'bite';
-    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(S.x + 24, S.y - 50); ctx.quadraticCurveTo(bx - 10, by - 50, bx, by); ctx.stroke();
+    const bx = FISH_SPOT.x + FISH_SPOT.bob, by = FISH_SPOT.y + Math.sin(R.t * 4) * 2, bite = R.fishing.phase === 'bite';
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(S.x + Math.sign(FISH_SPOT.bob) * 24, S.y - 50); ctx.quadraticCurveTo(bx - 10, by - 50, bx, by); ctx.stroke();
     ctx.fillStyle = bite ? '#d8f26a' : '#ff5c5c'; ctx.beginPath(); ctx.arc(bx, by + (bite ? 4 : 0), bite ? 9 : 6, 0, 7); ctx.fill();
     if (bite) { ctx.strokeStyle = '#d8f26a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, 18 + (R.t * 40) % 14, 0, 7); ctx.stroke(); }
   }
@@ -43,15 +46,25 @@ function render() {
   // night time, with glowing things
   const glows = [];
   if (darkness()) {
-    R.crystals.forEach(c => R.t >= c.back && glows.push([c.x, c.y - 20, 70, 'rgba(111,245,232,.55)']));
+    const L = P.look;
+    R.crystals.forEach(c => R.t >= c.back && glows.push([c.x, c.y - 20, 70, L.crystalGlow]));
     R.picnics.forEach(p => glows.push([p.x, p.y, 90, 'rgba(255,200,120,.35)']));
     R.stalls.forEach(s => glows.push([s.x, s.y - 30, 110, 'rgba(255,200,120,.4)']));
     HOUSES.forEach(h => glows.push([h.x + h.w / 2, h.y + h.h / 2, 100, 'rgba(255,230,150,.35)']));
-    for (let y = 60; y < 1400; y += 180) glows.push([GOO[0].x + 60, y, 110, 'rgba(255,90,170,.3)']);
-    glows.push([LAKE.x, LAKE.y, 380, 'rgba(70,200,230,.3)'], [SHIP.x, SHIP.y, 120, 'rgba(180,220,255,.3)'], [S.x, S.y - 30, 110, 'rgba(255,240,200,.28)']);
+    for (const r of GOO) {   // a glow every so often along the river
+      if (r.h > r.w) for (let y = 60; y < r.h; y += 180) glows.push([r.x + r.w / 2, r.y + y, 110, L.riverGlow]);
+      else if (P.id) for (let x = 60; x < r.w; x += 180) glows.push([r.x + x, r.y + r.h / 2, 100, L.riverGlow]);
+    }
+    glows.push([LAKE.x, LAKE.y, 380, L.lakeGlow], [SHIP.x, SHIP.y, 120, 'rgba(180,220,255,.3)'], [S.x, S.y - 30, 110, 'rgba(255,240,200,.28)']);
+    (P.shrooms || []).forEach(([x, y, col]) => glows.push([x, y - 12, 50, col === '#7ff5ff' ? 'rgba(127,245,255,.5)' : 'rgba(255,158,240,.5)']));
+    if (P.lantern) {
+      const lit = partsOn(1).filter(k => S.parts[k] === 'fixed').length;
+      if (S.won) glows.push([P.lantern.x, P.lantern.y - 110, 380, 'rgba(255,196,100,.32)']);
+      else if (lit) glows.push([P.lantern.x, P.lantern.y - 110, 50 + lit * 25, 'rgba(255,227,107,.5)']);
+    }
     FRIENDS.forEach(f => glows.push([f.x, f.y - 20, 70, 'rgba(255,240,200,.3)']));
     R.bots.forEach(b => glows.push([b.x, b.y - 30, 60, b.mode === 'chase' ? 'rgba(255,80,80,.5)' : 'rgba(255,230,90,.45)']));
-    for (const k in PART_SPOTS) if (S.parts[k] === 'lost') glows.push([PART_SPOTS[k].x, PART_SPOTS[k].y - 20, 90, 'rgba(216,242,106,.5)']);
+    spots.forEach(k => glows.push([PARTS[k].x, PARTS[k].y - 20, 90, 'rgba(216,242,106,.5)']));
   }
   drawNight(glows);
   if (darkness()) { // keep the Zap-bot light easy to see after dark
@@ -79,21 +92,26 @@ function hud() {
   tutPanel();
   const p = (S.time % DAY_LEN) / DAY_LEN;
   const time = p < 0.55 ? 'Day' : p < 0.62 ? 'Dusk' : p < 0.94 ? 'Night' : 'Dawn';
-  const parts = Object.values(S.parts).filter(v => v === 'fixed').length;
-  const gad = GADGETS.filter(g => S.owned[g.id]).map(g => {
+  const ks = partsOn(P.id), parts = ks.filter(k => S.parts[k] === 'fixed').length;
+  // chips for the gadgets you switch on yourself
+  const gad = GADGETS.filter(g => S.owned[g.id] && g.key).map(g => {
     if (g.id === 'disguise') return `<span class="gad${disguised() ? ' on' : ''}">Disguise ${disguised() ? 'on' : R.t < R.disguiseBlownUntil ? 'fixing' : 'off'} (Q)</span>`;
     if (g.id === 'cloak') return `<span class="gad${cloaked() ? ' on' : R.t < R.cloakReady ? ' wait' : ''}">Cloak ${cloaked() ? 'on' : R.t < R.cloakReady ? Math.ceil(R.cloakReady - R.t) + 's' : 'ready'} (Space)</span>`;
-    return `<span class="gad">${g.name}</span>`;
+    if (g.id === 'decoy') return `<span class="gad${R.decoy ? ' on' : R.t < R.decoyReady ? ' wait' : ''}">Decoy ${R.decoy ? 'out' : R.t < R.decoyReady ? Math.ceil(R.decoyReady - R.t) + 's' : 'ready'} (F)</span>`;
+    return '';
   }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '');
-  const key = [S.coins, S.pouch.length, capacity(), parts, time, gad].join('|');
+  const key = [S.coins, S.pouch.length, capacity(), P.id, parts, time, gad].join('|');
   if (key === lastHud) return;
   lastHud = key;
   $('sCoins').textContent = S.coins;
   $('sPouch').textContent = `${S.pouch.length}/${capacity()}`;
-  $('sParts').textContent = `${parts}/3`;
+  $('sParts').textContent = `${parts}/${ks.length}`;
+  $('sParts').dataset.label = P.id ? 'Lantern shards' : 'Ship parts';
+  $('sParts').dataset.short = P.id ? ' shards' : ' parts';
+  $('sParts').title = P.id ? 'Star Lantern shards' : 'Ship parts';
   $('sTime').textContent = time;
   $('gadgets').innerHTML = gad;
-  $('tDis').hidden = !S.owned.disguise; $('tCloak').hidden = !S.owned.cloak;
+  $('tDis').hidden = !S.owned.disguise; $('tCloak').hidden = !S.owned.cloak; $('tDecoy').hidden = !S.owned.decoy;
   $('tDis').classList.toggle('on', disguised());
 }
 
@@ -111,7 +129,8 @@ function frame(now) {
 
 function play() {
   $('title').hidden = true; R.playing = true;
-  if (S.tut == null && !S.talked.mossa) toast('Walk over to Mossa the snail and press E to say hello.', 5);
+  if (S.tut == null && P.id === 0 && !S.talked.mossa) toast('Walk over to Mossa the snail and press E to say hello.', 5);
+  if (P.id === 1 && !S.talked.nimbo) toast('Find Nimbo the cloud-whale in Glim Camp, just north of the ship.', 5);
 }
 // title card buttons: a new player picks tutorial or not; a returning player can continue or replay it
 let newPlayer = true;
@@ -120,10 +139,11 @@ function titleButtons(isNew) {
   $('bPlay').textContent = isNew ? 'Play with tutorial' : 'Continue';
   $('bTut').textContent = isNew ? 'Skip tutorial' : 'Play the tutorial';
   $('bNew').hidden = isNew;
+  $('bTut').hidden = !isNew && P.id !== 0;   // the tutorial lives on Zibbo
 }
 function start(data) {
-  const had = data && data.parts ? (S = Object.assign(fresh(), data), true) : load();
-  makeWorld(); makeArt(); makeActors(); resize();
+  const had = data && data.parts ? (restore(data), true) : load();
+  enterPlanet(S.planet); resize();
   titleButtons(!had);
   $('bPlay').addEventListener('click', () => { if (newPlayer) tutStart(); play(); });
   $('bTut').addEventListener('click', () => { if (newPlayer) S.tut = null; else tutStart(); play(); });
@@ -131,7 +151,7 @@ function start(data) {
   let sure = false;
   $('bNew').addEventListener('click', () => {
     if (!sure) { sure = true; $('bNew').textContent = 'Click again to erase your save'; return; }
-    S = fresh(); save(); makeActors(); sure = false; $('bNew').textContent = 'New game'; titleButtons(true);
+    S = fresh(); save(); enterPlanet(0); sure = false; $('bNew').textContent = 'New game'; titleButtons(true);
   });
   $('bMenu').addEventListener('click', () => {
     if (R.dialog) closeDialog();

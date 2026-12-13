@@ -1,13 +1,5 @@
 // Moving, Zap-bots, aliens, grabbing snacks, fishing and mining.
 const BEAR_R = 16;
-const fenceWalls = () => {
-  const g = GARDEN, t = 10, half = (g.w - g.gate) / 2;
-  return [
-    { x: g.x, y: g.y, w: g.w, h: t }, { x: g.x, y: g.y, w: t, h: g.h }, { x: g.x + g.w - t, y: g.y, w: t, h: g.h },
-    { x: g.x, y: g.y + g.h - t, w: half, h: t }, { x: g.x + g.w - half, y: g.y + g.h - t, w: half, h: t },
-  ];
-};
-const FENCE = fenceWalls();
 const onDock = (x, y) => inRect(x, y, DOCK);
 const inLake = (x, y) => ((x - LAKE.x) / LAKE.rx) ** 2 + ((y - LAKE.y) / LAKE.ry) ** 2 < 1;
 const inGoo = (x, y) => GOO.some(g => inRect(x, y, g));
@@ -25,7 +17,7 @@ function solid(x, y, r) {
   for (const s of STALLS) if (hitRect(x, y, r * 0.6, stallRect(s))) return true;
   if (dist(x, y, SHIP.x, SHIP.y) < SHIP.r + r - 10) return true;
   if (inLake(x, y) && !onDock(x, y)) return true;
-  if (!S.owned.jet && inGoo(x, y)) return true;
+  if (!S.owned[P.riverNeeds] && inGoo(x, y)) return true;
   return false;
 }
 
@@ -43,11 +35,19 @@ function update(dt) {
     const nx = S.x + d.x * sp, ny = S.y + d.y * sp;
     if (!solid(nx, S.y, BEAR_R)) S.x = nx;
     if (!solid(S.x, ny, BEAR_R)) S.y = ny;
+    // bumped into the river without the right gadget: say what would help
+    if (!S.owned[P.riverNeeds] && inGoo(S.x + d.x * 24, S.y + d.y * 24) && R.t > R.riverHintAt) { R.riverHintAt = R.t + 6; toast(P.riverHint, 3.5); }
     if (Math.abs(d.x) > 0.2) R.dir = d.x > 0 ? 1 : -1;
     R.walk += dt * (R.sneak ? 6 : 11);
     if (R.fishing && dist(S.x, S.y, FISH_SPOT.x, FISH_SPOT.y) > 40) { R.fishing = null; toast('You put the rod away.'); }
   }
-  R.flying = S.owned.jet && inGoo(S.x, S.y);
+  const onRiver = inGoo(S.x, S.y);
+  R.flying = onRiver && P.riverNeeds === 'jet';
+  R.shielded = onRiver && P.riverNeeds === 'shield';
+  if (R.decoy && R.t > R.decoy.until) {
+    R.decoy = null;
+    R.bots.forEach(b => { if (b.mode === 'decoy') { b.mode = 'search'; b.wait = 1.5; } });
+  }
 
   updateBots(dt);
   updateAliens(dt);
@@ -56,19 +56,20 @@ function update(dt) {
 }
 
 // ---- Zap-bots ----
+// purple "seek" bots see through the disguise; bots staring at a decoy balloon see nothing else
 function botRange(b) {
-  if (b.mode === 'chase') return 280;
-  return (isNight() ? 125 : 180) * (R.sneak ? 0.62 : 1);
+  if (b.mode === 'chase') return P.diff.chaseSee;
+  return (isNight() ? P.diff.seeNight : P.diff.see) * (R.sneak ? 0.62 : 1);
 }
 function botSees(b) {
-  if (hidden()) return false;
-  if (disguised() && b.mode !== 'chase') return false;
+  if (hidden() || b.mode === 'decoy') return false;
+  if (disguised() && b.mode !== 'chase' && !b.seek) return false;
   const dd = dist(b.x, b.y, S.x, S.y);
   if (dd > botRange(b)) return false;
   if (b.mode === 'chase' || dd < 40) return true;
   let diff = Math.atan2(S.y - b.y, S.x - b.x) - b.a;
   diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-  return Math.abs(diff) < 0.62;
+  return Math.abs(diff) < P.diff.cone;
 }
 function steer(o, tx, ty, sp, dt) {
   const dx = tx - o.x, dy = ty - o.y, l = Math.hypot(dx, dy);
@@ -80,7 +81,13 @@ function steer(o, tx, ty, sp, dt) {
   o.x += dx / l * step; o.y += dy / l * step;
   return l <= sp * dt + 1;
 }
+function nearestLeg(b) {
+  let best = 0;
+  b.route.forEach((p, i) => { if (dist(b.x, b.y, p[0], p[1]) < dist(b.x, b.y, b.route[best][0], b.route[best][1])) best = i; });
+  return best;
+}
 function updateBots(dt) {
+  const D = P.diff;
   for (const b of R.bots) {
     if (botSees(b)) {
       if (b.mode !== 'chase') { b.mode = 'chase'; if (!R.dialog) toast('A Zap-bot spotted you! Run, hide in tall grass, or use your cloak.', 2.5); }
@@ -88,22 +95,23 @@ function updateBots(dt) {
     }
     if (b.mode === 'patrol') {
       const [tx, ty] = b.route[b.leg];
-      if (steer(b, tx, ty, 62, dt)) b.leg = (b.leg + 1) % b.route.length;
+      if (steer(b, tx, ty, D.patrol, dt)) b.leg = (b.leg + 1) % b.route.length;
     } else if (b.mode === 'chase') {
-      if (b.lost === 0) steer(b, S.x, S.y, isNight() ? 158 : 168, dt);
-      else steer(b, b.lastX, b.lastY, 150, dt);
-      if (!botSees(b)) { b.lost += dt; if (b.lost > 2.5) { b.mode = 'search'; b.wait = 2.5; } }
+      if (b.lost === 0) steer(b, S.x, S.y, isNight() ? D.chaseNight : D.chase, dt);
+      else steer(b, b.lastX, b.lastY, D.chaseNight - 8, dt);
+      if (!botSees(b)) { b.lost += dt; if (b.lost > D.lose) { b.mode = 'search'; b.wait = D.lose; } }
       if (dist(b.x, b.y, S.x, S.y) < 26 && !hidden()) caught();
     } else if (b.mode === 'search') {
       b.a += dt * 2.4; b.wait -= dt;
-      if (b.wait <= 0) {
-        b.mode = 'return';
-        let best = 0; b.route.forEach((p, i) => { if (dist(b.x, b.y, p[0], p[1]) < dist(b.x, b.y, b.route[best][0], b.route[best][1])) best = i; });
-        b.leg = best;
-      }
+      if (b.wait <= 0) { b.mode = 'return'; b.leg = nearestLeg(b); }
     } else if (b.mode === 'return') {
       const [tx, ty] = b.route[b.leg];
-      if (steer(b, tx, ty, 90, dt)) { b.mode = 'patrol'; b.leg = (b.leg + 1) % b.route.length; }
+      if (steer(b, tx, ty, D.back, dt)) { b.mode = 'patrol'; b.leg = (b.leg + 1) % b.route.length; }
+    } else if (b.mode === 'decoy') {
+      const B = R.decoy;
+      if (!B) { b.mode = 'search'; b.wait = 1; continue; }
+      if (dist(b.x, b.y, B.x, B.y) > 80) steer(b, B.x, B.y, D.back, dt);
+      else { const want = Math.atan2(B.y - b.y, B.x - b.x); b.a += clamp(Math.atan2(Math.sin(want - b.a), Math.cos(want - b.a)), -6 * dt, 6 * dt); }
     }
   }
 }
@@ -114,7 +122,7 @@ function alarm(msg) {
 }
 function caught() {
   const lost = S.pouch.length;
-  S.pouch = []; S.x = 470; S.y = 1880; R.fishing = null;
+  S.pouch = []; S.x = P.spawn.x; S.y = P.spawn.y; R.fishing = null;
   R.bots.forEach(b => { b.mode = 'patrol'; b.x = b.route[0][0]; b.y = b.route[0][1]; b.leg = 1; });
   R.caughtFlash = 1.2;
   toast('Zap! A Zap-bot beamed you back to your ship' + (lost ? ' and your pouch spilled.' : '.'), 4);
@@ -128,28 +136,33 @@ function alienSees(a, range) {
   if (hidden() || a.sleep) return false;
   if (dist(a.x, a.y, S.x, S.y) > range * (R.sneak ? 0.6 : 1) * (isNight() ? 0.75 : 1)) return false;
   let diff = Math.atan2(S.y - a.y, S.x - a.x) - a.a;
-  return Math.abs(Math.atan2(Math.sin(diff), Math.cos(diff))) < 0.8;
+  return Math.abs(Math.atan2(Math.sin(diff), Math.cos(diff))) < P.diff.alienCone;
 }
+// a decoy balloon close by gets everyone's attention
+const staring = a => R.decoy && dist(a.x, a.y, R.decoy.x, R.decoy.y) < 450;
 function updateAliens(dt) {
   for (const w of R.walkers) {
+    if (staring(w)) { w.a = Math.atan2(R.decoy.y - w.y, R.decoy.x - w.x); continue; }
     const [tx, ty] = w.route[w.leg];
-    if (steer(w, tx, ty, 40, dt)) w.leg = (w.leg + 1) % w.route.length;
+    if (steer(w, tx, ty, P.diff.walk, dt)) w.leg = (w.leg + 1) % w.route.length;
   }
   const lookers = [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien)];
   for (const a of lookers) {
     a.turn -= dt;
-    if (a.turn <= 0) { a.want = Math.random() * Math.PI * 2; a.turn = 2.5 + Math.random() * 3.5; }
+    if (staring(a)) a.want = Math.atan2(R.decoy.y - a.y, R.decoy.x - a.x);
+    else if (a.turn <= 0) { a.want = Math.random() * Math.PI * 2; a.turn = 2.5 + Math.random() * 3.5; }
     const diff = Math.atan2(Math.sin(a.want - a.a), Math.cos(a.want - a.a));
     a.a += clamp(diff, -2 * dt, 2 * dt);
   }
-  R.picnics.forEach(p => p.alien.sleep = isNight());
+  R.picnics.forEach(p => p.alien.sleep = P.diff.sleep && isNight());
   for (const a of aliens()) {
     if (a.shout > 0) { a.shout -= dt; continue; }
-    if (!disguised() && alienSees(a, 115)) { a.shout = 6; alarm('An alien shouted "A bear!" and called the Zap-bots.'); }
+    if (!disguised() && alienSees(a, P.diff.alien)) { a.shout = 6; alarm('An alien shouted "A bear!" and called the Zap-bots.'); }
   }
 }
 function witnessed() {
-  return aliens().some(a => alienSees(a, 190)) || R.bots.some(b => !hidden() && dist(b.x, b.y, S.x, S.y) < botRange(b));
+  return aliens().some(a => alienSees(a, P.diff.witness)) ||
+    R.bots.some(b => b.mode !== 'decoy' && !hidden() && dist(b.x, b.y, S.x, S.y) < botRange(b));
 }
 
 // ---- E: grab, talk, fish, mine ----
@@ -163,8 +176,15 @@ function targets() {
   };
   R.picnics.forEach(p => p.slots.forEach((_, i) => snack(p, i, p.x - 22 + i * 44, p.y, 45)));
   R.stalls.forEach(s => s.slots.forEach((_, i) => snack(s, i, s.x - 28 + i * 56, s.y, 70)));
-  R.crystals.forEach(c => { if (R.t >= c.back) list.push({ x: c.x, y: c.y, r: 75, label: 'Mine crystal', go: () => mine(c) }); });
-  for (const k in PART_SPOTS) if (S.parts[k] === 'lost') { const p = PART_SPOTS[k]; list.push({ x: p.x, y: p.y, r: 65, label: 'Take the ' + PARTS[k].name, go: () => findPart(k) }); }
+  const dig = P.mine === 'ember' ? 'Dig up an ember stone' : 'Mine crystal';
+  R.crystals.forEach(c => { if (R.t >= c.back) list.push({ x: c.x, y: c.y, r: 75, label: dig, go: () => mine(c) }); });
+  for (const k of partsOn(P.id)) {
+    const p = PARTS[k];
+    if (S.parts[k] !== 'lost' || p.x == null || (p.night && !isNight())) continue;
+    list.push({ x: p.x, y: p.y, r: 65, label: 'Take the ' + p.name, go: () => findPart(k) });
+  }
+  // Captain Grumm carries a shard: sneak up from behind
+  R.walkers.forEach(w => { if (w.carries && S.parts[w.carries] === 'lost') list.push({ x: w.x, y: w.y, r: 50, label: 'Swipe ' + PARTS[w.carries].name, go: () => findPart(w.carries) }); });
   list.push({ x: FISH_SPOT.x, y: FISH_SPOT.y, r: 60, label: 'Fish', go: fish });
   return list;
 }
@@ -192,13 +212,19 @@ function grab(slot, wait) {
   save();
 }
 function mine(c) {
-  if (!addItem('crystal')) return;
+  if (!addItem(P.mine)) return;
   c.back = R.t + 90;
-  toast('You chipped off a sky crystal. Glorp pays well for these.', 2.5); save();
+  toast(P.mine === 'ember' ? 'You dug up a warm ember stone. Pobble pays well for these.' : 'You chipped off a sky crystal. Glorp pays well for these.', 2.5); save();
 }
 function findPart(k) {
+  const pt = PARTS[k];
+  // on Frozzle, anyone who sees you reach for a shard stops you
+  if (P.diff.stealthParts && witnessed()) {
+    R.walkers.forEach(w => { if (w.carries === k) w.shout = 6; });
+    return alarm(pt.seen);
+  }
   S.parts[k] = 'found';
-  toast(`You found the ${PARTS[k].name}! Bring it to Tik at your ship.`, 4);
+  toast(`You found the ${pt.name}! Bring it to ${pt.planet ? 'Nimbo in Glim Camp' : 'Tik at your ship'}.`, 4);
   if (k === 'engine' && witnessed()) alarm('The Mayor\'s Zap-bots saw you take the engine!');
   save();
 }
@@ -219,7 +245,7 @@ function updateFishing(dt) {
 function reel() {
   const f = R.fishing; R.fishing = null;
   if (f.phase !== 'bite') return toast('Too soon! The fish swam off.', 2);
-  if (isNight() && S.parts.chip === 'lost' && Math.random() < 0.3) {
+  if (P.id === 0 && isNight() && S.parts.chip === 'lost' && Math.random() < 0.3) {
     S.parts.chip = 'found'; save();
     return toast('You caught the Comet Carp! It burped up the Nav chip. Bring it to Tik!', 4.5);
   }
