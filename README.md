@@ -1,4 +1,4 @@
-# Zibbo Bear
+# Devious Bear
 
 A cozy sneaking game in one web page. You are a bear whose spaceship crashed on the alien planet Zibbo. Grab snacks from alien picnics without getting caught by Zap-bots, sell them to your friends, buy alien gadgets and find three ship parts.
 
