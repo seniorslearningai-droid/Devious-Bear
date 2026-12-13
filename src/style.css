@@ -1,0 +1,65 @@
+/* VOICE: cozy storybook mischief on a friendly alien planet
+   PICTURE: the living world itself, mushroom trees, goo river, glowing lake
+   COLOUR and TYPE: deep teal housing, coral accent, cream text; Lilita One + Nunito
+   LAYOUT: slim top bar, full-bleed game, dialog at the bottom, touch controls on phones */
+:root{color-scheme:dark;--bar:#0f3b3a;--bar2:#145250;--ink:#fff7ea;--mute:#b9d8d2;--accent:#ff7b5c;--lime:#d8f26a;--panel:#123f3e;--line:#2a6b67}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bar);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;
+ padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+button{font:inherit;font-weight:800;color:var(--ink);background:var(--accent);border:0;border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+button.ghost{background:transparent;border:2px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+#bar{display:flex;align-items:center;gap:12px;padding:6px 16px;padding-top:max(6px,env(safe-area-inset-top,0px));background:var(--bar);border-bottom:3px solid var(--bar2);flex-wrap:wrap}
+h1,h2{font-family:"Lilita One",Nunito,system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:26px;color:var(--lime)}
+#stats{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.stat{background:var(--bar2);border-radius:999px;padding:4px 12px;font-weight:800;font-size:15px;white-space:nowrap}
+.stat::before{display:inline-block;margin-right:6px;font-size:13px;color:var(--mute);font-weight:700}
+#sCoins::before{content:"Star-bits"}#sPouch::before{content:"Pouch"}#sParts::before{content:"Ship parts"}#sTime::before{content:"Time"}
+#stage{position:relative;flex:1;overflow:hidden;background:#3e9e8f}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#gadgets{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.gad{background:rgba(15,59,58,.85);border:2px solid var(--line);border-radius:10px;padding:3px 10px;font-size:13px;font-weight:800}
+.gad.on{border-color:var(--lime);color:var(--lime)}
+.gad.wait{opacity:.6}
+#toast{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:rgba(15,59,58,.94);border:2px solid var(--accent);border-radius:14px;padding:8px 16px;font-weight:800;max-width:min(560px,92%);text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+#dlg{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(640px,calc(100% - 24px));background:var(--panel);border:3px solid var(--accent);border-radius:18px;padding:12px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 10px 0 rgba(0,0,0,.25);max-height:70%;overflow:auto;z-index:5}
+#dlg[hidden]{display:none}
+#face{width:72px;height:72px;border-radius:14px;background:#1d5a57;flex:none}
+#dlgBody{flex:1}
+#dlgName{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;font-size:20px;color:var(--lime)}
+#dlgText{margin:4px 0 10px}
+#dlgOpts{display:flex;flex-direction:column;gap:6px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:var(--bar2);border:2px solid var(--line);font-weight:700;padding:8px 12px}
+.opt small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.opt .price{flex:none;font-weight:800;color:var(--lime)}
+.opt.buy{border-color:var(--accent)}
+.over{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(10,40,40,.55);z-index:10;overflow:auto}
+.over[hidden]{display:none}
+.card{background:var(--panel);border:3px solid var(--accent);border-radius:22px;padding:22px;max-width:520px;box-shadow:0 12px 0 rgba(0,0,0,.3)}
+.card h2{font-size:clamp(36px,7vw,52px);color:var(--lime)}
+.card p{margin:10px 0}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0;font-size:14px;color:var(--mute)}
+kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 6px;color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:20px;padding:0 28px;min-height:52px}
+.small{font-size:13px;color:var(--mute)}
+#touch{display:none}
+@media (pointer:coarse){
+ #touch{display:block}
+ #stick{position:absolute;left:18px;bottom:22px;width:128px;height:128px;border-radius:50%;background:rgba(15,59,58,.45);border:3px solid rgba(255,247,234,.35);touch-action:none}
+ #knob{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:rgba(255,247,234,.75)}
+ #tbtns{position:absolute;right:14px;bottom:18px;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:220px}
+ #tbtns button{min-height:52px;font-size:14px;padding:0 8px;background:rgba(15,59,58,.8);border:2px solid var(--line)}
+ #tbtns #tAct{grid-column:span 2;background:var(--accent);border-color:var(--accent)}
+ #tbtns button.on{border-color:var(--lime);color:var(--lime)}
+ #tbtns button[hidden]{display:none}
+ .keys{display:none}
+ #dlg{bottom:auto;top:56px}
+}
+@media (max-width:600px){h1{font-size:22px}.stat{font-size:13px;padding:3px 9px}.stat::before{display:none}
+ #sCoins::after{content:" bits"}#sPouch::after{content:" pouch"}#sParts::after{content:" parts"}}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}

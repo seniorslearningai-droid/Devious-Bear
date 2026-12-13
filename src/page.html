@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zibbo Bear</title>
+<meta name="claude:search" content="Zibbo Bear is a cozy top-down sneaking game. You play a bear stranded on an alien planet who sneaks past robot guards to grab snacks from alien picnics, sells them to animal friends, buys alien gadgets like a disguise, hover boots, a cloak and a jet pack, and collects three parts to fix a crashed spaceship. It looks like a colourful storybook planet with mushroom trees, a goo river, a glowing lake and crystal caves. Similar to cozy open-world stealth and life games.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/*@STYLE@*/
+</style></head>
+<body>
+<header id="bar">
+  <h1>Zibbo Bear</h1>
+  <div id="stats">
+    <span class="stat" id="sCoins" title="Star-bits">0</span>
+    <span class="stat" id="sPouch" title="Snack pouch">0/3</span>
+    <span class="stat" id="sParts" title="Ship parts">0/3</span>
+    <span class="stat" id="sTime" title="Time of day">Day</span>
+  </div>
+  <button id="bMenu" class="ghost" type="button">Menu</button>
+</header>
+
+<main id="stage">
+  <canvas id="cv" aria-label="Game world"></canvas>
+  <div id="gadgets" aria-label="Your gadgets"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="dlg" hidden>
+    <canvas id="face" width="96" height="96" aria-hidden="true"></canvas>
+    <div id="dlgBody">
+      <b id="dlgName"></b>
+      <p id="dlgText"></p>
+      <div id="dlgOpts"></div>
+    </div>
+  </div>
+
+  <div id="touch" aria-hidden="true">
+    <div id="stick"><div id="knob"></div></div>
+    <div id="tbtns">
+      <button type="button" id="tAct">Grab / Talk</button>
+      <button type="button" id="tSneak">Sneak</button>
+      <button type="button" id="tDis">Disguise</button>
+      <button type="button" id="tCloak">Cloak</button>
+    </div>
+  </div>
+
+  <section id="title" class="over">
+    <div class="card">
+      <h2>Zibbo Bear</h2>
+      <p>Your spaceship crashed on planet Zibbo. Sneak past the Zap-bots, grab snacks from alien picnics, and trade with your new friends for alien gadgets. Find three ship parts so Tik can fix your ship.</p>
+      <div class="keys">
+        <span><kbd>WASD</kbd> or arrows: walk</span>
+        <span><kbd>Shift</kbd>: sneak</span>
+        <span><kbd>E</kbd>: grab, talk, fish</span>
+        <span><kbd>Q</kbd>: disguise</span>
+        <span><kbd>Space</kbd>: cloak</span>
+      </div>
+      <div class="row">
+        <button type="button" id="bPlay" class="big">Play</button>
+        <button type="button" id="bNew" class="ghost" hidden>New game</button>
+      </div>
+      <p class="small">Your game saves itself in this browser.</p>
+    </div>
+  </section>
+
+  <section id="ending" class="over" hidden>
+    <div class="card">
+      <h2>The ship is fixed!</h2>
+      <p id="endText">Tik tightens the last bolt and the engine hums. You can fly home any time from the ship, or stay and keep exploring Zibbo with your friends.</p>
+      <div class="row">
+        <button type="button" id="bStay" class="big">Keep exploring</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+/*@SCRIPT@*/
+</script>
+</body></html>

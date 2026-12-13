@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zibbo Bear</title>
+<meta name="claude:search" content="Zibbo Bear is a cozy top-down sneaking game. You play a bear stranded on an alien planet who sneaks past robot guards to grab snacks from alien picnics, sells them to animal friends, buys alien gadgets like a disguise, hover boots, a cloak and a jet pack, and collects three parts to fix a crashed spaceship. It looks like a colourful storybook planet with mushroom trees, a goo river, a glowing lake and crystal caves. Similar to cozy open-world stealth and life games.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cozy storybook mischief on a friendly alien planet
+   PICTURE: the living world itself, mushroom trees, goo river, glowing lake
+   COLOUR and TYPE: deep teal housing, coral accent, cream text; Lilita One + Nunito
+   LAYOUT: slim top bar, full-bleed game, dialog at the bottom, touch controls on phones */
+:root{color-scheme:dark;--bar:#0f3b3a;--bar2:#145250;--ink:#fff7ea;--mute:#b9d8d2;--accent:#ff7b5c;--lime:#d8f26a;--panel:#123f3e;--line:#2a6b67}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bar);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;
+ padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+button{font:inherit;font-weight:800;color:var(--ink);background:var(--accent);border:0;border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+button.ghost{background:transparent;border:2px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+#bar{display:flex;align-items:center;gap:12px;padding:6px 16px;padding-top:max(6px,env(safe-area-inset-top,0px));background:var(--bar);border-bottom:3px solid var(--bar2);flex-wrap:wrap}
+h1,h2{font-family:"Lilita One",Nunito,system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:26px;color:var(--lime)}
+#stats{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.stat{background:var(--bar2);border-radius:999px;padding:4px 12px;font-weight:800;font-size:15px;white-space:nowrap}
+.stat::before{display:inline-block;margin-right:6px;font-size:13px;color:var(--mute);font-weight:700}
+#sCoins::before{content:"Star-bits"}#sPouch::before{content:"Pouch"}#sParts::before{content:"Ship parts"}#sTime::before{content:"Time"}
+#stage{position:relative;flex:1;overflow:hidden;background:#3e9e8f}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#gadgets{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.gad{background:rgba(15,59,58,.85);border:2px solid var(--line);border-radius:10px;padding:3px 10px;font-size:13px;font-weight:800}
+.gad.on{border-color:var(--lime);color:var(--lime)}
+.gad.wait{opacity:.6}
+#toast{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:rgba(15,59,58,.94);border:2px solid var(--accent);border-radius:14px;padding:8px 16px;font-weight:800;max-width:min(560px,92%);text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+#dlg{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(640px,calc(100% - 24px));background:var(--panel);border:3px solid var(--accent);border-radius:18px;padding:12px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 10px 0 rgba(0,0,0,.25);max-height:70%;overflow:auto;z-index:5}
+#dlg[hidden]{display:none}
+#face{width:72px;height:72px;border-radius:14px;background:#1d5a57;flex:none}
+#dlgBody{flex:1}
+#dlgName{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;font-size:20px;color:var(--lime)}
+#dlgText{margin:4px 0 10px}
+#dlgOpts{display:flex;flex-direction:column;gap:6px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:var(--bar2);border:2px solid var(--line);font-weight:700;padding:8px 12px}
+.opt small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.opt .price{flex:none;font-weight:800;color:var(--lime)}
+.opt.buy{border-color:var(--accent)}
+.over{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(10,40,40,.55);z-index:10;overflow:auto}
+.over[hidden]{display:none}
+.card{background:var(--panel);border:3px solid var(--accent);border-radius:22px;padding:22px;max-width:520px;box-shadow:0 12px 0 rgba(0,0,0,.3)}
+.card h2{font-size:clamp(36px,7vw,52px);color:var(--lime)}
+.card p{margin:10px 0}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0;font-size:14px;color:var(--mute)}
+kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 6px;color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:20px;padding:0 28px;min-height:52px}
+.small{font-size:13px;color:var(--mute)}
+#touch{display:none}
+@media (pointer:coarse){
+ #touch{display:block}
+ #stick{position:absolute;left:18px;bottom:22px;width:128px;height:128px;border-radius:50%;background:rgba(15,59,58,.45);border:3px solid rgba(255,247,234,.35);touch-action:none}
+ #knob{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:rgba(255,247,234,.75)}
+ #tbtns{position:absolute;right:14px;bottom:18px;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:220px}
+ #tbtns button{min-height:52px;font-size:14px;padding:0 8px;background:rgba(15,59,58,.8);border:2px solid var(--line)}
+ #tbtns #tAct{grid-column:span 2;background:var(--accent);border-color:var(--accent)}
+ #tbtns button.on{border-color:var(--lime);color:var(--lime)}
+ #tbtns button[hidden]{display:none}
+ .keys{display:none}
+ #dlg{bottom:auto;top:56px}
+}
+@media (max-width:600px){h1{font-size:22px}.stat{font-size:13px;padding:3px 9px}.stat::before{display:none}
+ #sCoins::after{content:" bits"}#sPouch::after{content:" pouch"}#sParts::after{content:" parts"}}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+
+</style></head>
+<body>
+<header id="bar">
+  <h1>Zibbo Bear</h1>
+  <div id="stats">
+    <span class="stat" id="sCoins" title="Star-bits">0</span>
+    <span class="stat" id="sPouch" title="Snack pouch">0/3</span>
+    <span class="stat" id="sParts" title="Ship parts">0/3</span>
+    <span class="stat" id="sTime" title="Time of day">Day</span>
+  </div>
+  <button id="bMenu" class="ghost" type="button">Menu</button>
+</header>
+
+<main id="stage">
+  <canvas id="cv" aria-label="Game world"></canvas>
+  <div id="gadgets" aria-label="Your gadgets"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="dlg" hidden>
+    <canvas id="face" width="96" height="96" aria-hidden="true"></canvas>
+    <div id="dlgBody">
+      <b id="dlgName"></b>
+      <p id="dlgText"></p>
+      <div id="dlgOpts"></div>
+    </div>
+  </div>
+
+  <div id="touch" aria-hidden="true">
+    <div id="stick"><div id="knob"></div></div>
+    <div id="tbtns">
+      <button type="button" id="tAct">Grab / Talk</button>
+      <button type="button" id="tSneak">Sneak</button>
+      <button type="button" id="tDis">Disguise</button>
+      <button type="button" id="tCloak">Cloak</button>
+    </div>
+  </div>
+
+  <section id="title" class="over">
+    <div class="card">
+      <h2>Zibbo Bear</h2>
+      <p>Your spaceship crashed on planet Zibbo. Sneak past the Zap-bots, grab snacks from alien picnics, and trade with your new friends for alien gadgets. Find three ship parts so Tik can fix your ship.</p>
+      <div class="keys">
+        <span><kbd>WASD</kbd> or arrows: walk</span>
+        <span><kbd>Shift</kbd>: sneak</span>
+        <span><kbd>E</kbd>: grab, talk, fish</span>
+        <span><kbd>Q</kbd>: disguise</span>
+        <span><kbd>Space</kbd>: cloak</span>
+      </div>
+      <div class="row">
+        <button type="button" id="bPlay" class="big">Play</button>
+        <button type="button" id="bNew" class="ghost" hidden>New game</button>
+      </div>
+      <p class="small">Your game saves itself in this browser.</p>
+    </div>
+  </section>
+
+  <section id="ending" class="over" hidden>
+    <div class="card">
+      <h2>The ship is fixed!</h2>
+      <p id="endText">Tik tightens the last bolt and the engine hums. You can fly home any time from the ship, or stay and keep exploring Zibbo with your friends.</p>
+      <div class="row">
+        <button type="button" id="bStay" class="big">Keep exploring</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+// World layout, snacks, gadgets and friends. All positions are in world units.
+const W = 3200, H = 2400;
+const DAY_LEN = 240;            // seconds for a full day and night
+const SAVE_KEY = 'zibbo-bear-save-v1';
+
+// things you can carry in your pouch, and what Glorp pays for them
+const ITEMS = {
+  berry:   { name: 'Zorp berries', value: 3,  color: '#7b4dff' },
+  pie:     { name: 'Moon pie',     value: 5,  color: '#f2d27a' },
+  taco:    { name: 'Glow taco',    value: 8,  color: '#ffb347' },
+  jelly:   { name: 'Star jelly',   value: 12, color: '#ff5fa2' },
+  cake:    { name: 'Comet cake',   value: 18, color: '#ffe8f6' },
+  noodle:  { name: 'Nebula noodles', value: 15, color: '#ffd84d' },
+  fish:    { name: 'Glow fish',    value: 10, color: '#7fe3ff' },
+  eel:     { name: 'Spiral eel',   value: 16, color: '#b18cff' },
+  ray:     { name: 'Moon ray',     value: 25, color: '#e9f2ff' },
+  crystal: { name: 'Sky crystal',  value: 20, color: '#6ff5e8' },
+};
+
+// alien gadgets sold at Zip's shop
+const GADGETS = [
+  { id: 'disguise', name: 'Alien disguise', cost: 30,  key: 'Q',
+    about: 'Goggles and wiggly antennae. Zap-bots and aliens think you are a local, unless they see you grab something.' },
+  { id: 'pouch',    name: 'Big pouch',      cost: 40,  key: '',
+    about: 'A stretchy space pouch. Carry 8 things instead of 3.' },
+  { id: 'rod',      name: 'Plasma fishing rod', cost: 50, key: '',
+    about: 'Fish from the dock at Glow Lake. Some fish only bite at night.' },
+  { id: 'boots',    name: 'Hover boots',    cost: 60,  key: '',
+    about: 'Float a little above the ground and move much faster.' },
+  { id: 'magnet',   name: 'Snack magnet',   cost: 80,  key: '',
+    about: 'Pull snacks to you from three times as far away.' },
+  { id: 'cloak',    name: 'Cloak fur',      cost: 120, key: 'Space',
+    about: 'Turn see-through for 6 seconds. Zap-bots lose track of you. Needs time to recharge.' },
+  { id: 'jet',      name: 'Jet pack',       cost: 150, key: '',
+    about: 'Fly over the pink goo river to reach the Crystal Caves.' },
+];
+
+const PARTS = {
+  engine:  { name: 'Star engine',  where: 'the Mayor\'s garden in Zib Village' },
+  crystal: { name: 'Warp crystal', where: 'the Crystal Caves, across the goo river' },
+  chip:    { name: 'Nav chip',     where: 'the belly of the Comet Carp in Glow Lake' },
+};
+
+// regions, drawn as ground patches; also used for labels
+const ZONES = [
+  { name: 'Crash Site',    x: 160,  y: 1720, w: 620, h: 560, ground: '#4fae7c' },
+  { name: 'Friend Hollow', x: 300,  y: 880,  w: 620, h: 460, ground: '#5bbf8a' },
+  { name: 'Picnic Meadow', x: 950,  y: 1420, w: 900, h: 760, ground: '#8fd17a' },
+  { name: 'Zib Village',   x: 1080, y: 120,  w: 920, h: 720, ground: '#f0d7ae', ly: 810 },
+  { name: 'Crystal Caves', x: 2290, y: 60,   w: 860, h: 1250, ground: '#3b3566' },
+];
+
+// the goo river and its moat wrap around the caves: you need the jet pack to cross
+const GOO = [{ x: 2150, y: 0, w: 120, h: 1420 }, { x: 2270, y: 1330, w: 930, h: 90 }];
+// Glow Lake (an ellipse) and its dock
+const LAKE = { x: 2580, y: 1860, rx: 420, ry: 290 };
+const DOCK = { x: 2120, y: 1835, w: 150, h: 46 };
+const FISH_SPOT = { x: 2245, y: 1858 };
+
+// tall glow-grass: sneak in it and nothing can see you
+const GRASS = [
+  { x: 880, y: 1480, w: 130, h: 220 }, { x: 1760, y: 1780, w: 170, h: 170 },
+  { x: 1180, y: 2140, w: 280, h: 110 }, { x: 1120, y: 700, w: 150, h: 170 },
+  { x: 1930, y: 300, w: 140, h: 220 }, { x: 1470, y: 1240, w: 220, h: 120 },
+  { x: 2330, y: 1450, w: 180, h: 100 }, { x: 2900, y: 1150, w: 160, h: 120 },
+];
+
+// buildings: rectangles you cannot walk through
+const HOUSES = [
+  { kind: 'shop',  x: 400,  y: 960,  w: 190, h: 130, color: '#ff8f6b', label: 'Zip\'s Gadgets' },
+  { kind: 'shop',  x: 660,  y: 1030, w: 170, h: 120, color: '#ffd166', label: 'Glorp\'s Snack Shack' },
+  { kind: 'dome',  x: 1160, y: 300,  w: 130, h: 110, color: '#b6a3ff' },
+  { kind: 'dome',  x: 1300, y: 180,  w: 120, h: 100, color: '#7fd6ff' },
+  { kind: 'dome',  x: 1840, y: 170,  w: 130, h: 110, color: '#ff9ec7' },
+  { kind: 'dome',  x: 1860, y: 620,  w: 120, h: 100, color: '#b6a3ff' },
+  { kind: 'dome',  x: 1150, y: 560,  w: 120, h: 100, color: '#ffc47a' },
+];
+// the Mayor's garden fence: walls with a gap (the gate) at the bottom middle
+const GARDEN = { x: 1480, y: 150, w: 300, h: 210, gate: 70 };
+
+const SHIP = { x: 330, y: 1960, r: 78 };
+
+// friends you can talk to
+const FRIENDS = [
+  { id: 'zip',   name: 'Zip',   x: 495, y: 1125, about: 'A three-eyed space otter who sells gadgets' },
+  { id: 'glorp', name: 'Glorp', x: 745, y: 1185, about: 'A wobbly jelly who buys snacks and fish' },
+  { id: 'mossa', name: 'Mossa', x: 600, y: 1830, about: 'An old snail with a glowing mossy shell who gives advice' },
+  { id: 'tik',   name: 'Tik',   x: 470, y: 2060, about: 'A little repair robot fixing your ship' },
+];
+
+// picnic blankets in the meadow; each has two snack spots and an alien camper
+const PICNICS = [
+  { x: 1120, y: 1620, menu: ['berry', 'pie'] },
+  { x: 1400, y: 1540, menu: ['pie', 'taco'] },
+  { x: 1640, y: 1660, menu: ['taco', 'jelly'] },
+  { x: 1260, y: 1880, menu: ['berry', 'taco'] },
+  { x: 1560, y: 1960, menu: ['jelly', 'pie'] },
+  { x: 1060, y: 2020, menu: ['berry', 'berry'] },
+];
+// market stalls in the village: fancier snacks, more watchers
+const STALLS = [
+  { x: 1420, y: 560, menu: ['cake', 'noodle'], color: '#ff7b5c' },
+  { x: 1600, y: 600, menu: ['noodle', 'jelly'], color: '#7b4dff' },
+  { x: 1780, y: 560, menu: ['cake', 'taco'],   color: '#2fb5a3' },
+];
+// crystals to mine in the caves
+const CRYSTALS = [
+  { x: 2480, y: 300 }, { x: 2820, y: 420 }, { x: 2650, y: 960 },
+  { x: 2980, y: 1060 }, { x: 2440, y: 1120 }, { x: 3020, y: 230 },
+];
+// where each ship part lies before you find it (the chip comes from fishing)
+const PART_SPOTS = { engine: { x: 1630, y: 245 }, crystal: { x: 2900, y: 700 } };
+
+// Zap-bot patrol routes (they hover, so they float over trees)
+const BOT_ROUTES = [
+  [[1020, 1520], [1720, 1520], [1720, 2080], [1020, 2080]],
+  [[1360, 1460], [1360, 2120]],
+  [[1340, 520], [1880, 520], [1880, 760], [1340, 760]],
+  [[1450, 120], [1810, 120], [1810, 400], [1450, 400]],
+  [[1810, 400], [1450, 400], [1450, 120], [1810, 120]],
+  [[2560, 560], [3080, 560], [3080, 880], [2560, 880]],
+];
+
+// aliens walking around the village (they shout if they see a bear)
+const WALKERS = [
+  [[1250, 460], [1700, 460]],
+  [[1510, 820], [1510, 440], [1980, 440]],
+];
+
+// Game state, saving, decor and small helpers.
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (a, b, c, d) => Math.hypot(a - c, b - d);
+const inRect = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+const $ = id => document.getElementById(id);
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// what gets saved
+const fresh = () => ({
+  coins: 0, owned: {}, pouch: [],
+  parts: { engine: 'lost', crystal: 'lost', chip: 'lost' },   // lost, found, fixed
+  x: 470, y: 1880, time: 60, shipFixed: false, flewHome: 0, talked: {},
+});
+let S = fresh();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) S = Object.assign(fresh(), JSON.parse(raw));
+    return !!raw;
+  } catch (e) { return false; }
+}
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
+}
+window.claude?.hot?.snapshot?.(() => S);
+
+// things that are not saved: they reset when the page loads
+const R = {
+  t: 0, dir: 1, walk: 0, moving: false, sneak: false, sneakToggle: false,
+  disguise: false, disguiseBlownUntil: 0, cloakUntil: 0, cloakReady: 0,
+  fishing: null, dialog: null, caughtFlash: 0, flying: 0, playing: false,
+  bots: [], walkers: [], picnics: [], stalls: [], crystals: [], trees: [], rocks: [],
+};
+const capacity = () => S.owned.pouch ? 8 : 3;
+const speedOf = () => (S.owned.boots ? 230 : 150) * (R.sneak ? 0.55 : 1);
+const isNight = () => { const p = (S.time % DAY_LEN) / DAY_LEN; return p > 0.62 && p < 0.97; };
+const cloaked = () => R.t < R.cloakUntil;
+const disguised = () => R.disguise && S.owned.disguise && R.t >= R.disguiseBlownUntil;
+
+// dirt paths between places (drawn only)
+const PATHS = [
+  [[470, 1880], [520, 1500], [560, 1200]],
+  [[600, 1300], [900, 1500], [1300, 1720]],
+  [[560, 1200], [900, 900], [1150, 820], [1500, 700]],
+  [[1650, 1900], [1950, 1870], [2150, 1858]],
+  [[1850, 700], [2080, 700], [2150, 720]],
+];
+
+function makeWorld() {
+  seed = 7;
+  R.trees = []; R.rocks = [];
+  const blocked = (x, y, pad) =>
+    ZONES.some(z => z.name !== 'Crystal Caves' && x > z.x - pad && x < z.x + z.w + pad && y > z.y - pad && y < z.y + z.h + pad) ||
+    GOO.some(g => x > g.x - pad && x < g.x + g.w + pad && y > g.y - pad && y < g.y + g.h + pad) ||
+    ((x - LAKE.x) / (LAKE.rx + pad)) ** 2 + ((y - LAKE.y) / (LAKE.ry + pad)) ** 2 < 1 ||
+    PATHS.some(p => p.some((q, i) => i && segDist(x, y, p[i - 1], q) < pad + 20));
+  // a ring of big trees around the edge of the map
+  for (let x = 40; x < W; x += 90) { R.trees.push(tree(x, 40 + rnd() * 30, 1.2)); R.trees.push(tree(x, H - 40 - rnd() * 30, 1.2)); }
+  for (let y = 130; y < H - 100; y += 90) { R.trees.push(tree(40 + rnd() * 30, y, 1.2)); R.trees.push(tree(W - 40 - rnd() * 30, y, 1.2)); }
+  // scattered trees and rocks outside the busy places
+  for (let i = 0; i < 900 && R.trees.length < 220; i++) {
+    const x = 120 + rnd() * (W - 240), y = 120 + rnd() * (H - 240);
+    const inCave = x > 2290 && y < 1330;
+    if (inCave) { if (rnd() < 0.5 && !blocked(x, y, 30) && !near(x, y, 110)) R.rocks.push({ x, y, s: 0.7 + rnd() * 0.7, cave: true }); continue; }
+    if (blocked(x, y, 40) || near(x, y, 90)) continue;
+    if (rnd() < 0.8) R.trees.push(tree(x, y, 0.8 + rnd() * 0.6)); else R.rocks.push({ x, y, s: 0.6 + rnd() * 0.6 });
+  }
+  // a few cosy trees inside the crash site and friend hollow
+  [[230, 1770], [720, 2220], [740, 1760], [340, 1300], [880, 960], [330, 920]].forEach(([x, y]) => R.trees.push(tree(x, y, 1)));
+  R.trees.sort((a, b) => a.y - b.y);
+}
+function tree(x, y, s) {
+  const caps = ['#ff7b5c', '#ffb0d0', '#b49bff', '#ffc65c', '#ff8fa3'];
+  return { x, y, s, r: 30 * s, cap: caps[Math.floor(rnd() * caps.length)], spots: rnd() };
+}
+function segDist(x, y, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
+  const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l, 0, 1);
+  return dist(x, y, a[0] + t * dx, a[1] + t * dy);
+}
+// keep decor away from things you need to reach
+function near(x, y, d) {
+  return [...FRIENDS, ...PICNICS, ...STALLS, ...CRYSTALS, PART_SPOTS.crystal, SHIP].some(p => dist(x, y, p.x, p.y) < d) ||
+    HOUSES.some(h => x > h.x - d && x < h.x + h.w + d && y > h.y - d && y < h.y + h.h + d) ||
+    GRASS.some(g => x > g.x - 30 && x < g.x + g.w + 30 && y > g.y - 30 && y < g.y + g.h + 30);
+}
+
+function makeActors() {
+  R.bots = BOT_ROUTES.map((route, i) => ({
+    route, leg: 1, x: route[0][0], y: route[0][1], a: 0, mode: 'patrol',
+    lastX: 0, lastY: 0, lost: 0, wait: 0, hx: route[0][0], hy: route[0][1], id: i,
+  }));
+  R.walkers = WALKERS.map((route, i) => ({ route, leg: 1, x: route[0][0], y: route[0][1], a: 0, shout: 0, color: i ? '#ffd166' : '#a6e86a', eyes: i + 2 }));
+  const alienColors = ['#b6a3ff', '#ffd166', '#7fd6ff', '#ff9ec7', '#a6e86a', '#ffb07a'];
+  const look = i => ({ a: i * 1.7, want: i * 1.7, turn: 1 + i % 3, shout: 0, sleep: false });
+  R.picnics = PICNICS.map((p, i) => ({ ...p, slots: p.menu.map(k => ({ k, back: 0 })), alien: { x: p.x + 50, y: p.y - 4, color: alienColors[i], eyes: 1 + (i % 3), ...look(i) } }));
+  R.stalls = STALLS.map((s, i) => ({ ...s, slots: s.menu.map(k => ({ k, back: 0 })), alien: { x: s.x, y: s.y - 46, color: s.color === '#7b4dff' ? '#ffd166' : '#b6a3ff', eyes: 2, ...look(i + 3) } }));
+  R.crystals = CRYSTALS.map(c => ({ ...c, back: 0 }));
+}
+
+// short message at the top of the screen
+let toastTimer = 0;
+function toast(msg, secs = 3) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), secs * 1000);
+}
+
+// Keyboard and touch controls.
+const keys = {};
+const joy = { x: 0, y: 0, id: null };
+
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (!R.playing) return;
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+  if (e.repeat) return;
+  if (R.dialog) {
+    if (k === 'escape' || k === 'e') closeDialog();
+    else if (/^[1-9]$/.test(k)) { const b = $('dlgOpts').children[+k - 1]; if (b && !b.disabled) b.click(); }
+    return;
+  }
+  if (k === 'e' || k === 'enter') act();
+  if (k === 'q') toggleDisguise();
+  if (k === ' ') useCloak();
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+function inputDir() {
+  let x = 0, y = 0;
+  if (keys.a || keys.arrowleft) x--;
+  if (keys.d || keys.arrowright) x++;
+  if (keys.w || keys.arrowup) y--;
+  if (keys.s || keys.arrowdown) y++;
+  if (joy.id !== null) { x = joy.x; y = joy.y; }
+  const l = Math.hypot(x, y);
+  return l > 1 ? { x: x / l, y: y / l } : { x, y };
+}
+
+// on-screen joystick
+{
+  const stick = $('stick'), knob = $('knob');
+  const move = e => {
+    const r = stick.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const max = r.width / 2, l = Math.hypot(dx, dy);
+    if (l > max) { dx *= max / l; dy *= max / l; }
+    joy.x = Math.abs(dx) > 8 ? dx / max : 0; joy.y = Math.abs(dy) > 8 ? dy / max : 0;
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+  };
+  stick.addEventListener('pointerdown', e => { joy.id = e.pointerId; try { stick.setPointerCapture(e.pointerId); } catch (err) {} move(e); });
+  stick.addEventListener('pointermove', e => { if (e.pointerId === joy.id) move(e); });
+  const end = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
+  stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
+
+  $('tAct').addEventListener('click', () => R.dialog ? closeDialog() : act());
+  $('tSneak').addEventListener('click', () => { R.sneakToggle = !R.sneakToggle; $('tSneak').classList.toggle('on', R.sneakToggle); });
+  $('tDis').addEventListener('click', toggleDisguise);
+  $('tCloak').addEventListener('click', useCloak);
+}
+
+function toggleDisguise() {
+  if (!S.owned.disguise) return toast('Zip sells an alien disguise in Friend Hollow.');
+  if (R.t < R.disguiseBlownUntil) return toast('Your disguise is still crooked. Give it a moment.');
+  R.disguise = !R.disguise;
+  toast(R.disguise ? 'Disguise on. You look just like a local!' : 'Disguise off.');
+}
+function useCloak() {
+  if (!S.owned.cloak) return toast('Zip sells cloak fur once you have 120 star-bits.');
+  if (R.t < R.cloakReady) return toast('Cloak fur is recharging.');
+  R.cloakUntil = R.t + 6; R.cloakReady = R.t + 18;
+  R.bots.forEach(b => { if (b.mode === 'chase') { b.mode = 'search'; b.wait = 2; } });
+  toast('Cloaked! Nobody can see you for 6 seconds.');
+}
+
+// Moving, Zap-bots, aliens, grabbing snacks, fishing and mining.
+const BEAR_R = 16;
+const fenceWalls = () => {
+  const g = GARDEN, t = 10, half = (g.w - g.gate) / 2;
+  return [
+    { x: g.x, y: g.y, w: g.w, h: t }, { x: g.x, y: g.y, w: t, h: g.h }, { x: g.x + g.w - t, y: g.y, w: t, h: g.h },
+    { x: g.x, y: g.y + g.h - t, w: half, h: t }, { x: g.x + g.w - half, y: g.y + g.h - t, w: half, h: t },
+  ];
+};
+const FENCE = fenceWalls();
+const onDock = (x, y) => inRect(x, y, DOCK);
+const inLake = (x, y) => ((x - LAKE.x) / LAKE.rx) ** 2 + ((y - LAKE.y) / LAKE.ry) ** 2 < 1;
+const inGoo = (x, y) => GOO.some(g => inRect(x, y, g));
+const inGrass = (x, y) => GRASS.some(g => inRect(x, y, g));
+const hidden = () => cloaked() || (R.sneak && inGrass(S.x, S.y));
+const stallRect = s => ({ x: s.x - 60, y: s.y - 22, w: 120, h: 44 });
+const hitRect = (x, y, r, b) => x > b.x - r && x < b.x + b.w + r && y > b.y - r && y < b.y + b.h + r;
+
+function solid(x, y, r) {
+  if (x < 30 || y < 30 || x > W - 30 || y > H - 30) return true;
+  for (const t of R.trees) if (Math.abs(t.x - x) < 80 && Math.abs(t.y - y) < 80 && dist(x, y, t.x, t.y) < t.r * 0.5 + r) return true;
+  for (const k of R.rocks) if (dist(x, y, k.x, k.y) < 20 * k.s + r) return true;
+  for (const h of HOUSES) if (hitRect(x, y, r, h)) return true;
+  for (const f of FENCE) if (hitRect(x, y, r * 0.6, f)) return true;
+  for (const s of STALLS) if (hitRect(x, y, r * 0.6, stallRect(s))) return true;
+  if (dist(x, y, SHIP.x, SHIP.y) < SHIP.r + r - 10) return true;
+  if (inLake(x, y) && !onDock(x, y)) return true;
+  if (!S.owned.jet && inGoo(x, y)) return true;
+  return false;
+}
+
+function update(dt) {
+  R.t += dt;
+  S.time += dt;
+  R.sneak = !!(keys.shift || R.sneakToggle);
+  if (R.caughtFlash > 0) R.caughtFlash -= dt;
+
+  // walk
+  const d = R.dialog ? { x: 0, y: 0 } : inputDir();
+  R.moving = Math.hypot(d.x, d.y) > 0.1;
+  if (R.moving) {
+    const sp = speedOf() * dt;
+    const nx = S.x + d.x * sp, ny = S.y + d.y * sp;
+    if (!solid(nx, S.y, BEAR_R)) S.x = nx;
+    if (!solid(S.x, ny, BEAR_R)) S.y = ny;
+    if (Math.abs(d.x) > 0.2) R.dir = d.x > 0 ? 1 : -1;
+    R.walk += dt * (R.sneak ? 6 : 11);
+    if (R.fishing && dist(S.x, S.y, FISH_SPOT.x, FISH_SPOT.y) > 40) { R.fishing = null; toast('You put the rod away.'); }
+  }
+  R.flying = S.owned.jet && inGoo(S.x, S.y);
+
+  updateBots(dt);
+  updateAliens(dt);
+  updateFishing(dt);
+}
+
+// ---- Zap-bots ----
+function botRange(b) {
+  if (b.mode === 'chase') return 280;
+  return (isNight() ? 125 : 180) * (R.sneak ? 0.62 : 1);
+}
+function botSees(b) {
+  if (hidden()) return false;
+  if (disguised() && b.mode !== 'chase') return false;
+  const dd = dist(b.x, b.y, S.x, S.y);
+  if (dd > botRange(b)) return false;
+  if (b.mode === 'chase' || dd < 40) return true;
+  let diff = Math.atan2(S.y - b.y, S.x - b.x) - b.a;
+  diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  return Math.abs(diff) < 0.62;
+}
+function steer(o, tx, ty, sp, dt) {
+  const dx = tx - o.x, dy = ty - o.y, l = Math.hypot(dx, dy);
+  if (l < 2) return true;
+  const want = Math.atan2(dy, dx);
+  let diff = Math.atan2(Math.sin(want - o.a), Math.cos(want - o.a));
+  o.a += clamp(diff, -6 * dt, 6 * dt);
+  const step = Math.min(l, sp * dt);
+  o.x += dx / l * step; o.y += dy / l * step;
+  return l <= sp * dt + 1;
+}
+function updateBots(dt) {
+  for (const b of R.bots) {
+    if (botSees(b)) {
+      if (b.mode !== 'chase') { b.mode = 'chase'; if (!R.dialog) toast('A Zap-bot spotted you! Run, hide in tall grass, or use your cloak.', 2.5); }
+      b.lastX = S.x; b.lastY = S.y; b.lost = 0;
+    }
+    if (b.mode === 'patrol') {
+      const [tx, ty] = b.route[b.leg];
+      if (steer(b, tx, ty, 62, dt)) b.leg = (b.leg + 1) % b.route.length;
+    } else if (b.mode === 'chase') {
+      if (b.lost === 0) steer(b, S.x, S.y, isNight() ? 158 : 168, dt);
+      else steer(b, b.lastX, b.lastY, 150, dt);
+      if (!botSees(b)) { b.lost += dt; if (b.lost > 2.5) { b.mode = 'search'; b.wait = 2.5; } }
+      if (dist(b.x, b.y, S.x, S.y) < 26 && !hidden()) caught();
+    } else if (b.mode === 'search') {
+      b.a += dt * 2.4; b.wait -= dt;
+      if (b.wait <= 0) {
+        b.mode = 'return';
+        let best = 0; b.route.forEach((p, i) => { if (dist(b.x, b.y, p[0], p[1]) < dist(b.x, b.y, b.route[best][0], b.route[best][1])) best = i; });
+        b.leg = best;
+      }
+    } else if (b.mode === 'return') {
+      const [tx, ty] = b.route[b.leg];
+      if (steer(b, tx, ty, 90, dt)) { b.mode = 'patrol'; b.leg = (b.leg + 1) % b.route.length; }
+    }
+  }
+}
+function alarm(msg) {
+  for (const b of R.bots) if (dist(b.x, b.y, S.x, S.y) < 650) { b.mode = 'chase'; b.lastX = S.x; b.lastY = S.y; b.lost = 0; }
+  if (disguised()) { R.disguise = false; R.disguiseBlownUntil = R.t + 15; msg += ' Your disguise fell off!'; }
+  toast(msg, 3);
+}
+function caught() {
+  const lost = S.pouch.length;
+  S.pouch = []; S.x = 470; S.y = 1880; R.fishing = null;
+  R.bots.forEach(b => { b.mode = 'patrol'; b.x = b.route[0][0]; b.y = b.route[0][1]; b.leg = 1; });
+  R.caughtFlash = 1.2;
+  toast('Zap! A Zap-bot beamed you back to your ship' + (lost ? ' and your pouch spilled.' : '.'), 4);
+  save();
+}
+
+// ---- aliens: picnickers, stall keepers and village walkers ----
+function aliens() { return [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien), ...R.walkers]; }
+// aliens look one way at a time (see the soft cone in front of them); picnickers nap at night
+function alienSees(a, range) {
+  if (hidden() || a.sleep) return false;
+  if (dist(a.x, a.y, S.x, S.y) > range * (R.sneak ? 0.6 : 1) * (isNight() ? 0.75 : 1)) return false;
+  let diff = Math.atan2(S.y - a.y, S.x - a.x) - a.a;
+  return Math.abs(Math.atan2(Math.sin(diff), Math.cos(diff))) < 0.8;
+}
+function updateAliens(dt) {
+  for (const w of R.walkers) {
+    const [tx, ty] = w.route[w.leg];
+    if (steer(w, tx, ty, 40, dt)) w.leg = (w.leg + 1) % w.route.length;
+  }
+  const lookers = [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien)];
+  for (const a of lookers) {
+    a.turn -= dt;
+    if (a.turn <= 0) { a.want = Math.random() * Math.PI * 2; a.turn = 2.5 + Math.random() * 3.5; }
+    const diff = Math.atan2(Math.sin(a.want - a.a), Math.cos(a.want - a.a));
+    a.a += clamp(diff, -2 * dt, 2 * dt);
+  }
+  R.picnics.forEach(p => p.alien.sleep = isNight());
+  for (const a of aliens()) {
+    if (a.shout > 0) { a.shout -= dt; continue; }
+    if (!disguised() && alienSees(a, 115)) { a.shout = 6; alarm('An alien shouted "A bear!" and called the Zap-bots.'); }
+  }
+}
+function witnessed() {
+  return aliens().some(a => alienSees(a, 190)) || R.bots.some(b => !hidden() && dist(b.x, b.y, S.x, S.y) < botRange(b));
+}
+
+// ---- E: grab, talk, fish, mine ----
+function targets() {
+  const list = [], reach = S.owned.magnet ? 150 : 55;
+  FRIENDS.forEach(f => list.push({ x: f.x, y: f.y, r: 70, label: 'Talk to ' + f.name, go: () => openDialog(f.id) }));
+  list.push({ x: SHIP.x, y: SHIP.y, r: SHIP.r + 40, label: 'Ship repairs', go: () => openDialog('tik') });
+  const snack = (owner, i, sx, sy, wait) => {
+    const sl = owner.slots[i];
+    if (R.t >= sl.back) list.push({ x: sx, y: sy, r: reach, label: 'Grab ' + ITEMS[sl.k].name, go: () => grab(sl, wait) });
+  };
+  R.picnics.forEach(p => p.slots.forEach((_, i) => snack(p, i, p.x - 22 + i * 44, p.y, 45)));
+  R.stalls.forEach(s => s.slots.forEach((_, i) => snack(s, i, s.x - 28 + i * 56, s.y, 70)));
+  R.crystals.forEach(c => { if (R.t >= c.back) list.push({ x: c.x, y: c.y, r: 75, label: 'Mine crystal', go: () => mine(c) }); });
+  for (const k in PART_SPOTS) if (S.parts[k] === 'lost') { const p = PART_SPOTS[k]; list.push({ x: p.x, y: p.y, r: 65, label: 'Take the ' + PARTS[k].name, go: () => findPart(k) }); }
+  list.push({ x: FISH_SPOT.x, y: FISH_SPOT.y, r: 60, label: 'Fish', go: fish });
+  return list;
+}
+function nearestTarget() {
+  let best = null, bd = 1e9;
+  for (const t of targets()) { const d = dist(S.x, S.y, t.x, t.y); if (d < t.r && d < bd) { bd = d; best = t; } }
+  return best;
+}
+function act() {
+  if (R.fishing) return reel();
+  const t = nearestTarget();
+  if (t) t.go();
+}
+function addItem(k) {
+  if (S.pouch.length >= capacity()) { toast('Your pouch is full. Sell snacks to Glorp in Friend Hollow.'); return false; }
+  S.pouch.push(k); return true;
+}
+function grab(slot, wait) {
+  if (!addItem(slot.k)) return;
+  slot.back = R.t + wait;
+  const seen = witnessed();
+  if (seen) alarm(`You grabbed ${ITEMS[slot.k].name}, but someone saw you!`);
+  else toast(`Got ${ITEMS[slot.k].name}! (${S.pouch.length}/${capacity()})`, 2);
+  save();
+}
+function mine(c) {
+  if (!addItem('crystal')) return;
+  c.back = R.t + 90;
+  toast('You chipped off a sky crystal. Glorp pays well for these.', 2.5); save();
+}
+function findPart(k) {
+  S.parts[k] = 'found';
+  toast(`You found the ${PARTS[k].name}! Bring it to Tik at your ship.`, 4);
+  if (k === 'engine' && witnessed()) alarm('The Mayor\'s Zap-bots saw you take the engine!');
+  save();
+}
+
+// fishing: wait for the bobber to glow, then press E
+function fish() {
+  if (!S.owned.rod) return toast('You need a plasma fishing rod. Zip sells one for 50 star-bits.');
+  if (S.pouch.length >= capacity()) return toast('Your pouch is full. Sell to Glorp first.');
+  R.fishing = { phase: 'wait', t: 1.5 + Math.random() * 3 };
+  toast('You cast your line. Press E (or Grab) when the bobber flashes!', 2.5);
+}
+function updateFishing(dt) {
+  const f = R.fishing; if (!f) return;
+  f.t -= dt;
+  if (f.phase === 'wait' && f.t <= 0) { f.phase = 'bite'; f.t = 0.9; }
+  else if (f.phase === 'bite' && f.t <= 0) { R.fishing = null; toast('It got away! Press E to cast again.', 2); }
+}
+function reel() {
+  const f = R.fishing; R.fishing = null;
+  if (f.phase !== 'bite') return toast('Too soon! The fish swam off.', 2);
+  if (isNight() && S.parts.chip === 'lost' && Math.random() < 0.3) {
+    S.parts.chip = 'found'; save();
+    return toast('You caught the Comet Carp! It burped up the Nav chip. Bring it to Tik!', 4.5);
+  }
+  const r = Math.random();
+  const k = isNight() ? (r < 0.45 ? 'fish' : r < 0.8 ? 'eel' : 'ray') : (r < 0.7 ? 'fish' : 'eel');
+  if (addItem(k)) toast(`You caught a ${ITEMS[k].name}!`, 2);
+  save();
+}
+
+// Talking to friends: Zip's shop, Glorp's snack shack, Mossa's hints and Tik's repairs.
+function openDialog(id) {
+  R.dialog = id; R.fishing = null;
+  S.talked[id] = (S.talked[id] || 0) + 1;
+  $('dlg').hidden = false;
+  const f = FRIENDS.find(f => f.id === id);
+  $('dlgName').textContent = f.name;
+  const fc = $('face').getContext('2d');
+  fc.clearRect(0, 0, 96, 96);
+  fc.save(); fc.translate(48, 62); fc.scale(1.6, 1.6); drawFriend(fc, id, 0, 0); fc.restore();
+  renderDialog();
+}
+function closeDialog() { R.dialog = null; $('dlg').hidden = true; save(); }
+
+function say(text, opts) {
+  $('dlgText').textContent = text;
+  const box = $('dlgOpts'); box.innerHTML = '';
+  [...opts, { label: 'Bye', fn: closeDialog }].forEach((o, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt' + (o.buy ? ' buy' : '');
+    b.disabled = !!o.off;
+    const left = document.createElement('span');
+    left.textContent = o.label;
+    if (o.sub) { const s = document.createElement('small'); s.textContent = o.sub; left.append(s); }
+    b.append(left);
+    if (o.price) { const p = document.createElement('span'); p.className = 'price'; p.textContent = o.price; b.append(p); }
+    b.addEventListener('click', o.fn);
+    box.append(b);
+    if (i === 0) setTimeout(() => b.focus({ preventScroll: true }), 0);
+  });
+}
+
+function renderDialog(extra) {
+  const id = R.dialog;
+  if (id === 'zip') {
+    const first = S.talked.zip === 1 && !Object.keys(S.owned).length;
+    say(extra || (first
+      ? 'Whoa, a bear! From space! I\'m Zip. I build gadgets out of crashed-ship bits. You bring star-bits, I make you sneakier. Deal?'
+      : `Fresh gadgets, still warm! You have ${S.coins} star-bits.`),
+      GADGETS.map(g => ({
+        label: g.name + (g.key && !matchMedia('(pointer:coarse)').matches ? `  (press ${g.key})` : ''), sub: g.about, buy: !S.owned[g.id] && S.coins >= g.cost,
+        price: S.owned[g.id] ? 'Owned' : g.cost + ' bits', off: S.owned[g.id],
+        fn: () => buy(g),
+      })));
+  } else if (id === 'glorp') {
+    const total = S.pouch.reduce((s, k) => s + ITEMS[k].value, 0);
+    say(extra || (S.pouch.length
+      ? `Ooh, is that ${ITEMS[S.pouch[0]].name.toLowerCase()} I smell? I'll give you ${total} star-bits for the lot. Wobble wobble!`
+      : 'Hello, fuzzy friend! Bring me picnic snacks, fish or sky crystals and I\'ll pay you in star-bits.'),
+      [
+        { label: S.pouch.length ? `Sell everything (${S.pouch.length} things)` : 'Nothing to sell yet', price: total ? total + ' bits' : '', off: !S.pouch.length, buy: !!S.pouch.length, fn: sell },
+        { label: 'What sells best?', fn: () => renderDialog('Fancy village snacks like comet cake pay the most, but the stall keepers watch closely. Sky crystals from the caves and moon rays (they only bite at night) are worth a lot too.') },
+        { label: 'Tell me about the Comet Carp', fn: () => renderDialog('The Comet Carp lives in Glow Lake. It ate something shiny that fell from your ship! It only comes up at night, so fish from the dock after dark.') },
+      ]);
+  } else if (id === 'mossa') {
+    say(extra || hint(), [
+      { label: 'Any other tips?', fn: () => renderDialog(TIPS[(S.talked.mossa + R.t | 0) % TIPS.length]) },
+      { label: 'What do the gadgets do?', fn: () => renderDialog('The disguise fools the Zap-bots. Hover boots make you fast. Cloak fur makes you see-through for a moment. And a jet pack carries you over the goo river. Zip sells them all.') },
+    ]);
+  } else if (id === 'tik') tikDialog(extra);
+}
+
+function buy(g) {
+  if (S.owned[g.id]) return;
+  if (S.coins < g.cost) return renderDialog(`That one is ${g.cost} star-bits. You have ${S.coins}. Come back soon!`);
+  S.coins -= g.cost; S.owned[g.id] = true; save();
+  const how = { disguise: 'Press Q (or the Disguise button) to put it on.', cloak: 'Press Space (or the Cloak button) to vanish.', jet: 'Just walk into the goo river and you\'ll fly over it.', rod: 'Go to the dock on Glow Lake and press E.', boots: 'Zoom zoom!', pouch: 'Room for 8 things now.', magnet: 'Snacks will jump to you from further away.' }[g.id];
+  renderDialog(`One ${g.name.toLowerCase()}, coming up! ${how}`);
+}
+function sell() {
+  if (!S.pouch.length) return;
+  const total = S.pouch.reduce((s, k) => s + ITEMS[k].value, 0);
+  S.coins += total; S.pouch = []; save();
+  renderDialog(`Mmm, thank you! Here are ${total} star-bits. You have ${S.coins} now.`);
+}
+
+function tikDialog(extra) {
+  const found = Object.keys(PARTS).filter(k => S.parts[k] === 'found');
+  const fixed = Object.keys(PARTS).filter(k => S.parts[k] === 'fixed');
+  const list = Object.keys(PARTS).map(k => `${PARTS[k].name}: ${S.parts[k] === 'fixed' ? 'fixed' : S.parts[k] === 'found' ? 'in your paws' : 'missing'}`).join('. ');
+  const opts = [];
+  if (found.length) opts.push({ label: `Give Tik the ${found.map(k => PARTS[k].name).join(' and ')}`, buy: true, fn: install });
+  if (S.shipFixed) opts.push({ label: 'Fly home', sub: 'Take the ship for a spin', buy: true, fn: flyHome });
+  say(extra || (S.shipFixed
+    ? 'Beep boop! The ship is ready whenever you are. Or stay. Zibbo likes you.'
+    : `Beep! Repair report. ${list}. ${fixed.length + found.length < 3 ? 'Ask Mossa where to look.' : ''}`), opts);
+}
+function install() {
+  for (const k in PARTS) if (S.parts[k] === 'found') S.parts[k] = 'fixed';
+  const done = Object.values(S.parts).every(v => v === 'fixed');
+  if (done && !S.shipFixed) {
+    S.shipFixed = true; save(); closeDialog();
+    $('endText').textContent = 'Tik tightens the last bolt and the engine hums. You can fly home any time by talking to Tik, or stay and keep exploring Zibbo with your friends.';
+    $('ending').hidden = false; R.playing = false;
+    return;
+  }
+  save();
+  tikDialog('Whirr, clank, ding! Installed. ' + (done ? '' : 'Just ' + Object.values(S.parts).filter(v => v !== 'fixed').length + ' more to go.'));
+}
+function flyHome() {
+  S.flewHome++; save(); closeDialog();
+  $('endText').textContent = S.flewHome > 1
+    ? 'Another loop around the two moons! Zip, Glorp, Mossa and Tik wave from below as you glide back down.'
+    : 'You blast off past the two moons and look back at Zibbo glowing below. Then you remember Glorp\'s snack shack, Zip\'s gadgets and Mossa\'s stories. You turn the ship around. Zibbo is home now.';
+  $('ending').hidden = false; R.playing = false;
+}
+
+function hint() {
+  const o = S.owned, p = S.parts;
+  if (S.shipFixed) return 'Your ship is fixed, little bear. Fly home if you like, but the picnics will miss you.';
+  if (Object.values(p).includes('found')) return 'You have a ship part! Take it to Tik at your ship, just over there.';
+  if (S.pouch.length && S.coins < 30) return 'Glorp in Friend Hollow, just north of here, will buy those for star-bits.';
+  if (!o.disguise && S.coins < 30) return 'Your ship needs three parts, but first you need star-bits. Picnic Meadow is east. The aliens there look one way at a time: sneak up behind them (hold Shift) and press E to grab a snack. Stay out of the Zap-bots\' yellow light!';
+  if (!o.disguise) return 'You have enough for Zip\'s alien disguise! With it on, the Zap-bots leave you alone, as long as nobody sees you grab anything.';
+  if (p.engine === 'lost') return 'The Star engine fell into the Mayor\'s garden in Zib Village, up north. Put on your disguise and slip in through the gate at the bottom of the fence. Grab it when the guards look away.';
+  if (!o.rod) return 'The Comet Carp in Glow Lake swallowed your Nav chip. Buy a plasma fishing rod from Zip (50 star-bits) and fish from the dock.';
+  if (p.chip === 'lost') return 'The Comet Carp only bites at night. Fish from the dock on Glow Lake after dark. Be patient!';
+  if (!o.jet) return 'The Warp crystal is in the Crystal Caves, past the pink goo river. Only a jet pack gets you across: 150 star-bits. Fishing and village snacks pay well.';
+  if (p.crystal === 'lost') return 'Fly over the goo river to the Crystal Caves, in the north-east. A Zap-bot guards the Warp crystal, so cloak fur or hover boots will help.';
+  return 'Take your time and enjoy Zibbo.';
+}
+const TIPS = [
+  'Tall glow-grass is the best hiding spot. Sneak inside it and nobody can see you, not even a Zap-bot.',
+  'At night the picnic aliens fall asleep, and the Zap-bots can\'t see as far.',
+  'A Zap-bot that loses you will look around for a moment and then float back to its route.',
+  'Village stall snacks are worth the most, but stall keepers look around a lot.',
+  'If a Zap-bot catches you, your pouch spills. Sell your snacks often!',
+  'With the snack magnet you can grab snacks from much further away, out of the aliens\' sight.',
+];
+
+// Drawing the planet: ground, paths, goo, lake, grass, buildings, trees and night light.
+const cv = $('cv'), ctx = cv.getContext('2d');
+const cam = { x: 0, y: 0, z: 1, w: 0, h: 0 };
+let groundPat = null, grassBlades = [];
+
+function resize() {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  cam.dpr = dpr; cam.w = r.width; cam.h = r.height;
+  cam.z = clamp(Math.min(r.width, r.height * 1.3) / 820, 0.6, 1.15);
+}
+const resizer = new ResizeObserver(resize);
+resizer.observe(cv);
+
+function makeArt() {
+  // speckled alien turf
+  const p = document.createElement('canvas'); p.width = p.height = 160;
+  const g = p.getContext('2d'); g.fillStyle = '#3e9e8f'; g.fillRect(0, 0, 160, 160);
+  seed = 99;
+  for (let i = 0; i < 60; i++) {
+    g.fillStyle = rnd() < 0.5 ? '#46ab9b' : '#378f82';
+    g.beginPath(); g.ellipse(rnd() * 160, rnd() * 160, 2 + rnd() * 5, 1.5 + rnd() * 2, 0, 0, 7); g.fill();
+  }
+  for (let i = 0; i < 6; i++) { g.fillStyle = '#ffd6f0'; g.beginPath(); g.arc(rnd() * 160, rnd() * 160, 1.6, 0, 7); g.fill(); }
+  groundPat = ctx.createPattern(p, 'repeat');
+  grassBlades = GRASS.map(gr => { const b = []; for (let i = 0; i < gr.w * gr.h / 260; i++) b.push([gr.x + 6 + rnd() * (gr.w - 12), gr.y + 10 + rnd() * (gr.h - 12), 0.7 + rnd() * 0.6, rnd() * 6]); return b.sort((a, c) => a[1] - c[1]); });
+}
+
+function darkness() {
+  const p = (S.time % DAY_LEN) / DAY_LEN;
+  if (p < 0.55) return 0;
+  if (p < 0.62) return (p - 0.55) / 0.07 * 0.55;
+  if (p < 0.94) return 0.55;
+  return 0.55 * (1 - (p - 0.94) / 0.06);
+}
+const visible = (x, y, m = 160) => x > cam.x - m && x < cam.x + cam.w / cam.z + m && y > cam.y - m && y < cam.y + cam.h / cam.z + m;
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+function shadow(x, y, rx, ry) { ctx.fillStyle = 'rgba(20,40,50,.22)'; ctx.beginPath(); ctx.ellipse(x + 6, y + 4, rx, ry, 0, 0, 7); ctx.fill(); }
+
+function drawGround() {
+  ctx.fillStyle = groundPat; ctx.fillRect(0, 0, W, H);
+  for (const z of ZONES) {
+    ctx.fillStyle = z.ground; rrect(ctx, z.x, z.y, z.w, z.h, 90); ctx.fill();
+  }
+  // village paving circles
+  ctx.fillStyle = '#e6c898';
+  [[1400, 470, 120], [1700, 470, 110], [1560, 760, 90]].forEach(([x, y, r]) => { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.6, 0, 0, 7); ctx.fill(); });
+  // cave floor glints
+  ctx.fillStyle = '#4a4380';
+  seed = 5; for (let i = 0; i < 40; i++) { ctx.beginPath(); ctx.ellipse(2320 + rnd() * 820, 100 + rnd() * 1180, 20 + rnd() * 40, 10 + rnd() * 16, 0, 0, 7); ctx.fill(); }
+  // paths
+  ctx.lineCap = ctx.lineJoin = 'round';
+  for (const [w, col] of [[50, '#d9b486'], [38, '#ecd2a4']]) {
+    ctx.strokeStyle = col; ctx.lineWidth = w;
+    for (const p of PATHS) { ctx.beginPath(); p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+  }
+  // garden beds inside the Mayor's fence
+  const g = GARDEN;
+  ctx.fillStyle = '#7fcf6a'; rrect(ctx, g.x + 10, g.y + 10, g.w - 20, g.h - 20, 20); ctx.fill();
+  ctx.fillStyle = '#ffe36b';
+  seed = 3; for (let i = 0; i < 26; i++) { const x = g.x + 26 + rnd() * (g.w - 52), y = g.y + 26 + rnd() * (g.h - 60); if (dist(x, y, PART_SPOTS.engine.x, PART_SPOTS.engine.y) > 40) { ctx.fillStyle = ['#ffe36b', '#ff8fa3', '#b49bff'][i % 3]; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); } }
+}
+
+function drawWater() {
+  // goo river with drifting bubbles
+  for (const r of GOO) {
+    ctx.fillStyle = '#c93a8a'; ctx.fillRect(r.x - 6, r.y, r.w + 12, r.h + 6);
+    ctx.fillStyle = '#e0479e'; ctx.fillRect(r.x, r.y, r.w, r.h);
+  }
+  ctx.fillStyle = '#ff8cc6';
+  for (let i = 0; i < 46; i++) {
+    const r = GOO[i % 2], k = (i * 97 + R.t * (i % 2 ? 26 : 34)) % (i % 2 ? r.w : r.h);
+    const x = i % 2 ? r.x + k : r.x + 14 + (i * 37) % (r.w - 28), y = i % 2 ? r.y + 12 + (i * 23) % (r.h - 24) : r.y + k;
+    if (visible(x, y)) { ctx.beginPath(); ctx.arc(x, y, 3 + (i % 4), 0, 7); ctx.fill(); }
+  }
+  // Glow Lake
+  const L = LAKE;
+  ctx.fillStyle = '#e6d3a3'; ctx.beginPath(); ctx.ellipse(L.x, L.y, L.rx + 22, L.ry + 22, 0, 0, 7); ctx.fill();
+  const grad = ctx.createRadialGradient(L.x - 80, L.y - 60, 40, L.x, L.y, L.rx);
+  grad.addColorStop(0, '#2b74c9'); grad.addColorStop(1, '#3fc3d8');
+  ctx.fillStyle = grad; ctx.beginPath(); ctx.ellipse(L.x, L.y, L.rx, L.ry, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3;
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9 + R.t * 0.05, x = L.x + Math.cos(a) * L.rx * 0.55, y = L.y + Math.sin(a * 1.3) * L.ry * 0.5;
+    ctx.beginPath(); ctx.ellipse(x, y, 26 + (R.t * 8 + i * 9) % 20, 8, 0, 0, 7); ctx.stroke();
+  }
+  // glowing lily pads
+  [[2760, 1720], [2880, 1960], [2470, 2020], [2650, 1660]].forEach(([x, y], i) => {
+    ctx.fillStyle = '#9be37a'; ctx.beginPath(); ctx.arc(x, y, 18, 0.3, 6.0); ctx.lineTo(x, y); ctx.fill();
+    ctx.fillStyle = '#fff4a8'; ctx.beginPath(); ctx.arc(x + 4, y - 3, 4, 0, 7); ctx.fill();
+  });
+  // dock
+  const D = DOCK;
+  ctx.fillStyle = '#7a4c2f'; ctx.fillRect(D.x, D.y + 6, D.w, D.h);
+  ctx.fillStyle = '#b37a4f'; ctx.fillRect(D.x, D.y, D.w, D.h - 4);
+  ctx.strokeStyle = '#8a5a39'; ctx.lineWidth = 2;
+  for (let x = D.x + 18; x < D.x + D.w; x += 18) { ctx.beginPath(); ctx.moveTo(x, D.y); ctx.lineTo(x, D.y + D.h - 4); ctx.stroke(); }
+}
+
+function drawGrass() {
+  GRASS.forEach((gr, gi) => {
+    if (!visible(gr.x + gr.w / 2, gr.y + gr.h / 2, 300)) return;
+    ctx.fillStyle = '#2f8a6e'; rrect(ctx, gr.x, gr.y, gr.w, gr.h, 30); ctx.fill();
+    for (const [x, y, s, ph] of grassBlades[gi]) {
+      const sway = Math.sin(R.t * 1.6 + ph) * 3;
+      ctx.fillStyle = '#5fd39b';
+      ctx.beginPath(); ctx.moveTo(x - 4 * s, y); ctx.quadraticCurveTo(x + sway, y - 20 * s, x + sway * 1.5, y - 30 * s); ctx.quadraticCurveTo(x + 2, y - 14 * s, x + 4 * s, y); ctx.fill();
+      ctx.fillStyle = '#c9ff9e'; ctx.beginPath(); ctx.arc(x + sway * 1.5, y - 30 * s, 2.2, 0, 7); ctx.fill();
+    }
+  });
+}
+
+function drawTree(t) {
+  const s = t.s;
+  shadow(t.x, t.y, 36 * s, 14 * s);
+  ctx.fillStyle = '#f4e6c8'; rrect(ctx, t.x - 8 * s, t.y - 46 * s, 16 * s, 48 * s, 6 * s); ctx.fill();
+  ctx.fillStyle = '#d8c39e'; ctx.fillRect(t.x + 2 * s, t.y - 44 * s, 6 * s, 44 * s);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(t.x, t.y - 46 * s, 36 * s, 14 * s, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = t.cap; ctx.beginPath(); ctx.ellipse(t.x, t.y - 52 * s, 38 * s, 26 * s, 0, Math.PI, 0); ctx.ellipse(t.x, t.y - 52 * s, 38 * s, 9 * s, 0, 0, Math.PI); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(t.x - 12 * s, t.y - 66 * s, 14 * s, 6 * s, -0.4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff6ec';
+  [[-18, -58, 5], [10, -68, 6], [20, -54, 4], [-4, -74, 3]].forEach(([dx, dy, r], i) => { if ((t.spots * 10 + i) % 3 > 0.6) { ctx.beginPath(); ctx.arc(t.x + dx * s, t.y + dy * s, r * s, 0, 7); ctx.fill(); } });
+}
+function drawRock(k) {
+  shadow(k.x, k.y, 24 * k.s, 10 * k.s);
+  ctx.fillStyle = k.cave ? '#58508f' : '#9c93b8';
+  ctx.beginPath(); ctx.ellipse(k.x, k.y - 8 * k.s, 24 * k.s, 18 * k.s, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = k.cave ? '#7a71b8' : '#c3bbd9'; ctx.beginPath(); ctx.ellipse(k.x - 6 * k.s, k.y - 14 * k.s, 12 * k.s, 8 * k.s, -0.3, 0, 7); ctx.fill();
+  if (k.cave) { ctx.fillStyle = '#6ff5e8'; ctx.beginPath(); ctx.moveTo(k.x + 8 * k.s, k.y - 10 * k.s); ctx.lineTo(k.x + 14 * k.s, k.y - 34 * k.s); ctx.lineTo(k.x + 20 * k.s, k.y - 8 * k.s); ctx.fill(); }
+}
+function drawHouse(h) {
+  shadow(h.x + h.w / 2, h.y + h.h - 4, h.w * 0.55, 16);
+  if (h.kind === 'dome') {
+    const cx = h.x + h.w / 2, by = h.y + h.h;
+    ctx.fillStyle = h.color; ctx.beginPath(); ctx.ellipse(cx, by, h.w / 2, h.h, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(cx - h.w * 0.18, by - h.h * 0.7, h.w * 0.16, h.h * 0.14, -0.5, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.beginPath(); ctx.ellipse(cx, by, h.w / 2, h.h, 0, -0.9, 0); ctx.lineTo(cx, by); ctx.fill();
+    ctx.fillStyle = '#3a2f5c'; rrect(ctx, cx - 14, by - 36, 28, 36, [14, 14, 0, 0]); ctx.fill();
+    ctx.fillStyle = '#fff4a8'; ctx.beginPath(); ctx.arc(cx + h.w * 0.25, by - h.h * 0.5, 9, 0, 7); ctx.fill();
+    return;
+  }
+  // shop: walls, slab roof, door and sign
+  ctx.fillStyle = '#f6ead4'; ctx.fillRect(h.x + 8, h.y + 40, h.w - 16, h.h - 40);
+  ctx.fillStyle = '#e2d1b2'; ctx.fillRect(h.x + h.w - 30, h.y + 40, 22, h.h - 40);
+  ctx.fillStyle = h.color; rrect(ctx, h.x - 6, h.y, h.w + 12, 50, 14); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(h.x + 4, h.y + 6, h.w - 8, 8);
+  ctx.fillStyle = '#5a3a2a'; rrect(ctx, h.x + h.w / 2 - 16, h.y + h.h - 46, 32, 46, [10, 10, 0, 0]); ctx.fill();
+  ctx.fillStyle = '#7fd6ff'; ctx.fillRect(h.x + 20, h.y + 62, 30, 24); ctx.fillRect(h.x + h.w - 52, h.y + 62, 24, 24);
+  ctx.fillStyle = '#123f3e'; ctx.font = '800 15px Nunito, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(h.label, h.x + h.w / 2, h.y + 32);
+}
+function drawFence() {
+  ctx.fillStyle = '#b98a5e';
+  for (const f of FENCE) { ctx.fillRect(f.x, f.y, f.w, f.h); }
+  ctx.fillStyle = '#e0b07e';
+  for (const f of FENCE) for (let i = 0; i <= Math.max(f.w, f.h); i += 30) { const x = f.w > f.h ? f.x + i : f.x + f.w / 2, y = f.w > f.h ? f.y + f.h / 2 : f.y + i; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#123f3e'; ctx.font = '800 14px Nunito, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Mayor\'s garden', GARDEN.x + GARDEN.w / 2, GARDEN.y + GARDEN.h + 26);
+}
+function drawShip() {
+  const { x, y } = SHIP;
+  shadow(x, y + 20, 90, 24);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(S.shipFixed ? 0 : -0.25);
+  ctx.fillStyle = '#9aa7b8'; ctx.beginPath(); ctx.ellipse(0, 10, 92, 30, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#d5dde8'; ctx.beginPath(); ctx.ellipse(0, 4, 92, 24, 0, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#7fd6ff'; ctx.beginPath(); ctx.ellipse(0, -8, 40, 34, 0, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(-14, -28, 10, 6, -0.5, 0, 7); ctx.fill();
+  for (let i = -2; i <= 2; i++) { ctx.fillStyle = S.shipFixed && Math.sin(R.t * 4 + i) > 0 ? '#d8f26a' : '#5c6878'; ctx.beginPath(); ctx.arc(i * 32, 18, 6, 0, 7); ctx.fill(); }
+  ctx.restore();
+  if (!S.shipFixed) for (let i = 0; i < 4; i++) {
+    const k = (R.t * 0.4 + i / 4) % 1;
+    ctx.fillStyle = `rgba(120,120,140,${0.5 * (1 - k)})`; ctx.beginPath(); ctx.arc(x + 60 + k * 30, y - 20 - k * 90, 10 + k * 18, 0, 7); ctx.fill();
+  }
+}
+
+function drawNight(list) {
+  const d = darkness(); if (!d) return;
+  ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+  ctx.fillStyle = `rgba(14,22,70,${d})`; ctx.fillRect(0, 0, cam.w, cam.h);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [x, y, r, col] of list) {
+    if (!visible(x, y, r)) continue;
+    const sx = (x - cam.x) * cam.z, sy = (y - cam.y) * cam.z, sr = r * cam.z;
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr);
+    g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+// Drawing characters and things: the bear, aliens, Zap-bots, friends, snacks and ship parts.
+function drawBear(c, x, y, opts = {}) {
+  const t = R.t, bob = R.moving ? Math.abs(Math.sin(R.walk)) * 3 : Math.sin(t * 2) * 0.8;
+  const step = R.moving ? Math.sin(R.walk) * 4 : 0, sq = R.sneak ? 0.85 : 1;
+  c.save(); c.translate(x, y);
+  if (opts.alpha) c.globalAlpha = opts.alpha;
+  if (!opts.face) { c.fillStyle = 'rgba(20,40,50,.25)'; c.beginPath(); c.ellipse(4, 2, 20, 8, 0, 0, 7); c.fill(); }
+  if (S.owned.boots && !opts.face) { c.fillStyle = 'rgba(111,245,232,.55)'; c.beginPath(); c.ellipse(0, 2, 16, 5, 0, 0, 7); c.fill(); c.translate(0, -5); }
+  if (R.flying && !opts.face) {
+    c.translate(0, -14);
+    c.fillStyle = '#ffb347'; c.beginPath(); c.moveTo(-14 * R.dir, 0); c.lineTo(-10 * R.dir, 18 + Math.random() * 8); c.lineTo(-6 * R.dir, 0); c.fill();
+  }
+  c.scale(R.dir, sq);
+  // feet
+  c.fillStyle = '#6b4329';
+  c.beginPath(); c.ellipse(-8 + step, -2, 7, 5, 0, 0, 7); c.ellipse(8 - step, -2, 7, 5, 0, 0, 7); c.fill();
+  c.translate(0, -bob);
+  if (S.owned.jet && !opts.face) { c.fillStyle = '#8f9bb0'; rrect(c, -22, -40, 12, 24, 4); c.fill(); }
+  // body
+  c.fillStyle = '#8a5a3b'; c.beginPath(); c.ellipse(0, -20, 18, 18, 0, 0, 7); c.fill();
+  c.fillStyle = '#c99a6b'; c.beginPath(); c.ellipse(3, -16, 10, 11, 0, 0, 7); c.fill();
+  // head
+  c.fillStyle = '#8a5a3b'; c.beginPath(); c.arc(6, -44, 15, 0, 7); c.fill();
+  c.beginPath(); c.arc(-4, -57, 6, 0, 7); c.arc(15, -57, 6, 0, 7); c.fill();
+  c.fillStyle = '#e3a98a'; c.beginPath(); c.arc(-4, -57, 3, 0, 7); c.arc(15, -57, 3, 0, 7); c.fill();
+  c.fillStyle = '#d9ad7c'; c.beginPath(); c.ellipse(15, -40, 8, 6, 0, 0, 7); c.fill();
+  c.fillStyle = '#2a1a12'; c.beginPath(); c.arc(20, -42, 2.6, 0, 7); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(0, -52, 7, 4, -0.4, 0, 7); c.fill();
+  const dis = opts.face ? false : disguised();
+  if (dis) {
+    c.fillStyle = '#d8f26a'; rrect(c, -2, -52, 22, 9, 4); c.fill();
+    c.fillStyle = '#123f3e'; c.beginPath(); c.arc(5, -47.5, 2.5, 0, 7); c.arc(14, -47.5, 2.5, 0, 7); c.fill();
+    c.strokeStyle = '#d8f26a'; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(0, -56); c.quadraticCurveTo(-8, -72, -2, -78 + Math.sin(t * 5) * 2); c.moveTo(10, -58); c.quadraticCurveTo(14, -74, 20, -78 + Math.cos(t * 5) * 2); c.stroke();
+    c.fillStyle = '#ff5fa2'; c.beginPath(); c.arc(-2, -78 + Math.sin(t * 5) * 2, 3.5, 0, 7); c.arc(20, -78 + Math.cos(t * 5) * 2, 3.5, 0, 7); c.fill();
+  } else {
+    c.fillStyle = '#2a1a12'; c.beginPath(); c.arc(10, -47, 2.4, 0, 7); c.fill();
+  }
+  c.restore();
+}
+
+function drawAlien(a, sitting) {
+  const { x, y } = a, bob = Math.sin(R.t * 3 + x) * 1.5;
+  if (!a.sleep && !sitting) shadow(x, y, 14, 5);
+  // looking cone, so you can tell where they are watching
+  if (!a.sleep && !disguised() && a.a !== undefined) {
+    ctx.fillStyle = a.shout > 0 ? 'rgba(255,90,90,.16)' : 'rgba(255,255,255,.12)';
+    ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.arc(x, y - 14, 115 * (R.sneak ? 0.6 : 1) * (isNight() ? 0.75 : 1), a.a - 0.8, a.a + 0.8); ctx.fill();
+  }
+  ctx.save(); ctx.translate(x, y + (sitting ? 0 : bob));
+  ctx.fillStyle = a.color; ctx.beginPath(); ctx.ellipse(0, -16, 15, 18, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.ellipse(-5, -24, 5, 7, -0.3, 0, 7); ctx.fill();
+  const lx = Math.cos(a.a || 0) * 3, ly = Math.sin(a.a || 0) * 2;
+  for (let i = 0; i < a.eyes; i++) {
+    const ex = (i - (a.eyes - 1) / 2) * 10, ey = -40 - (i % 2) * 5;
+    ctx.strokeStyle = a.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ex * 0.5, -30); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ey, 6, 0, 7); ctx.fill();
+    if (a.sleep) { ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ex - 4, ey); ctx.lineTo(ex + 4, ey); ctx.stroke(); }
+    else { ctx.fillStyle = '#2a1a12'; ctx.beginPath(); ctx.arc(ex + lx, ey + ly, 2.8, 0, 7); ctx.fill(); }
+  }
+  ctx.restore();
+  ctx.textAlign = 'center';
+  if (a.sleep) { ctx.fillStyle = '#fff'; ctx.font = '800 14px Nunito, sans-serif'; ctx.fillText('z', x + 18, y - 52 - (R.t * 8) % 12); }
+  if (a.shout > 4) { ctx.fillStyle = '#ff5c5c'; ctx.font = '900 26px Nunito, sans-serif'; ctx.fillText('!', x, y - 58); }
+}
+
+function drawBotCone(b) {
+  if (!visible(b.x, b.y, 300)) return;
+  const r = botRange(b), chase = b.mode === 'chase';
+  ctx.fillStyle = chase ? 'rgba(255,80,80,.22)' : disguised() ? 'rgba(160,255,200,.12)' : 'rgba(255,230,90,.28)';
+  ctx.beginPath(); ctx.moveTo(b.x, b.y);
+  if (chase) ctx.arc(b.x, b.y, r, 0, 7); else ctx.arc(b.x, b.y, r, b.a - 0.62, b.a + 0.62);
+  ctx.fill();
+}
+function drawBot(b) {
+  const hov = Math.sin(R.t * 3 + b.id) * 3, y = b.y - 26 + hov;
+  shadow(b.x - 4, b.y, 18, 6);
+  ctx.fillStyle = '#7d8aa0'; ctx.beginPath(); ctx.ellipse(b.x, y + 4, 24, 9, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c9d3df'; ctx.beginPath(); ctx.ellipse(b.x, y, 24, 9, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e8eef5'; ctx.beginPath(); ctx.ellipse(b.x, y - 4, 14, 14, 0, Math.PI, 0); ctx.fill();
+  const col = b.mode === 'chase' ? '#ff5050' : b.mode === 'search' ? '#ffb347' : '#ffe65a';
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(b.x + Math.cos(b.a) * 6, y - 8 + Math.sin(b.a) * 2, 5, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#7d8aa0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x, y - 18); ctx.lineTo(b.x, y - 26); ctx.stroke();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(b.x, y - 27, 3, 0, 7); ctx.fill();
+  if (b.mode === 'search') { ctx.fillStyle = '#ffb347'; ctx.font = '900 22px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', b.x, y - 34); }
+}
+
+function drawFriend(c, id, x, y) {
+  c.save(); c.translate(x, y);
+  const t = R.t;
+  if (id === 'zip') { // three-eyed space otter with goggles on her head
+    c.fillStyle = '#6f8fb0'; c.beginPath(); c.ellipse(0, -18, 13, 20, 0, 0, 7); c.fill();
+    c.strokeStyle = '#6f8fb0'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(-8, -4); c.quadraticCurveTo(-26, 0, -22 + Math.sin(t * 3) * 3, -16); c.stroke();
+    c.fillStyle = '#c8dcef'; c.beginPath(); c.ellipse(0, -14, 8, 12, 0, 0, 7); c.fill();
+    c.fillStyle = '#6f8fb0'; c.beginPath(); c.arc(0, -42, 13, 0, 7); c.fill();
+    c.fillStyle = '#c8dcef'; c.beginPath(); c.ellipse(0, -37, 8, 6, 0, 0, 7); c.fill();
+    [-6, 0, 6].forEach((ex, i) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(ex, -46 - (i === 1 ? 4 : 0), 3.4, 0, 7); c.fill(); c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(ex + 0.6, -46 - (i === 1 ? 4 : 0), 1.8, 0, 7); c.fill(); });
+    c.fillStyle = '#ff7b5c'; rrect(c, -12, -58, 24, 6, 3); c.fill();
+    c.fillStyle = '#2a1a12'; c.beginPath(); c.arc(0, -38, 2, 0, 7); c.fill();
+  } else if (id === 'glorp') { // wobbly jelly with an apron
+    const w = 1 + Math.sin(t * 4) * 0.05;
+    c.fillStyle = 'rgba(255,140,90,.85)'; c.beginPath(); c.ellipse(0, -22, 20 * w, 24 / w, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.ellipse(-7, -34, 6, 8, -0.4, 0, 7); c.fill();
+    c.fillStyle = '#fff6ec'; rrect(c, -10, -20, 20, 18, 4); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(-6, -30, 5, 0, 7); c.arc(7, -31, 6, 0, 7); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(-5, -30, 2.4, 0, 7); c.arc(8, -31, 2.8, 0, 7); c.fill();
+    c.strokeStyle = '#a83c1c'; c.lineWidth = 2; c.beginPath(); c.arc(1, -24, 5, 0.2, 2.9); c.stroke();
+  } else if (id === 'mossa') { // old snail with a glowing mossy shell
+    c.fillStyle = '#c9b48a'; c.beginPath(); c.ellipse(4, -5, 26, 7, 0, 0, 7); c.fill();
+    c.strokeStyle = '#c9b48a'; c.lineWidth = 4; c.beginPath(); c.moveTo(22, -8); c.lineTo(26, -30); c.moveTo(28, -8); c.lineTo(34, -28); c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(26, -31, 4, 0, 7); c.arc(34, -29, 4, 0, 7); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(27, -31, 2, 0, 7); c.arc(35, -29, 2, 0, 7); c.fill();
+    c.fillStyle = '#4fa36b'; c.beginPath(); c.arc(-2, -24, 19, 0, 7); c.fill();
+    c.strokeStyle = '#2f7a4b'; c.lineWidth = 3; c.beginPath(); c.arc(-2, -24, 12, 0, 5); c.arc(-2, -24, 5, 0, 5); c.stroke();
+    c.fillStyle = '#c9ff9e'; [[-12, -38], [6, -40], [-16, -20], [10, -14]].forEach(([a, b]) => { c.beginPath(); c.arc(a, b, 2.5, 0, 7); c.fill(); });
+  } else if (id === 'tik') { // little orange repair robot on one wheel
+    c.fillStyle = '#3a3f4b'; c.beginPath(); c.arc(0, -8, 8, 0, 7); c.fill();
+    c.fillStyle = '#ff9a4d'; rrect(c, -14, -40, 28, 30, 6); c.fill();
+    c.fillStyle = '#ffc58f'; c.fillRect(-14, -40, 28, 6);
+    c.fillStyle = '#1a2a3a'; rrect(c, -10, -34, 20, 12, 4); c.fill();
+    c.fillStyle = '#6ff5e8'; c.beginPath(); c.arc(-4, -28, 2.5, 0, 7); c.arc(4, -28, 2.5, 0, 7); c.fill();
+    c.strokeStyle = '#8f9bb0'; c.lineWidth = 3; c.beginPath(); c.moveTo(14, -24); c.lineTo(24, -30 + Math.sin(t * 6) * 4); c.stroke();
+    c.beginPath(); c.moveTo(0, -40); c.lineTo(0, -50); c.stroke();
+    c.fillStyle = Math.sin(t * 5) > 0 ? '#d8f26a' : '#ff5c5c'; c.beginPath(); c.arc(0, -52, 3, 0, 7); c.fill();
+  }
+  c.restore();
+}
+
+function drawSnack(k, x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const col = ITEMS[k].color;
+  if (k === 'berry') { ctx.fillStyle = col; [[-5, 0], [5, 0], [0, -6], [0, 4]].forEach(([a, b]) => { ctx.beginPath(); ctx.arc(a, b, 5, 0, 7); ctx.fill(); }); }
+  else if (k === 'pie') { ctx.fillStyle = '#c98b4a'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, 7); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, -1, 7, 0, 7); ctx.fill(); }
+  else if (k === 'taco') { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 4, 11, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#7fe36b'; ctx.fillRect(-8, 0, 16, 3); }
+  else if (k === 'jelly') { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 10, 8 + Math.sin(R.t * 6) * 1.5, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(-10, 0, 20, 3); }
+  else if (k === 'cake') { ctx.fillStyle = '#ff9ec7'; ctx.fillRect(-10, -4, 20, 10); ctx.fillStyle = col; ctx.fillRect(-10, -9, 20, 6); ctx.fillStyle = '#ff5c5c'; ctx.beginPath(); ctx.arc(0, -12, 3, 0, 7); ctx.fill(); }
+  else if (k === 'noodle') { ctx.fillStyle = '#7b4dff'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 10, 4, 0, 0, 7); ctx.fill(); }
+  else { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 10, 6, 0, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function drawPicnic(p) {
+  shadow(p.x, p.y + 20, 60, 10);
+  ctx.save(); ctx.translate(p.x, p.y);
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { ctx.fillStyle = (i + j) % 2 ? '#fff6ec' : '#ff7b5c'; ctx.fillRect(-55 + i * 22, -24 + j * 16, 22, 16); }
+  ctx.restore();
+  p.slots.forEach((sl, i) => { if (R.t >= sl.back) drawSnack(sl.k, p.x - 22 + i * 44, p.y); });
+}
+function drawStall(s) {
+  const r = stallRect(s);
+  shadow(s.x, r.y + r.h, 64, 10);
+  ctx.fillStyle = '#b37a4f'; ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = '#d9a372'; ctx.fillRect(r.x, r.y, r.w, 10);
+  ctx.fillStyle = '#8a5a39'; ctx.fillRect(r.x - 4, r.y - 100, 5, 102); ctx.fillRect(r.x + r.w - 1, r.y - 100, 5, 102);
+  for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#fff6ec' : s.color; ctx.fillRect(r.x - 6 + i * 22, r.y - 122, 22, 24); }
+  s.slots.forEach((sl, i) => { if (R.t >= sl.back) drawSnack(sl.k, s.x - 28 + i * 56, s.y); });
+}
+function drawCrystal(c) {
+  shadow(c.x, c.y, 26, 8);
+  if (R.t < c.back) { ctx.fillStyle = '#4a7f9a'; ctx.beginPath(); ctx.ellipse(c.x, c.y - 4, 14, 6, 0, 0, 7); ctx.fill(); return; }
+  [[-12, 26, '#46d7cf'], [0, 44, '#6ff5e8'], [12, 30, '#a8fff6']].forEach(([dx, h, col]) => {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(c.x + dx - 8, c.y); ctx.lineTo(c.x + dx, c.y - h); ctx.lineTo(c.x + dx + 8, c.y); ctx.fill();
+  });
+}
+function drawPart(k) {
+  const p = PART_SPOTS[k], f = Math.sin(R.t * 3) * 4;
+  shadow(p.x, p.y, 22, 7);
+  ctx.fillStyle = 'rgba(216,242,106,.25)'; ctx.beginPath(); ctx.arc(p.x, p.y - 20, 32 + f, 0, 7); ctx.fill();
+  if (k === 'engine') {
+    ctx.fillStyle = '#ff9a4d'; rrect(ctx, p.x - 16, p.y - 36 + f, 32, 30, 8); ctx.fill();
+    ctx.fillStyle = '#6ff5e8'; ctx.beginPath(); ctx.arc(p.x, p.y - 21 + f, 8, 0, 7); ctx.fill();
+  } else {
+    ctx.fillStyle = '#ff5fa2'; ctx.beginPath(); ctx.moveTo(p.x, p.y - 56 + f); ctx.lineTo(p.x + 14, p.y - 22 + f); ctx.lineTo(p.x, p.y - 6 + f); ctx.lineTo(p.x - 14, p.y - 22 + f); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(p.x, p.y - 50 + f); ctx.lineTo(p.x + 6, p.y - 24 + f); ctx.lineTo(p.x, p.y - 26 + f); ctx.fill();
+  }
+}
+
+// Drawing each frame, the top bar, the game loop and starting up.
+function render() {
+  const vw = cam.w / cam.z, vh = cam.h / cam.z;
+  cam.x = vw >= W ? (W - vw) / 2 : clamp(S.x - vw / 2, 0, W - vw);
+  cam.y = vh >= H ? (H - vh) / 2 : clamp(S.y - 30 - vh / 2, 0, H - vh);
+  ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+  ctx.fillStyle = '#2f7f73'; ctx.fillRect(0, 0, cam.w, cam.h);
+  ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
+
+  drawGround(); drawWater(); drawGrass(); drawFence();
+  R.picnics.forEach(p => visible(p.x, p.y) && drawPicnic(p));
+  ctx.font = '400 30px "Lilita One", Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(18,63,62,.45)';
+  ZONES.forEach(z => ctx.fillText(z.name, z.x + z.w / 2, z.ly || z.y + 46));
+  ctx.fillText('Glow Lake', LAKE.x + 60, LAKE.y + LAKE.ry + 58);
+  R.bots.forEach(drawBotCone);
+
+  // everything that stands up, drawn back to front
+  const list = [];
+  const add = (y, x, fn) => { if (visible(x, y)) list.push([y, fn]); };
+  R.trees.forEach(t => add(t.y, t.x, () => drawTree(t)));
+  R.rocks.forEach(k => add(k.y, k.x, () => drawRock(k)));
+  HOUSES.forEach(h => add(h.y + h.h, h.x + h.w / 2, () => drawHouse(h)));
+  R.stalls.forEach(s => { add(s.y + 22, s.x, () => drawStall(s)); add(s.alien.y, s.x, () => drawAlien(s.alien, true)); });
+  R.picnics.forEach(p => add(p.alien.y, p.alien.x, () => drawAlien(p.alien, true)));
+  R.walkers.forEach(w => add(w.y, w.x, () => drawAlien(w)));
+  R.crystals.forEach(c => add(c.y, c.x, () => drawCrystal(c)));
+  for (const k in PART_SPOTS) if (S.parts[k] === 'lost') add(PART_SPOTS[k].y, PART_SPOTS[k].x, () => drawPart(k));
+  add(SHIP.y + 20, SHIP.x, drawShip);
+  FRIENDS.forEach(f => add(f.y, f.x, () => { shadow(f.x, f.y, 18, 6); drawFriend(ctx, f.id, f.x, f.y); }));
+  R.bots.forEach(b => add(b.y + 1, b.x, () => drawBot(b)));
+  const alpha = cloaked() ? 0.28 + Math.sin(R.t * 12) * 0.06 : hidden() ? 0.55 : 1;
+  add(S.y, S.x, () => drawBear(ctx, S.x, S.y, { alpha }));
+  list.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
+
+  // fishing bobber
+  if (R.fishing) {
+    const bx = FISH_SPOT.x + 60, by = FISH_SPOT.y + Math.sin(R.t * 4) * 2, bite = R.fishing.phase === 'bite';
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(S.x + 24, S.y - 50); ctx.quadraticCurveTo(bx - 10, by - 50, bx, by); ctx.stroke();
+    ctx.fillStyle = bite ? '#d8f26a' : '#ff5c5c'; ctx.beginPath(); ctx.arc(bx, by + (bite ? 4 : 0), bite ? 9 : 6, 0, 7); ctx.fill();
+    if (bite) { ctx.strokeStyle = '#d8f26a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, 18 + (R.t * 40) % 14, 0, 7); ctx.stroke(); }
+  }
+
+  // night time, with glowing things
+  const glows = [];
+  if (darkness()) {
+    R.crystals.forEach(c => R.t >= c.back && glows.push([c.x, c.y - 20, 70, 'rgba(111,245,232,.55)']));
+    R.picnics.forEach(p => glows.push([p.x, p.y, 90, 'rgba(255,200,120,.35)']));
+    R.stalls.forEach(s => glows.push([s.x, s.y - 30, 110, 'rgba(255,200,120,.4)']));
+    HOUSES.forEach(h => glows.push([h.x + h.w / 2, h.y + h.h / 2, 100, 'rgba(255,230,150,.35)']));
+    for (let y = 60; y < 1400; y += 180) glows.push([GOO[0].x + 60, y, 110, 'rgba(255,90,170,.3)']);
+    glows.push([LAKE.x, LAKE.y, 380, 'rgba(70,200,230,.3)'], [SHIP.x, SHIP.y, 120, 'rgba(180,220,255,.3)'], [S.x, S.y - 30, 110, 'rgba(255,240,200,.28)']);
+    FRIENDS.forEach(f => glows.push([f.x, f.y - 20, 70, 'rgba(255,240,200,.3)']));
+    R.bots.forEach(b => glows.push([b.x, b.y - 30, 60, b.mode === 'chase' ? 'rgba(255,80,80,.5)' : 'rgba(255,230,90,.45)']));
+    for (const k in PART_SPOTS) if (S.parts[k] === 'lost') glows.push([PART_SPOTS[k].x, PART_SPOTS[k].y - 20, 90, 'rgba(216,242,106,.5)']);
+  }
+  drawNight(glows);
+  if (darkness()) { // keep the Zap-bot light easy to see after dark
+    ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
+    ctx.globalAlpha = 0.6; R.bots.forEach(drawBotCone); ctx.globalAlpha = 1;
+  }
+
+  // what E will do here
+  ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+  const t = R.playing && !R.dialog && !R.fishing && nearestTarget();
+  if (t) {
+    const sx = (t.x - cam.x) * cam.z, sy = (t.y - cam.y) * cam.z - 70 * cam.z;
+    ctx.font = '800 14px Nunito, sans-serif'; ctx.textAlign = 'center';
+    const tw = ctx.measureText(t.label).width + 40;
+    ctx.fillStyle = 'rgba(15,59,58,.9)'; rrect(ctx, sx - tw / 2, sy - 16, tw, 30, 15); ctx.fill();
+    ctx.fillStyle = '#ff7b5c'; ctx.beginPath(); ctx.arc(sx - tw / 2 + 15, sy - 1, 10, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff7ea'; ctx.fillText('E', sx - tw / 2 + 15, sy + 4); ctx.fillText(t.label, sx + 10, sy + 4);
+  }
+  if (R.caughtFlash > 0) { ctx.fillStyle = `rgba(255,255,255,${R.caughtFlash / 1.2})`; ctx.fillRect(0, 0, cam.w, cam.h); }
+}
+
+let lastHud = '';
+function hud() {
+  const p = (S.time % DAY_LEN) / DAY_LEN;
+  const time = p < 0.55 ? 'Day' : p < 0.62 ? 'Dusk' : p < 0.94 ? 'Night' : 'Dawn';
+  const parts = Object.values(S.parts).filter(v => v === 'fixed').length;
+  const gad = GADGETS.filter(g => S.owned[g.id]).map(g => {
+    if (g.id === 'disguise') return `<span class="gad${disguised() ? ' on' : ''}">Disguise ${disguised() ? 'on' : R.t < R.disguiseBlownUntil ? 'fixing' : 'off'} (Q)</span>`;
+    if (g.id === 'cloak') return `<span class="gad${cloaked() ? ' on' : R.t < R.cloakReady ? ' wait' : ''}">Cloak ${cloaked() ? 'on' : R.t < R.cloakReady ? Math.ceil(R.cloakReady - R.t) + 's' : 'ready'} (Space)</span>`;
+    return `<span class="gad">${g.name}</span>`;
+  }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '');
+  const key = [S.coins, S.pouch.length, capacity(), parts, time, gad].join('|');
+  if (key === lastHud) return;
+  lastHud = key;
+  $('sCoins').textContent = S.coins;
+  $('sPouch').textContent = `${S.pouch.length}/${capacity()}`;
+  $('sParts').textContent = `${parts}/3`;
+  $('sTime').textContent = time;
+  $('gadgets').innerHTML = gad;
+  $('tDis').hidden = !S.owned.disguise; $('tCloak').hidden = !S.owned.cloak;
+  $('tDis').classList.toggle('on', disguised());
+}
+
+let last = performance.now(), saveTick = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (R.playing) {
+    update(dt);
+    saveTick += dt; if (saveTick > 10) { saveTick = 0; save(); }
+  } else R.t += dt;
+  if (cam.w) render();
+  hud();
+  requestAnimationFrame(frame);
+}
+
+function play() {
+  $('title').hidden = true; R.playing = true;
+  if (!S.talked.mossa) toast('Walk over to Mossa the snail and press E to say hello.', 5);
+  cv.focus?.();
+}
+function start(data) {
+  const had = data && data.parts ? (S = Object.assign(fresh(), data), true) : load();
+  makeWorld(); makeArt(); makeActors(); resize();
+  if (had) { $('bPlay').textContent = 'Continue'; $('bNew').hidden = false; }
+  $('bPlay').addEventListener('click', play);
+  let sure = false;
+  $('bNew').addEventListener('click', () => {
+    if (!sure) { sure = true; $('bNew').textContent = 'Click again to erase your save'; return; }
+    S = fresh(); save(); makeActors(); sure = false; $('bNew').textContent = 'New game'; play();
+  });
+  $('bMenu').addEventListener('click', () => {
+    if (R.dialog) closeDialog();
+    R.playing = false; $('bPlay').textContent = 'Continue'; $('bNew').hidden = false; $('title').hidden = false; save();
+  });
+  $('bStay').addEventListener('click', () => { $('ending').hidden = true; R.playing = true; });
+  addEventListener('pagehide', save);
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+
+</script>
+</body></html>
