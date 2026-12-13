@@ -4,7 +4,9 @@ A cozy sneaking game in one web page. You are a bear whose spaceship crashed on 
 
 ## Play
 
-Double-click `index.html` to open it in your browser. Nothing to install. Your game saves itself in the browser.
+Play it online at https://seniorslearningai-droid.github.io/Devious-Bear/ or double-click `index.html`. Nothing to install. Your game saves itself in the browser.
+
+New players can start with a short tutorial or skip it. You can replay the tutorial any time from the Menu.
 
 Keys: WASD or arrows to walk, Shift to sneak, E to grab, talk or fish, Q for the disguise, Space for the cloak. On a phone or tablet, use the on-screen stick and buttons.
 
@@ -30,7 +32,8 @@ Keys: WASD or arrows to walk, Shift to sneak, E to grab, talk or fish, Q for the
 | `src/js/05-dialog.js` | talking to friends, the shop, Mossa's hints, the ending |
 | `src/js/06-draw-world.js` | drawing the ground, goo river, lake, buildings, trees, night |
 | `src/js/07-draw-chars.js` | drawing the bear, aliens, Zap-bots, friends, snacks |
-| `src/js/08-main.js` | each frame, the top bar, the game loop, starting up |
+| `src/js/08-tutorial.js` | the step-by-step tutorial and its arrow |
+| `src/js/09-main.js` | each frame, the top bar, the title screen, the game loop, starting up |
 
 The script files share one scope and load in name order, so keep the number prefixes.
 

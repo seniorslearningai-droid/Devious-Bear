@@ -34,6 +34,11 @@ h1{font-size:26px;color:var(--lime)}
 .gad.wait{opacity:.6}
 #toast{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:rgba(15,59,58,.94);border:2px solid var(--accent);border-radius:14px;padding:8px 16px;font-weight:800;max-width:min(560px,92%);text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.show{opacity:1}
+#tut{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));background:rgba(18,63,62,.95);border:3px solid var(--lime);border-radius:18px;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;z-index:4}
+#tut[hidden]{display:none}
+#tutStep{width:100%;color:var(--lime);font-weight:800;font-size:13px}
+#tutText{flex:1 1 260px;margin:0;font-weight:700}
+#tutSkip{flex:none;min-height:40px;font-size:14px}
 #dlg{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(640px,calc(100% - 24px));background:var(--panel);border:3px solid var(--accent);border-radius:18px;padding:12px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 10px 0 rgba(0,0,0,.25);max-height:70%;overflow:auto;z-index:5}
 #dlg[hidden]{display:none}
 #face{width:72px;height:72px;border-radius:14px;background:#1d5a57;flex:none}
@@ -67,8 +72,10 @@ kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(
  #tbtns button[hidden]{display:none}
  .keys{display:none}
  #dlg{bottom:auto;top:56px}
+ #tut{bottom:auto;top:48px}
+ #toast{top:auto;bottom:170px}
 }
-@media (max-width:600px){h1{font-size:22px}.stat{font-size:13px;padding:3px 9px}.stat::before{display:none}
+@media (max-width:600px){h1{font-size:22px;flex:1}#stats{order:3;flex-basis:100%}.stat{font-size:13px;padding:3px 9px}.stat::before{display:none}
  #sCoins::after{content:" bits"}#sPouch::after{content:" pouch"}#sParts::after{content:" parts"}}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 
@@ -89,6 +96,12 @@ kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(
   <canvas id="cv" aria-label="Game world"></canvas>
   <div id="gadgets" aria-label="Your gadgets"></div>
   <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="tut" hidden>
+    <small id="tutStep"></small>
+    <p id="tutText"></p>
+    <button type="button" id="tutSkip" class="ghost">Skip tutorial</button>
+  </div>
 
   <div id="dlg" hidden>
     <canvas id="face" width="96" height="96" aria-hidden="true"></canvas>
@@ -121,7 +134,8 @@ kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(
         <span><kbd>Space</kbd>: cloak</span>
       </div>
       <div class="row">
-        <button type="button" id="bPlay" class="big">Play</button>
+        <button type="button" id="bPlay" class="big">Play with tutorial</button>
+        <button type="button" id="bTut" class="ghost">Skip tutorial</button>
         <button type="button" id="bNew" class="ghost" hidden>New game</button>
       </div>
       <p class="small">Your game saves itself in this browser.</p>
@@ -280,7 +294,7 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
   parts: { engine: 'lost', crystal: 'lost', chip: 'lost' },   // lost, found, fixed
-  x: 470, y: 1880, time: 60, shipFixed: false, flewHome: 0, talked: {},
+  x: 470, y: 1880, time: 60, shipFixed: false, flewHome: 0, talked: {}, tut: null,
 });
 let S = fresh();
 
@@ -501,6 +515,7 @@ function update(dt) {
   updateBots(dt);
   updateAliens(dt);
   updateFishing(dt);
+  tutTick(dt);
 }
 
 // ---- Zap-bots ----
@@ -636,6 +651,7 @@ function grab(slot, wait) {
   const seen = witnessed();
   if (seen) alarm(`You grabbed ${ITEMS[slot.k].name}, but someone saw you!`);
   else toast(`Got ${ITEMS[slot.k].name}! (${S.pouch.length}/${capacity()})`, 2);
+  tutEvent('grab');
   save();
 }
 function mine(c) {
@@ -680,6 +696,7 @@ function reel() {
 function openDialog(id) {
   R.dialog = id; R.fishing = null;
   S.talked[id] = (S.talked[id] || 0) + 1;
+  tutEvent('talk:' + id);
   $('dlg').hidden = false;
   const f = FRIENDS.find(f => f.id === id);
   $('dlgName').textContent = f.name;
@@ -748,7 +765,7 @@ function buy(g) {
 function sell() {
   if (!S.pouch.length) return;
   const total = S.pouch.reduce((s, k) => s + ITEMS[k].value, 0);
-  S.coins += total; S.pouch = []; save();
+  S.coins += total; S.pouch = []; tutEvent('sell'); save();
   renderDialog(`Mmm, thank you! Here are ${total} star-bits. You have ${S.coins} now.`);
 }
 
@@ -815,7 +832,8 @@ function resize() {
   const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
   cam.dpr = dpr; cam.w = r.width; cam.h = r.height;
-  cam.z = clamp(Math.min(r.width, r.height * 1.3) / 820, 0.6, 1.15);
+  // close-up camera: about 560 by 420 world units fit on screen, whatever its size
+  cam.z = clamp(Math.sqrt(r.width * r.height / (560 * 420)), 0.8, 2.2);
 }
 const resizer = new ResizeObserver(resize);
 resizer.observe(cv);
@@ -1172,6 +1190,91 @@ function drawPart(k) {
   }
 }
 
+// Step-by-step tutorial. Each step shows a hint and an arrow, and ends when you do the thing it asks.
+// S.tut is the current step number while the tutorial runs, or null when it is off.
+const touch = () => matchMedia('(pointer:coarse)').matches;
+const friendAt = id => FRIENDS.find(f => f.id === id);
+const nearestOf = list => list.reduce((b, p) => dist(S.x, S.y, p.x, p.y) < dist(S.x, S.y, b.x, b.y) ? p : b);
+const MEADOW = ZONES.find(z => z.name === 'Picnic Meadow');
+
+const TUT = [
+  { done: 'move',
+    text: () => touch() ? 'Drag the stick in the bottom corner to walk around.' : 'Walk around with the WASD keys or the arrow keys.' },
+  { done: 'talk:mossa', at: () => friendAt('mossa'),
+    text: () => `This is Mossa, a wise old snail. Walk over and ${touch() ? 'tap Grab / Talk' : 'press E'} to say hello.` },
+  { done: 'sneak',
+    text: () => touch()
+      ? 'Tap Sneak, then walk. Sneaking is slower, but aliens and Zap-bots can\'t see you from as far away. Tap Sneak again to stop.'
+      : 'Hold Shift while you walk to sneak. Sneaking is slower, but aliens and Zap-bots can\'t see you from as far away.' },
+  { done: 'meadow', at: () => ({ x: MEADOW.x + MEADOW.w / 2 - 150, y: MEADOW.y + 160 }),
+    text: () => 'Follow the arrow to the Picnic Meadow. That\'s where the aliens have their picnics.' },
+  { done: 'grab', at: () => nearestOf(R.picnics),
+    text: () => `Each alien looks one way at a time. Their soft white cone shows where. Sneak up from behind, stand next to a snack and ${touch() ? 'tap Grab' : 'press E'}.` },
+  { done: 'hide', at: () => { const g = nearestOf(GRASS.map(g => ({ x: g.x + g.w / 2, y: g.y + g.h / 2 }))); return { x: g.x, y: g.y + 20 }; },
+    text: () => 'Zap-bots shine a yellow light. If one sees you, it chases you. Sneak into tall glowing grass and nobody can see you. Try it now.' },
+  { done: 'sell', at: () => S.pouch.length ? friendAt('glorp') : nearestOf(R.picnics),
+    text: () => S.pouch.length
+      ? 'Take your snack to Glorp the jelly in Friend Hollow and sell it for star-bits.'
+      : 'Your pouch is empty. Grab another snack first, then sell it to Glorp.' },
+  { done: 'talk:zip', at: () => friendAt('zip'),
+    text: () => 'Zip the space otter sells alien gadgets. Go and see what Zip has. The alien disguise is a great first buy.' },
+  { final: true,
+    text: () => 'You\'re ready! Grab snacks, buy gadgets and find 3 ship parts so Tik can fix your ship. Ask Mossa whenever you\'re stuck.' },
+];
+
+let tutMoved = 0, tutTimer = 0, tutShown = '';
+function tutStart() { S.tut = 0; tutMoved = tutTimer = 0; tutShown = ''; }
+function tutEnd() { S.tut = null; $('tut').hidden = true; save(); }
+function tutStep() { return S.tut == null ? null : TUT[S.tut]; }
+function tutEvent(name) {
+  const st = tutStep();
+  if (!st || st.done !== name) return;
+  S.tut++; tutMoved = tutTimer = 0; save();
+}
+// checks for the steps that are about where you are or how you move
+function tutTick(dt) {
+  const st = tutStep(); if (!st) return;
+  if (st.done === 'move' && R.moving) { tutMoved += speedOf() * dt; if (tutMoved > 160) tutEvent('move'); }
+  if (st.done === 'sneak' && R.sneak && R.moving) { tutTimer += dt; if (tutTimer > 1) tutEvent('sneak'); }
+  if (st.done === 'meadow' && inRect(S.x, S.y, MEADOW)) tutEvent('meadow');
+  if (st.done === 'hide' && R.sneak && inGrass(S.x, S.y)) { tutTimer += dt; if (tutTimer > 0.6) tutEvent('hide'); }
+}
+// the hint box
+function tutPanel() {
+  const st = tutStep(), box = $('tut');
+  const show = !!st && R.playing && !R.dialog;
+  box.hidden = !show;
+  if (!show) return;
+  const text = st.text();
+  const key = S.tut + text;
+  if (key === tutShown) return;
+  tutShown = key;
+  $('tutStep').textContent = st.final ? 'Tutorial done' : `Tutorial: step ${S.tut + 1} of ${TUT.length - 1}`;
+  $('tutText').textContent = text;
+  $('tutSkip').textContent = st.final ? 'Start playing' : 'Skip tutorial';
+}
+// a bouncing arrow over the place to go, or at the edge of the screen pointing the way
+function tutArrow() {
+  const st = tutStep(); if (!st || !st.at || R.dialog) return;
+  const t = st.at();
+  let sx = (t.x - cam.x) * cam.z, sy = (t.y - cam.y) * cam.z - 60 * cam.z;
+  const m = 44, inside = sx > m && sx < cam.w - m && sy > m + 40 && sy < cam.h - m;
+  let ang = Math.PI / 2;
+  if (!inside) {
+    const cx = cam.w / 2, cy = cam.h / 2;
+    ang = Math.atan2(sy - cy, sx - cx);
+    const k = Math.min((cam.w / 2 - m) / Math.abs(Math.cos(ang) || 1e-6), (cam.h / 2 - m - 20) / Math.abs(Math.sin(ang) || 1e-6));
+    sx = cx + Math.cos(ang) * k; sy = cy + 20 + Math.sin(ang) * k;
+  }
+  const bounce = Math.sin(R.t * 6) * 6;
+  ctx.save();
+  ctx.translate(sx, sy); ctx.rotate(ang - Math.PI / 2); ctx.translate(0, bounce - (inside ? 0 : 6));
+  ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(-18, -4); ctx.lineTo(-7, -4); ctx.lineTo(-7, -24); ctx.lineTo(7, -24); ctx.lineTo(7, -4); ctx.lineTo(18, -4); ctx.closePath();
+  ctx.fillStyle = '#d8f26a'; ctx.strokeStyle = '#123f3e'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+  ctx.stroke(); ctx.fill();
+  ctx.restore();
+}
+
 // Drawing each frame, the top bar, the game loop and starting up.
 function render() {
   const vw = cam.w / cam.z, vh = cam.h / cam.z;
@@ -1244,11 +1347,13 @@ function render() {
     ctx.fillStyle = '#ff7b5c'; ctx.beginPath(); ctx.arc(sx - tw / 2 + 15, sy - 1, 10, 0, 7); ctx.fill();
     ctx.fillStyle = '#fff7ea'; ctx.fillText('E', sx - tw / 2 + 15, sy + 4); ctx.fillText(t.label, sx + 10, sy + 4);
   }
+  if (R.playing) tutArrow();
   if (R.caughtFlash > 0) { ctx.fillStyle = `rgba(255,255,255,${R.caughtFlash / 1.2})`; ctx.fillRect(0, 0, cam.w, cam.h); }
 }
 
 let lastHud = '';
 function hud() {
+  tutPanel();
   const p = (S.time % DAY_LEN) / DAY_LEN;
   const time = p < 0.55 ? 'Day' : p < 0.62 ? 'Dusk' : p < 0.94 ? 'Night' : 'Dawn';
   const parts = Object.values(S.parts).filter(v => v === 'fixed').length;
@@ -1283,22 +1388,31 @@ function frame(now) {
 
 function play() {
   $('title').hidden = true; R.playing = true;
-  if (!S.talked.mossa) toast('Walk over to Mossa the snail and press E to say hello.', 5);
-  cv.focus?.();
+  if (S.tut == null && !S.talked.mossa) toast('Walk over to Mossa the snail and press E to say hello.', 5);
+}
+// title card buttons: a new player picks tutorial or not; a returning player can continue or replay it
+let newPlayer = true;
+function titleButtons(isNew) {
+  newPlayer = isNew;
+  $('bPlay').textContent = isNew ? 'Play with tutorial' : 'Continue';
+  $('bTut').textContent = isNew ? 'Skip tutorial' : 'Play the tutorial';
+  $('bNew').hidden = isNew;
 }
 function start(data) {
   const had = data && data.parts ? (S = Object.assign(fresh(), data), true) : load();
   makeWorld(); makeArt(); makeActors(); resize();
-  if (had) { $('bPlay').textContent = 'Continue'; $('bNew').hidden = false; }
-  $('bPlay').addEventListener('click', play);
+  titleButtons(!had);
+  $('bPlay').addEventListener('click', () => { if (newPlayer) tutStart(); play(); });
+  $('bTut').addEventListener('click', () => { if (newPlayer) S.tut = null; else tutStart(); play(); });
+  $('tutSkip').addEventListener('click', tutEnd);
   let sure = false;
   $('bNew').addEventListener('click', () => {
     if (!sure) { sure = true; $('bNew').textContent = 'Click again to erase your save'; return; }
-    S = fresh(); save(); makeActors(); sure = false; $('bNew').textContent = 'New game'; play();
+    S = fresh(); save(); makeActors(); sure = false; $('bNew').textContent = 'New game'; titleButtons(true);
   });
   $('bMenu').addEventListener('click', () => {
     if (R.dialog) closeDialog();
-    R.playing = false; $('bPlay').textContent = 'Continue'; $('bNew').hidden = false; $('title').hidden = false; save();
+    R.playing = false; titleButtons(false); $('title').hidden = false; save();
   });
   $('bStay').addEventListener('click', () => { $('ending').hidden = true; R.playing = true; });
   addEventListener('pagehide', save);

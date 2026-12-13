@@ -7,7 +7,8 @@ function resize() {
   const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
   cam.dpr = dpr; cam.w = r.width; cam.h = r.height;
-  cam.z = clamp(Math.min(r.width, r.height * 1.3) / 820, 0.6, 1.15);
+  // close-up camera: about 560 by 420 world units fit on screen, whatever its size
+  cam.z = clamp(Math.sqrt(r.width * r.height / (560 * 420)), 0.8, 2.2);
 }
 const resizer = new ResizeObserver(resize);
 resizer.observe(cv);

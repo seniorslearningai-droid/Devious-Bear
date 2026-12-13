@@ -25,6 +25,12 @@
   <div id="gadgets" aria-label="Your gadgets"></div>
   <div id="toast" role="status" aria-live="polite"></div>
 
+  <div id="tut" hidden>
+    <small id="tutStep"></small>
+    <p id="tutText"></p>
+    <button type="button" id="tutSkip" class="ghost">Skip tutorial</button>
+  </div>
+
   <div id="dlg" hidden>
     <canvas id="face" width="96" height="96" aria-hidden="true"></canvas>
     <div id="dlgBody">
@@ -56,7 +62,8 @@
         <span><kbd>Space</kbd>: cloak</span>
       </div>
       <div class="row">
-        <button type="button" id="bPlay" class="big">Play</button>
+        <button type="button" id="bPlay" class="big">Play with tutorial</button>
+        <button type="button" id="bTut" class="ghost">Skip tutorial</button>
         <button type="button" id="bNew" class="ghost" hidden>New game</button>
       </div>
       <p class="small">Your game saves itself in this browser.</p>

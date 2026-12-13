@@ -2,6 +2,7 @@
 function openDialog(id) {
   R.dialog = id; R.fishing = null;
   S.talked[id] = (S.talked[id] || 0) + 1;
+  tutEvent('talk:' + id);
   $('dlg').hidden = false;
   const f = FRIENDS.find(f => f.id === id);
   $('dlgName').textContent = f.name;
@@ -70,7 +71,7 @@ function buy(g) {
 function sell() {
   if (!S.pouch.length) return;
   const total = S.pouch.reduce((s, k) => s + ITEMS[k].value, 0);
-  S.coins += total; S.pouch = []; save();
+  S.coins += total; S.pouch = []; tutEvent('sell'); save();
   renderDialog(`Mmm, thank you! Here are ${total} star-bits. You have ${S.coins} now.`);
 }
 

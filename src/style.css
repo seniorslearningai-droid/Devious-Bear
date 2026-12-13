@@ -26,6 +26,11 @@ h1{font-size:26px;color:var(--lime)}
 .gad.wait{opacity:.6}
 #toast{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:rgba(15,59,58,.94);border:2px solid var(--accent);border-radius:14px;padding:8px 16px;font-weight:800;max-width:min(560px,92%);text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.show{opacity:1}
+#tut{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));background:rgba(18,63,62,.95);border:3px solid var(--lime);border-radius:18px;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;z-index:4}
+#tut[hidden]{display:none}
+#tutStep{width:100%;color:var(--lime);font-weight:800;font-size:13px}
+#tutText{flex:1 1 260px;margin:0;font-weight:700}
+#tutSkip{flex:none;min-height:40px;font-size:14px}
 #dlg{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(640px,calc(100% - 24px));background:var(--panel);border:3px solid var(--accent);border-radius:18px;padding:12px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 10px 0 rgba(0,0,0,.25);max-height:70%;overflow:auto;z-index:5}
 #dlg[hidden]{display:none}
 #face{width:72px;height:72px;border-radius:14px;background:#1d5a57;flex:none}
@@ -59,7 +64,9 @@ kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(
  #tbtns button[hidden]{display:none}
  .keys{display:none}
  #dlg{bottom:auto;top:56px}
+ #tut{bottom:auto;top:48px}
+ #toast{top:auto;bottom:170px}
 }
-@media (max-width:600px){h1{font-size:22px}.stat{font-size:13px;padding:3px 9px}.stat::before{display:none}
+@media (max-width:600px){h1{font-size:22px;flex:1}#stats{order:3;flex-basis:100%}.stat{font-size:13px;padding:3px 9px}.stat::before{display:none}
  #sCoins::after{content:" bits"}#sPouch::after{content:" pouch"}#sParts::after{content:" parts"}}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}

@@ -52,6 +52,7 @@ function update(dt) {
   updateBots(dt);
   updateAliens(dt);
   updateFishing(dt);
+  tutTick(dt);
 }
 
 // ---- Zap-bots ----
@@ -187,6 +188,7 @@ function grab(slot, wait) {
   const seen = witnessed();
   if (seen) alarm(`You grabbed ${ITEMS[slot.k].name}, but someone saw you!`);
   else toast(`Got ${ITEMS[slot.k].name}! (${S.pouch.length}/${capacity()})`, 2);
+  tutEvent('grab');
   save();
 }
 function mine(c) {

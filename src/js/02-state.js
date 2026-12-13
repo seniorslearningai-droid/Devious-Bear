@@ -10,7 +10,7 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
   parts: { engine: 'lost', crystal: 'lost', chip: 'lost' },   // lost, found, fixed
-  x: 470, y: 1880, time: 60, shipFixed: false, flewHome: 0, talked: {},
+  x: 470, y: 1880, time: 60, shipFixed: false, flewHome: 0, talked: {}, tut: null,
 });
 let S = fresh();
 

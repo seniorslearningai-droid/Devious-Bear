@@ -70,11 +70,13 @@ function render() {
     ctx.fillStyle = '#ff7b5c'; ctx.beginPath(); ctx.arc(sx - tw / 2 + 15, sy - 1, 10, 0, 7); ctx.fill();
     ctx.fillStyle = '#fff7ea'; ctx.fillText('E', sx - tw / 2 + 15, sy + 4); ctx.fillText(t.label, sx + 10, sy + 4);
   }
+  if (R.playing) tutArrow();
   if (R.caughtFlash > 0) { ctx.fillStyle = `rgba(255,255,255,${R.caughtFlash / 1.2})`; ctx.fillRect(0, 0, cam.w, cam.h); }
 }
 
 let lastHud = '';
 function hud() {
+  tutPanel();
   const p = (S.time % DAY_LEN) / DAY_LEN;
   const time = p < 0.55 ? 'Day' : p < 0.62 ? 'Dusk' : p < 0.94 ? 'Night' : 'Dawn';
   const parts = Object.values(S.parts).filter(v => v === 'fixed').length;
@@ -109,22 +111,31 @@ function frame(now) {
 
 function play() {
   $('title').hidden = true; R.playing = true;
-  if (!S.talked.mossa) toast('Walk over to Mossa the snail and press E to say hello.', 5);
-  cv.focus?.();
+  if (S.tut == null && !S.talked.mossa) toast('Walk over to Mossa the snail and press E to say hello.', 5);
+}
+// title card buttons: a new player picks tutorial or not; a returning player can continue or replay it
+let newPlayer = true;
+function titleButtons(isNew) {
+  newPlayer = isNew;
+  $('bPlay').textContent = isNew ? 'Play with tutorial' : 'Continue';
+  $('bTut').textContent = isNew ? 'Skip tutorial' : 'Play the tutorial';
+  $('bNew').hidden = isNew;
 }
 function start(data) {
   const had = data && data.parts ? (S = Object.assign(fresh(), data), true) : load();
   makeWorld(); makeArt(); makeActors(); resize();
-  if (had) { $('bPlay').textContent = 'Continue'; $('bNew').hidden = false; }
-  $('bPlay').addEventListener('click', play);
+  titleButtons(!had);
+  $('bPlay').addEventListener('click', () => { if (newPlayer) tutStart(); play(); });
+  $('bTut').addEventListener('click', () => { if (newPlayer) S.tut = null; else tutStart(); play(); });
+  $('tutSkip').addEventListener('click', tutEnd);
   let sure = false;
   $('bNew').addEventListener('click', () => {
     if (!sure) { sure = true; $('bNew').textContent = 'Click again to erase your save'; return; }
-    S = fresh(); save(); makeActors(); sure = false; $('bNew').textContent = 'New game'; play();
+    S = fresh(); save(); makeActors(); sure = false; $('bNew').textContent = 'New game'; titleButtons(true);
   });
   $('bMenu').addEventListener('click', () => {
     if (R.dialog) closeDialog();
-    R.playing = false; $('bPlay').textContent = 'Continue'; $('bNew').hidden = false; $('title').hidden = false; save();
+    R.playing = false; titleButtons(false); $('title').hidden = false; save();
   });
   $('bStay').addEventListener('click', () => { $('ending').hidden = true; R.playing = true; });
   addEventListener('pagehide', save);
