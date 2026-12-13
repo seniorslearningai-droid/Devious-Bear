@@ -8,8 +8,8 @@ function resize() {
   const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
   cam.dpr = dpr; cam.w = r.width; cam.h = r.height;
-  // close-up camera: about 560 by 420 world units fit on screen, whatever its size
-  cam.z = clamp(Math.sqrt(r.width * r.height / (560 * 420)), 0.8, 2.2);
+  // close-up camera: about 620 by 465 world units fit on screen, whatever its size
+  cam.z = clamp(Math.sqrt(r.width * r.height / (620 * 465)), 0.75, 2);
 }
 const resizer = new ResizeObserver(resize);
 resizer.observe(cv);
