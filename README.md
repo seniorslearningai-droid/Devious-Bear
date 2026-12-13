@@ -19,7 +19,7 @@ On Zibbo:
 - **Mossa** (snail, at the crash site): tells you what to do next.
 - **Zip** (three-eyed space otter, Friend Hollow): sells gadgets.
 - **Glorp** (jelly, Friend Hollow): buys snacks, fish and crystals.
-- **Tik** (repair robot, at your ship): installs ship parts and flies you between the planets.
+- **Tik** (repair robot, at your ship): installs ship parts. Once the ship is fixed, climb into it to fly between the planets.
 
 On Frozzle:
 

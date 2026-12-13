@@ -383,7 +383,6 @@ const PLANETS = [
       { id: 'nimbo',  name: 'Nimbo',  x: 2700, y: 1520 },  // cloud-whale who looks after the Star Lantern
       { id: 'bix',    name: 'Bix',    x: 2515, y: 1305 },  // frost beetle, sells gizmos
       { id: 'pobble', name: 'Pobble', x: 2845, y: 1320 },  // fluffy snow-mite, buys snacks
-      { id: 'tik',    name: 'Tik',    x: 2740, y: 2190 },  // came along in the ship
     ],
     lantern: { x: 2800, y: 1500 },
     picnics: [
@@ -848,7 +847,10 @@ function witnessed() {
 function targets() {
   const list = [], reach = S.owned.magnet ? 150 : 55;
   FRIENDS.forEach(f => list.push({ x: f.x, y: f.y, r: 70, label: 'Talk to ' + f.name, go: () => openDialog(f.id) }));
-  list.push({ x: SHIP.x, y: SHIP.y, r: SHIP.r + 40, label: 'Ship repairs', go: () => openDialog('tik') });
+  // the broken ship sends you to Tik; once it is fixed you climb in and fly
+  list.push(S.shipFixed
+    ? { x: SHIP.x, y: SHIP.y, r: SHIP.r + 40, label: 'Climb into your ship', go: () => openDialog('ship') }
+    : { x: SHIP.x, y: SHIP.y, r: SHIP.r + 40, label: 'Ship repairs', go: () => openDialog('tik') });
   const snack = (owner, i, sx, sy, wait) => {
     const sl = owner.slots[i];
     if (R.t >= sl.back) list.push({ x: sx, y: sy, r: reach, label: 'Grab ' + ITEMS[sl.k].name, go: () => grab(sl, wait) });
@@ -935,14 +937,13 @@ function reel() {
 }
 
 // Talking to friends. Zibbo: Zip's shop, Glorp's snack shack, Mossa's hints. Frozzle: Bix's gizmos,
-// Pobble's cocoa hut and Nimbo's Star Lantern. Tik repairs the ship and flies you between planets.
+// Pobble's cocoa hut and Nimbo's Star Lantern. Tik repairs the ship; once it works you fly it between planets.
 function openDialog(id) {
   R.dialog = id; R.fishing = null;
   S.talked[id] = (S.talked[id] || 0) + 1;
   tutEvent('talk:' + id);
   $('dlg').hidden = false;
-  const f = FRIENDS.find(f => f.id === id);
-  $('dlgName').textContent = f.name;
+  $('dlgName').textContent = id === 'ship' ? 'Your ship' : FRIENDS.find(f => f.id === id).name;
   const fc = $('face').getContext('2d');
   fc.clearRect(0, 0, 96, 96);
   fc.save(); fc.translate(48, 62); fc.scale(1.6, 1.6); drawFriend(fc, id, 0, 0); fc.restore();
@@ -979,6 +980,7 @@ function renderDialog(extra) {
     ]);
   } else if (id === 'nimbo') nimboDialog(extra);
   else if (id === 'tik') tikDialog(extra);
+  else if (id === 'ship') shipDialog(extra);
 }
 
 // Zip and Bix sell gadgets
@@ -1038,23 +1040,25 @@ function sell() {
   renderDialog(`Mmm, thank you! Here are ${total} star-bits. You have ${S.coins} now.`);
 }
 
-// Tik: ship repairs on Zibbo, and flights between the planets once the ship works
+// Tik stays at the crash site on Zibbo and fixes the ship
 function tikDialog(extra) {
-  if (P.id === 1) {
-    return say(extra || (S.won ? 'Beep boop! Frozzle is toasty now. My bolts have finally thawed.'
-      : 'Beep! Brrr, my bolts are freezing. Nimbo in Glim Camp needs your help. I can fly you back to Zibbo any time.'),
-      [{ label: 'Fly back to Zibbo', sub: 'Visit Zip, Glorp and Mossa', buy: true, fn: () => travel(0) }]);
-  }
   const ks = partsOn(0);
   const found = ks.filter(k => S.parts[k] === 'found');
   const fixed = ks.filter(k => S.parts[k] === 'fixed');
   const list = ks.map(k => `${PARTS[k].name}: ${S.parts[k] === 'fixed' ? 'fixed' : S.parts[k] === 'found' ? 'in your paws' : 'missing'}`).join('. ');
   const opts = [];
   if (found.length) opts.push({ label: `Give Tik the ${found.map(k => PARTS[k].name).join(' and ')}`, buy: true, fn: install });
-  if (S.shipFixed) opts.push({ label: 'Fly to planet Frozzle', sub: S.seen2 ? 'Back to the icy planet' : 'Tougher guards and five lost lantern shards', buy: true, fn: () => travel(1) });
   say(extra || (S.shipFixed
-    ? (S.won ? 'Beep boop! The ship is ready whenever you are.' : 'Beep boop! The ship works! My radio hears a call for help from an icy planet called Frozzle. Shall we go?')
+    ? (S.seen2 ? 'Beep boop! The ship is running smoothly. I\'ll keep the crash site tidy while you fly around.'
+      : 'Beep boop! The ship works! The radio hears a call for help from an icy planet called Frozzle. Climb into the ship whenever you\'re ready to fly there.')
     : `Beep! Repair report. ${list}. ${fixed.length + found.length < 3 ? 'Ask Mossa where to look.' : ''}`), opts);
+}
+// the fixed ship: fly to the other planet
+function shipDialog(extra) {
+  const go = P.id === 0
+    ? { label: 'Fly to planet Frozzle', sub: S.seen2 ? 'Back to the icy planet' : 'Tougher guards and five lost lantern shards', buy: true, fn: () => travel(1) }
+    : { label: 'Fly back to Zibbo', sub: 'Visit Zip, Glorp, Mossa and Tik', buy: true, fn: () => travel(0) };
+  say(extra || 'The engine hums and the lights blink. Your ship is ready to fly. Where to?', [go]);
 }
 function install() {
   const ks = partsOn(0);
@@ -1062,7 +1066,7 @@ function install() {
   const left = ks.filter(k => S.parts[k] !== 'fixed').length;
   if (!left && !S.shipFixed) {
     S.shipFixed = true; save(); closeDialog();
-    showCard('The ship is fixed!', 'Tik tightens the last bolt and the engine hums. Then the radio crackles: someone on the icy planet Frozzle needs help! Talk to Tik when you\'re ready to fly there. The guards on Frozzle are much tougher, so stock up on gadgets first.');
+    showCard('The ship is fixed!', 'Tik tightens the last bolt and the engine hums. Then the radio crackles: someone on the icy planet Frozzle needs help! Climb into your ship when you\'re ready to fly there. The guards on Frozzle are much tougher, so stock up on gadgets first.');
     return;
   }
   save();
@@ -1076,7 +1080,7 @@ function travel(to) {
   R.caughtFlash = 1.2;
   if (to === 1 && !S.seen2) {
     S.seen2 = true;
-    showCard('Planet Frozzle', 'Brrr! Tik lands the ship on an icy planet with a bubbling lava river. The Zap-bots here fly faster than you can walk, and the purple ones see right through your disguise. The aliens never sleep, and they see further too. Find Nimbo the cloud-whale in Glim Camp, just north of the ship.', 'Let\'s go');
+    showCard('Planet Frozzle', 'Brrr! You land your ship on an icy planet with a bubbling lava river. The Zap-bots here fly faster than you can walk, and the purple ones see right through your disguise. The aliens never sleep, and they see further too. Find Nimbo the cloud-whale in Glim Camp, just north of the ship.', 'Let\'s go');
   } else toast(to ? 'Whoosh! Back on chilly Frozzle.' : 'Whoosh! Back on cosy Zibbo.', 3);
   save();
 }
@@ -1107,7 +1111,7 @@ function giveShards() {
   const left = ks.filter(k => S.parts[k] !== 'fixed').length;
   if (!left && !S.won) {
     S.won = true; save(); closeDialog();
-    showCard('You won!', 'Nimbo clicks the last shard into place and the Star Lantern blazes. Warm light spreads across Frozzle, the frost melts off every roof, and even Boss Blorb comes out to warm up. You beat Devious Bear! Keep exploring, or fly between Zibbo and Frozzle with Tik any time.');
+    showCard('You won!', 'Nimbo clicks the last shard into place and the Star Lantern blazes. Warm light spreads across Frozzle, the frost melts off every roof, and even Boss Blorb comes out to warm up. You beat Devious Bear! Keep exploring, or fly between Zibbo and Frozzle in your ship any time.');
     return;
   }
   save();
@@ -1117,7 +1121,7 @@ function giveShards() {
 function hint() {
   const o = S.owned, p = S.parts;
   if (S.won) return 'You lit the Star Lantern on Frozzle! All of Zibbo is proud of you, little bear.';
-  if (S.shipFixed) return 'Your ship is fixed! Tik can fly you to the icy planet Frozzle, where someone needs help. Its guards are much tougher, so hover boots and cloak fur from Zip will help a lot.';
+  if (S.shipFixed) return 'Your ship is fixed! Climb in and fly to the icy planet Frozzle, where someone needs help. Its guards are much tougher, so hover boots and cloak fur from Zip will help a lot.';
   if (partsOn(0).some(k => p[k] === 'found')) return 'You have a ship part! Take it to Tik at your ship, just over there.';
   if (S.pouch.length && S.coins < 30) return 'Glorp in Friend Hollow, just north of here, will buy those for star-bits.';
   if (!o.disguise && S.coins < 30) return 'Your ship needs three parts, but first you need star-bits. Picnic Meadow is east. The aliens there look one way at a time: sneak up behind them (hold Shift) and press E to grab a snack. Stay out of the Zap-bots\' yellow light!';
@@ -1523,6 +1527,11 @@ function drawFriend(c, id, x, y) {
     c.strokeStyle = '#8f9bb0'; c.lineWidth = 3; c.beginPath(); c.moveTo(14, -24); c.lineTo(24, -30 + Math.sin(t * 6) * 4); c.stroke();
     c.beginPath(); c.moveTo(0, -40); c.lineTo(0, -50); c.stroke();
     c.fillStyle = Math.sin(t * 5) > 0 ? '#d8f26a' : '#ff5c5c'; c.beginPath(); c.arc(0, -52, 3, 0, 7); c.fill();
+  } else if (id === 'ship') { // your ship, for the dialog picture
+    c.fillStyle = '#9aa7b8'; c.beginPath(); c.ellipse(0, -12, 30, 10, 0, 0, 7); c.fill();
+    c.fillStyle = '#d5dde8'; c.beginPath(); c.ellipse(0, -14, 30, 8, 0, Math.PI, 0); c.fill();
+    c.fillStyle = '#7fd6ff'; c.beginPath(); c.ellipse(0, -18, 14, 13, 0, Math.PI, 0); c.fill();
+    for (let i = -1; i <= 1; i++) { c.fillStyle = Math.sin(t * 4 + i) > 0 ? '#d8f26a' : '#5c6878'; c.beginPath(); c.arc(i * 12, -8, 2.5, 0, 7); c.fill(); }
   } else if (id === 'nimbo') { // a little cloud-whale that floats above the snow
     const f = Math.sin(t * 2) * 3;
     c.translate(0, f - 6);

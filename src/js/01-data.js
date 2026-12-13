@@ -226,7 +226,6 @@ const PLANETS = [
       { id: 'nimbo',  name: 'Nimbo',  x: 2700, y: 1520 },  // cloud-whale who looks after the Star Lantern
       { id: 'bix',    name: 'Bix',    x: 2515, y: 1305 },  // frost beetle, sells gizmos
       { id: 'pobble', name: 'Pobble', x: 2845, y: 1320 },  // fluffy snow-mite, buys snacks
-      { id: 'tik',    name: 'Tik',    x: 2740, y: 2190 },  // came along in the ship
     ],
     lantern: { x: 2800, y: 1500 },
     picnics: [

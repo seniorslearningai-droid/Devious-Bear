@@ -135,6 +135,11 @@ function drawFriend(c, id, x, y) {
     c.strokeStyle = '#8f9bb0'; c.lineWidth = 3; c.beginPath(); c.moveTo(14, -24); c.lineTo(24, -30 + Math.sin(t * 6) * 4); c.stroke();
     c.beginPath(); c.moveTo(0, -40); c.lineTo(0, -50); c.stroke();
     c.fillStyle = Math.sin(t * 5) > 0 ? '#d8f26a' : '#ff5c5c'; c.beginPath(); c.arc(0, -52, 3, 0, 7); c.fill();
+  } else if (id === 'ship') { // your ship, for the dialog picture
+    c.fillStyle = '#9aa7b8'; c.beginPath(); c.ellipse(0, -12, 30, 10, 0, 0, 7); c.fill();
+    c.fillStyle = '#d5dde8'; c.beginPath(); c.ellipse(0, -14, 30, 8, 0, Math.PI, 0); c.fill();
+    c.fillStyle = '#7fd6ff'; c.beginPath(); c.ellipse(0, -18, 14, 13, 0, Math.PI, 0); c.fill();
+    for (let i = -1; i <= 1; i++) { c.fillStyle = Math.sin(t * 4 + i) > 0 ? '#d8f26a' : '#5c6878'; c.beginPath(); c.arc(i * 12, -8, 2.5, 0, 7); c.fill(); }
   } else if (id === 'nimbo') { // a little cloud-whale that floats above the snow
     const f = Math.sin(t * 2) * 3;
     c.translate(0, f - 6);

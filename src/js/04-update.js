@@ -169,7 +169,10 @@ function witnessed() {
 function targets() {
   const list = [], reach = S.owned.magnet ? 150 : 55;
   FRIENDS.forEach(f => list.push({ x: f.x, y: f.y, r: 70, label: 'Talk to ' + f.name, go: () => openDialog(f.id) }));
-  list.push({ x: SHIP.x, y: SHIP.y, r: SHIP.r + 40, label: 'Ship repairs', go: () => openDialog('tik') });
+  // the broken ship sends you to Tik; once it is fixed you climb in and fly
+  list.push(S.shipFixed
+    ? { x: SHIP.x, y: SHIP.y, r: SHIP.r + 40, label: 'Climb into your ship', go: () => openDialog('ship') }
+    : { x: SHIP.x, y: SHIP.y, r: SHIP.r + 40, label: 'Ship repairs', go: () => openDialog('tik') });
   const snack = (owner, i, sx, sy, wait) => {
     const sl = owner.slots[i];
     if (R.t >= sl.back) list.push({ x: sx, y: sy, r: reach, label: 'Grab ' + ITEMS[sl.k].name, go: () => grab(sl, wait) });
