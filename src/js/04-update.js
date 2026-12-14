@@ -14,6 +14,8 @@ function solid(x, y, r) {
   for (const k of R.rocks) if (dist(x, y, k.x, k.y) < 20 * k.s + r) return true;
   for (const h of HOUSES) if (hitRect(x, y, r, h)) return true;
   for (const f of FENCE) if (hitRect(x, y, r * 0.6, f)) return true;
+  for (const w of WALLS) if (hitRect(x, y, r * 0.8, w)) return true;
+  if (P.core && dist(x, y, P.core.x, P.core.y) < 46 + r) return true;
   for (const s of STALLS) if (hitRect(x, y, r * 0.6, stallRect(s))) return true;
   if (dist(x, y, SHIP.x, SHIP.y) < SHIP.r + r - 10) return true;
   if (inLake(x, y) && !onDock(x, y)) return true;
@@ -48,6 +50,7 @@ function update(dt) {
 
   updateBots(dt);
   updateAliens(dt);
+  klankTick(dt);   // Klank: lasers, cameras, hacking the Overbot and the lockdown
   updateFishing(dt);
   tutTick(dt);
 }
@@ -107,7 +110,7 @@ function updateBots(dt) {
     if (seen) {
       if (b.mode !== 'chase' || b.target !== seen.id) { b.mode = 'chase'; b.target = seen.id; if (seen.me) spotted(); }
       b.lastX = seen.x; b.lastY = seen.y; b.lost = 0;
-    }
+    } else botHears(b, bears);   // Klank: a bear walking close by makes it turn and look
     if (b.mode === 'patrol') {
       const [tx, ty] = b.route[b.leg];
       if (steer(b, tx, ty, D.patrol, dt)) b.leg = (b.leg + 1) % b.route.length;
@@ -118,7 +121,10 @@ function updateBots(dt) {
       if (!seen) { b.lost += dt; if (b.lost > D.lose) { b.mode = 'search'; b.wait = D.lose; } }
       if (e && !e.hid && dist(b.x, b.y, e.x, e.y) < 26) zap(e);
     } else if (b.mode === 'search') {
-      b.a += dt * 2.4; b.wait -= dt;
+      if (b.faceT > 0) {   // it heard something: look that way first
+        b.faceT -= dt; b.a += clamp(Math.atan2(Math.sin(b.face - b.a), Math.cos(b.face - b.a)), -8 * dt, 8 * dt);
+      } else b.a += dt * 2.4;
+      b.wait -= dt;
       if (b.wait <= 0) { b.mode = 'return'; b.leg = nearestLeg(b); }
     } else if (b.mode === 'return') {
       const [tx, ty] = b.route[b.leg];
@@ -150,12 +156,13 @@ function alarm(msg) {
   if (disguised()) { R.disguise = false; R.disguiseBlownUntil = R.t + 15; msg += ' Your disguise fell off!'; }
   toast(msg, 3);
 }
-function caught() {
-  const lost = S.pouch.length;
+// msg: what zapped you, if it wasn't a Zap-bot (a laser on Klank)
+function caught(msg) {
+  const lost = S.pouch.length, klank = klankCaught();
   S.pouch = []; S.x = P.spawn.x; S.y = P.spawn.y; R.fishing = null;
   if (!shared()) R.bots.forEach(b => { b.mode = 'patrol'; b.x = b.route[0][0]; b.y = b.route[0][1]; b.leg = 1; });
   R.caughtFlash = 1.2;
-  toast('Zap! A Zap-bot beamed you back to your ship' + (lost ? ' and your pouch spilled.' : '.'), 4);
+  toast((msg || 'Zap! A Zap-bot beamed you back to your ship.') + (lost ? ' Your pouch spilled.' : '') + klank, 4.5);
   save();
 }
 
@@ -213,7 +220,7 @@ function targets() {
   };
   R.picnics.forEach(p => p.slots.forEach((_, i) => snack(p, i, p.x - 22 + i * 44, p.y, 45)));
   R.stalls.forEach(s => s.slots.forEach((_, i) => snack(s, i, s.x - 28 + i * 56, s.y, 70)));
-  const dig = P.mine === 'ember' ? 'Dig up an ember stone' : 'Mine crystal';
+  const dig = { ember: 'Dig up an ember stone', bolt: 'Pry loose a gold bolt' }[P.mine] || 'Mine crystal';
   R.crystals.forEach(c => { if (R.t >= c.back) list.push({ x: c.x, y: c.y, r: 75, label: dig, go: () => mine(c) }); });
   for (const k of partsOn(P.id)) {
     const p = PARTS[k];
@@ -224,6 +231,7 @@ function targets() {
   R.walkers.forEach(w => { if (w.carries && S.parts[w.carries] === 'lost') list.push({ x: w.x, y: w.y, r: 50, label: 'Swipe ' + PARTS[w.carries].name, go: () => findPart(w.carries) }); });
   list.push({ x: FISH_SPOT.x, y: FISH_SPOT.y, r: 60, label: 'Fish', go: fish });
   portalTargets(list);  // Portal star 1 and its portal in the Glowshroom Ring
+  coreTargets(list);    // the Overbot's console on Klank
   tradeTargets(list);   // other players' bears, to trade with
   return list;
 }
@@ -238,7 +246,7 @@ function act() {
   if (t) t.go();
 }
 function addItem(k) {
-  if (pouchFull()) { toast('Your pouch is full. Sell snacks to Glorp in Friend Hollow.'); return false; }
+  if (pouchFull()) { toast(`Your pouch is full. Sell snacks to ${['Glorp in Friend Hollow', 'Pobble in Glim Camp', 'Sprocket in Sprocket\'s Den'][P.id]}.`); return false; }
   S.pouch.push(k); return true;
 }
 function grab(slot, wait) {
@@ -253,7 +261,9 @@ function grab(slot, wait) {
 function mine(c) {
   if (!addItem(P.mine)) return;
   c.back = R.t + 90; netTaken(c, 90);
-  toast(P.mine === 'ember' ? 'You dug up a warm ember stone. Pobble pays well for these.' : 'You chipped off a sky crystal. Glorp pays well for these.', 2.5); save();
+  toast({ ember: 'You dug up a warm ember stone. Pobble pays well for these.', bolt: 'You pried loose a shiny gold bolt. Sprocket pays well for these.' }[P.mine] ||
+    'You chipped off a sky crystal. Glorp pays well for these.', 2.5);
+  save();
 }
 function findPart(k) {
   const pt = PARTS[k];

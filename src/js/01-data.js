@@ -1,4 +1,4 @@
-// Both planets: layout, snacks, gadgets, friends, the things you hunt for and how tough the guards are.
+// All three planets: layout, snacks, gadgets, friends, the things you hunt for and how tough the guards are.
 // All positions are in world units. usePlanet() swaps the current planet's data into the names below.
 const W = 3200, H = 2400;
 const DAY_LEN = 240;            // seconds for a full day and night
@@ -23,6 +23,11 @@ const ITEMS = {
   melon:   { name: 'Moon melon',    value: 22, color: '#9be37a' },
   pudding: { name: 'Royal pudding', value: 30, color: '#fff1a8' },
   ember:   { name: 'Ember stone',   value: 26, color: '#ff8a3d' },
+  // Klank snacks: robot food
+  nutbar:  { name: 'Nut crunch bar', value: 14, color: '#c98a3e' },
+  soda:    { name: 'Spark soda',     value: 12, color: '#6ff5e8' },
+  gearpie: { name: 'Gear pie',       value: 26, color: '#ffb347' },
+  bolt:    { name: 'Gold bolt',      value: 32, color: '#ffd34a' },
 };
 
 // fur colours you can pick for your bear (other players see it too)
@@ -39,7 +44,7 @@ const COSTUMES = [
   { id: 'star', name: 'Starway cape', flag: 'k', how: 'Cross the Starway through portal 1 to earn it.' },
 ];
 
-// gadgets: Zip sells the first seven on Zibbo, Bix sells the last four on Frozzle
+// gadgets: Zip sells the first seven on Zibbo, Bix sells the last four on Frozzle. Klank has no shop
 const GADGETS = [
   { id: 'disguise', shop: 'zip', name: 'Alien disguise', cost: 30,  key: 'Q',
     about: 'Goggles and wiggly antennae. Zap-bots and aliens think you are a local, unless they see you grab something.' },
@@ -316,17 +321,154 @@ const PLANETS = [
       alienCone: 'rgba(60,50,140,.14)', label: 'rgba(30,50,100,.42)',
     },
   },
+
+  // ---------------- Klank: the robot planet where Zap-bots are built. The hardest of all ----------------
+  // No shards or parts to find here: break into the Bolt Works, hack the Overbot's core, then get back
+  // to your ship before the lockdown catches you (see 10-klank.js). Lasers blink on and off, cameras
+  // sweep back and forth, and the bots hear you walking.
+  {
+    id: 2, name: 'Klank', seed: 23,
+    spawn: { x: 560, y: 1990 },
+    zones: [
+      { name: 'Landing Pad',     x: 120,  y: 1800, w: 640, h: 520, ground: '#6b7088' },
+      { name: 'Sprocket\'s Den', x: 120,  y: 1160, w: 640, h: 540, ground: '#737a92' },
+      { name: 'Snack Depot',     x: 140,  y: 120,  w: 900, h: 880, ground: '#626882' },
+      { name: 'Bolt Works',      x: 1200, y: 60,   w: 960, h: 820, ground: '#3f4358', ink: 'rgba(255,220,120,.5)', ly: 860 },
+      { name: 'Assembly Yard',   x: 1150, y: 1060, w: 1000, h: 740, ground: '#585d74', ly: 1780 },
+      { name: 'Scrap Heaps',     x: 2420, y: 60,   w: 750, h: 1250, ground: '#4a4038', rocky: true, ink: 'rgba(255,220,180,.5)' },
+      { name: 'Rust Ruins',      x: 2330, y: 1520, w: 820, h: 800, ground: '#6e5f5a' },
+    ],
+    rocky: { x: 2400, y: 0, w: 800, h: 1330 },
+    // a river of sparky sludge wraps around the Scrap Heaps: hover boots float over it
+    river: [{ x: 2280, y: 0, w: 120, h: 1420 }, { x: 2400, y: 1330, w: 800, h: 90 }],
+    riverNeeds: 'boots',
+    riverHint: 'That sparky sludge would glue your paws down! Hover boots from Zip float right over it.',
+    lake: { x: 1650, y: 2060, rx: 350, ry: 210, name: 'Coolant Lake' },
+    dock: { x: 1190, y: 2040, w: 150, h: 46 },
+    fishSpot: { x: 1320, y: 2063, bob: 60 },
+    pads: [[1800, 1940], [1950, 2120], [1520, 2180], [1700, 1900]],
+    // cable tangles: they hide you like glow-grass. Fewer of them here
+    grass: [
+      { x: 820, y: 1020, w: 140, h: 110 }, { x: 1020, y: 1250, w: 110, h: 150 },
+      { x: 1250, y: 620, w: 120, h: 90 },  { x: 1990, y: 640, w: 120, h: 90 },
+      { x: 1980, y: 1560, w: 140, h: 100 }, { x: 880, y: 1700, w: 120, h: 130 },
+      { x: 2600, y: 1700, w: 140, h: 110 },
+    ],
+    houses: [
+      { kind: 'shop', x: 300,  y: 1250, w: 210, h: 130, color: '#ffd34a', label: 'Sprocket\'s Swaps' },
+      { kind: 'dome', x: 1240, y: 130,  w: 130, h: 110, color: '#7d8aa0' },
+      { kind: 'dome', x: 1990, y: 130,  w: 130, h: 110, color: '#7d8aa0' },
+      { kind: 'dome', x: 2480, y: 1680, w: 130, h: 110, color: '#b8755a' },
+      { kind: 'dome', x: 2900, y: 2060, w: 120, h: 100, color: '#b8755a' },
+      { kind: 'dome', x: 260,  y: 250,  w: 120, h: 100, color: '#9aa8c8' },
+    ],
+    // the Core: the Overbot's room, walled in, with one gate at the bottom
+    garden: { x: 1450, y: 200, w: 460, h: 300, gate: 90, label: 'The Core' },
+    core: { x: 1680, y: 290, console: { x: 1680, y: 365 } },
+    // the Bolt Works wall: solid, with a laser door on each side of the bottom
+    walls: [
+      { x: 1180, y: 0, w: 18, h: 902 }, { x: 2164, y: 0, w: 18, h: 902 },
+      { x: 1180, y: 884, w: 110, h: 18 }, { x: 1390, y: 884, w: 560, h: 18 }, { x: 2050, y: 884, w: 132, h: 18 },
+    ],
+    // laser beams: on for "on" seconds out of every "per", shifted by "ph". They zap you like a Zap-bot does
+    lasers: [
+      { x1: 1290, y1: 893, x2: 1390, y2: 893, per: 4.2, on: 2.5, ph: 0 },     // west door
+      { x1: 1950, y1: 893, x2: 2050, y2: 893, per: 3.6, on: 2.2, ph: 1.3 },   // east door
+      { x1: 1635, y1: 494, x2: 1725, y2: 494, per: 4.0, on: 2.5, ph: 2.1 },   // the Core's gate
+      { x1: 1460, y1: 425, x2: 1900, y2: 425, per: 5.0, on: 2.2, ph: 0.7 },   // inside the Core
+    ],
+    // security cameras: a: where they point, swing: how far they sweep each way, per: seconds for a sweep
+    cams: [
+      { x: 1215, y: 560,  a: 0,            swing: 0.85, per: 7, ph: 0 },
+      { x: 2148, y: 560,  a: Math.PI,      swing: 0.85, per: 8, ph: 2 },
+      { x: 1442, y: 512,  a: 1.75,         swing: 0.6,  per: 6, ph: 1 },
+      { x: 1890, y: 218,  a: 2.62,         swing: 0.55, per: 5, ph: 0.5 },
+      { x: 1650, y: 1075, a: Math.PI / 2,  swing: 1.1,  per: 9, ph: 3 },
+      { x: 1030, y: 560,  a: Math.PI,      swing: 0.9,  per: 8, ph: 4 },
+    ],
+    // conveyor belts in the Assembly Yard (just for looks)
+    belts: [{ x: 1300, y: 1180, w: 700, h: 40 }, { x: 1300, y: 1660, w: 700, h: 40 }],
+    ship: { x: 330, y: 2100, r: 78 },
+    friends: [
+      { id: 'sprocket', name: 'Sprocket', x: 430, y: 1420 },   // a little cleaning robot who ran away from the Bolt Works
+    ],
+    picnics: [
+      { x: 330,  y: 520, menu: ['nutbar', 'soda'] },
+      { x: 760,  y: 380, menu: ['soda', 'gearpie'] },
+      { x: 420,  y: 800, menu: ['nutbar', 'nutbar'] },
+      { x: 860,  y: 760, menu: ['gearpie', 'nutbar'] },
+      { x: 2780, y: 1900, menu: ['soda', 'gearpie'] },
+    ],
+    stalls: [
+      { x: 1450, y: 1330, menu: ['gearpie', 'soda'],   color: '#ffd34a' },
+      { x: 1880, y: 1330, menu: ['nutbar', 'gearpie'], color: '#ff5c5c', keeper: '#7fd6ff' },
+    ],
+    crystals: [
+      { x: 2520, y: 260 }, { x: 2900, y: 380 }, { x: 2680, y: 760 },
+      { x: 3040, y: 980 }, { x: 2540, y: 1120 }, { x: 3060, y: 200 },
+    ],
+    mine: 'bolt',
+    bots: [
+      { r: [[220, 200], [1000, 200], [1000, 920], [220, 920]] },                    // Snack Depot
+      { r: [[600, 180], [600, 960]], seek: true },
+      { r: [[1180, 1080], [2120, 1080], [2120, 1800], [1180, 1800]] },              // Assembly Yard
+      { r: [[2120, 1460], [1180, 1460]], seek: true },
+      { r: [[1650, 1110], [1650, 1780]] },
+      { r: [[1400, 150], [1960, 150], [1960, 590], [1400, 590]], seek: true },      // around the Core
+      { r: [[1960, 590], [1400, 590], [1400, 150], [1960, 150]], seek: true },
+      { r: [[1240, 760], [2120, 760]] },
+      { r: [[1500, 250], [1860, 250], [1860, 390], [1500, 390]], seek: true },      // inside the Core
+      { r: [[2480, 300], [3100, 300], [3100, 1200], [2480, 1200]], seek: true },    // Scrap Heaps
+      { r: [[2360, 1580], [3120, 1580], [3120, 2280], [2360, 2280]] },              // Rust Ruins
+    ],
+    walkers: [
+      { r: [[1180, 990], [2170, 990]], color: '#9aa8c8', eyes: 1, big: true },      // marches past the Bolt Works doors
+      { r: [[200, 600], [1000, 600]], color: '#ffd34a', eyes: 2 },
+    ],
+    paths: [
+      [[560, 1990], [520, 1700], [460, 1470]],
+      [[600, 1420], [900, 1360], [1180, 1300]],
+      [[1340, 1080], [1340, 900]], [[2000, 1080], [2000, 900]],
+      [[440, 1180], [500, 980]],
+      [[1680, 520], [1680, 880]],
+    ],
+    pave: [[1680, 690, 170], [1650, 1450, 200]],
+    glints: [{ x: 2440, y: 80, w: 720, h: 1220, n: 40, seed: 9 }],
+    cosy: [[180, 1860], [720, 2260], [700, 1780]],
+    alienColors: ['#9aa8c8', '#ffd34a', '#7fd6ff', '#ff9ec7', '#a6e86a'],
+    diff: {
+      see: 240, seeNight: 170, cone: 0.8, chaseSee: 320,
+      patrol: 86, back: 120, chase: 200, chaseNight: 190, lose: 4,     // faster again, and slower to give up
+      alien: 160, alienCone: 1.0, witness: 250, walk: 55,
+      sleep: false, guards: true, stealthParts: true,
+      hear: 125,                                   // a bot this close hears you walk (sneak to stay quiet)
+      cam: 260, camCone: 0.42,                     // security cameras: how far and how wide they see
+    },
+    look: {
+      void: '#2b2d3a', ground: ['#5b5f73', '#666b80', '#4f5366', '#ffd34a'],
+      caps: ['#9aa8c8', '#ffd34a', '#7fd6ff', '#ff8f6b', '#b49bff'], tree: 'gear',
+      path: ['#3f4358', '#8b91a8'], pave: '#8b91a8', glint: '#6b5a48',
+      river: ['#3a1f6e', '#6a3fd0', '#d2b8ff'], riverGlow: 'rgba(180,120,255,.45)',
+      shore: '#9aa1b8', lake: ['#127a86', '#4fe0d0'], lakeGlow: 'rgba(80,230,210,.3)', pad: ['#c9ced8', '#ffd34a'],
+      grass: ['#2a2d3d', '#5b6a8a', '#ffd34a'],
+      rock: ['#7d8aa0', '#b0bccc'], caveRock: ['#4a4038', '#6b5a48', '#ffb347'],
+      fence: ['#4b5068', '#ff5c5c'], fenceInk: '#ffd34a', bed: '#2a2d3d', flowers: [],
+      blanket: ['#ffd34a', '#3a3d4f'], crystal: ['#c9a227', '#ffd34a', '#fff1a8'], crystalGlow: 'rgba(255,211,74,.55)',
+      alienCone: 'rgba(30,30,60,.16)', label: 'rgba(255,255,255,.35)',
+    },
+  },
 ];
 
 // the current planet's data, under the names the rest of the game uses
 let P, ZONES, GOO, LAKE, DOCK, FISH_SPOT, GRASS, HOUSES, GARDEN, SHIP, FRIENDS,
-  PICNICS, STALLS, CRYSTALS, BOT_ROUTES, WALKERS, PATHS, FENCE = [];
+  PICNICS, STALLS, CRYSTALS, BOT_ROUTES, WALKERS, PATHS, FENCE = [], WALLS = [];
 function usePlanet(i) {
   P = PLANETS[i];
   ({ zones: ZONES, river: GOO, lake: LAKE, dock: DOCK, fishSpot: FISH_SPOT, grass: GRASS, houses: HOUSES,
     garden: GARDEN, ship: SHIP, friends: FRIENDS, picnics: PICNICS, stalls: STALLS, crystals: CRYSTALS,
     bots: BOT_ROUTES, walkers: WALKERS, paths: PATHS } = P);
   FENCE = fenceWalls();
+  WALLS = P.walls || [];   // Klank's Bolt Works wall
 }
 // the garden or vault fence: walls with a gap (the gate) at the bottom middle
 function fenceWalls() {

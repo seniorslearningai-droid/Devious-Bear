@@ -130,6 +130,7 @@ function drawGrass() {
 }
 
 function drawTree(t) {
+  if (P.look.tree === 'gear') return drawGearTree(t);
   const s = t.s;
   shadow(t.x, t.y, 36 * s, 14 * s);
   ctx.fillStyle = '#f4e6c8'; rrect(ctx, t.x - 8 * s, t.y - 46 * s, 16 * s, 48 * s, 6 * s); ctx.fill();
@@ -139,6 +140,23 @@ function drawTree(t) {
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(t.x - 12 * s, t.y - 66 * s, 14 * s, 6 * s, -0.4, 0, 7); ctx.fill();
   ctx.fillStyle = '#fff6ec';
   [[-18, -58, 5], [10, -68, 6], [20, -54, 4], [-4, -74, 3]].forEach(([dx, dy, r], i) => { if ((t.spots * 10 + i) % 3 > 0.6) { ctx.beginPath(); ctx.arc(t.x + dx * s, t.y + dy * s, r * s, 0, 7); ctx.fill(); } });
+}
+// Klank's "trees": metal posts with a big gear on top that turns slowly
+function drawGearTree(t) {
+  const s = t.s, gx = t.x, gy = t.y - 58 * s, r = 26 * s, spin = R.t * 0.4 * (t.spots > 0.5 ? 1 : -1) + t.spots * 6;
+  shadow(t.x, t.y, 30 * s, 11 * s);
+  ctx.fillStyle = '#5b6178'; rrect(ctx, t.x - 6 * s, t.y - 50 * s, 12 * s, 52 * s, 4 * s); ctx.fill();
+  ctx.fillStyle = '#3f4358'; ctx.fillRect(t.x + 1 * s, t.y - 48 * s, 5 * s, 48 * s);
+  ctx.fillStyle = t.cap; ctx.beginPath();
+  for (let i = 0; i < 20; i++) {   // ten teeth
+    const a = spin + i * Math.PI / 10, rr = i % 2 ? r : r * 1.22;
+    ctx.lineTo(gx + Math.cos(a - 0.12) * rr, gy + Math.sin(a - 0.12) * rr * 0.7);
+    ctx.lineTo(gx + Math.cos(a + 0.12) * rr, gy + Math.sin(a + 0.12) * rr * 0.7);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(gx, gy, r * 0.45, r * 0.32, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.ellipse(gx - r * 0.4, gy - r * 0.3, r * 0.35, r * 0.15, -0.3, 0, 7); ctx.fill();
+  ctx.fillStyle = Math.sin(R.t * 2 + t.spots * 9) > 0.6 ? '#ffd34a' : '#8a7a3a'; ctx.beginPath(); ctx.arc(gx, gy, 3.5 * s, 0, 7); ctx.fill();
 }
 function drawRock(k) {
   const [dark, light, spike] = k.cave ? P.look.caveRock : P.look.rock;
@@ -174,7 +192,7 @@ function drawFence() {
   for (const f of FENCE) { ctx.fillRect(f.x, f.y, f.w, f.h); }
   ctx.fillStyle = P.look.fence[1];
   for (const f of FENCE) for (let i = 0; i <= Math.max(f.w, f.h); i += 30) { const x = f.w > f.h ? f.x + i : f.x + f.w / 2, y = f.w > f.h ? f.y + f.h / 2 : f.y + i; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); }
-  ctx.fillStyle = '#123f3e'; ctx.font = '800 14px Nunito, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = P.look.fenceInk || '#123f3e'; ctx.font = '800 14px Nunito, sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(GARDEN.label, GARDEN.x + GARDEN.w / 2, GARDEN.y + GARDEN.h + 26);
 }
 // Nimbo's Star Lantern: one light for each shard you bring back

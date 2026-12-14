@@ -188,11 +188,12 @@ const worldRef = path => NET.api.ref(NET.db, `world/${P.id}/${path}`);
 // the bears the bots can go after: yours, and everyone else's on this planet who is playing
 function simBears() {
   const now = Date.now(), list = [], fresh = id => now - (NET.zappedAt.get(id) || 0) > 2500;   // just zapped: give them a moment
-  if (R.playing && fresh(myId())) list.push({ id: myId(), me: true, x: S.x, y: S.y, sneak: R.sneak, dis: disguised(), hid: hidden() });
+  // loud: walking, not sneaking (Klank's bots hear that)
+  if (R.playing && fresh(myId())) list.push({ id: myId(), me: true, x: S.x, y: S.y, sneak: R.sneak, dis: disguised(), hid: hidden(), loud: R.moving && !R.sneak && !hidden() });
   if (shared()) for (const [uid, o] of NET.others) {
     const L = (o.look || '').slice(2), id = uid.slice(0, 8);
     if (!L.includes('n') || L.includes('z') || o.tx == null || !fresh(id)) continue;
-    list.push({ id, uid, x: o.tx, y: o.ty, sneak: L.includes('s'), dis: L.includes('d'), hid: L.includes('c') });
+    list.push({ id, uid, x: o.tx, y: o.ty, sneak: L.includes('s'), dis: L.includes('d'), hid: L.includes('c'), loud: L.includes('m') && !L.includes('s') && !L.includes('c') });
   }
   return list;
 }

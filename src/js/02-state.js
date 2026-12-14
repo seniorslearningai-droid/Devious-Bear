@@ -11,12 +11,13 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 // offer: a snack you've offered another bear, set aside until they answer
 // stars: portal stars ('have' or 'placed'). starway: each Starway level you've crossed, and your best time
 // costumes: the costumes you've earned. costume: the one you're wearing ('' for none)
+// seen3: been to Klank. klank: { done } once you've switched off the Overbot
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
   parts: Object.fromEntries(Object.keys(PARTS).map(k => [k, 'lost'])),   // lost, found, fixed
   x: 470, y: 1880, time: 60, shipFixed: false, talked: {}, tut: null,
   planet: 0, seen2: false, won: false, name: '', fur: 0, online: true, offer: null, stars: {}, starway: {},
-  costumes: {}, costume: '',
+  costumes: {}, costume: '', seen3: false, klank: {},
 });
 let S = fresh();
 
@@ -63,7 +64,7 @@ const disguised = () => R.disguise && S.owned.disguise && R.t >= R.disguiseBlown
 function enterPlanet(n) {
   S.planet = n; usePlanet(n);
   makeWorld(); makeArt(); makeActors();
-  R.fishing = null; R.decoy = null;
+  R.fishing = null; R.decoy = null; klankReset();
   netJoin();   // online: move your bear to this planet
 }
 

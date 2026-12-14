@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Devious Bear</title>
-<meta name="claude:search" content="Devious Bear is a cozy top-down sneaking game. You play a bear stranded on an alien planet who sneaks past robot guards to grab snacks from alien picnics, sells them to animal friends, buys alien gadgets like a disguise, hover boots, a cloak and a jet pack, and collects three parts to fix a crashed spaceship. Then you fly to a second, harder icy planet with tougher guards and a lava river, and find five lost shards of a friend's Star Lantern to win. Winning earns a magical portal star that opens a portal to a 3D side-scrolling platformer level among the stars. It looks like a colourful storybook planet with mushroom trees, a goo river, a glowing lake and crystal caves. Similar to cozy open-world stealth and life games.">
+<meta name="claude:search" content="Devious Bear is a cozy top-down sneaking game. You play a bear stranded on an alien planet who sneaks past robot guards to grab snacks from alien picnics, sells them to animal friends, buys alien gadgets like a disguise, hover boots, a cloak and a jet pack, and collects three parts to fix a crashed spaceship. Then you fly to a second, harder icy planet with tougher guards and a lava river, and find five lost shards of a friend's Star Lantern to win. Winning earns a magical portal star that opens a portal to a 3D side-scrolling platformer level among the stars, and unlocks a third, much harder robot planet where the mission is to sneak into a factory past blinking lasers, security cameras and robots that hear footsteps, hack its giant computer, and escape to your ship before the lockdown catches you. It looks like a colourful storybook planet with mushroom trees, a goo river, a glowing lake and crystal caves. Similar to cozy open-world stealth and life games.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -179,7 +179,7 @@ body.sw #tbtns>#tJump{grid-column:span 2;min-height:78px;font-size:19px;backgrou
   <section id="title" class="over">
     <div class="card">
       <h2>Devious Bear</h2>
-      <p>Your spaceship crashed on planet Zibbo. Sneak past the Zap-bots, grab snacks from alien picnics, and trade with your new friends for alien gadgets. Find three ship parts so Tik can fix your ship. Then fly to the icy planet Frozzle, where tougher guards hide five lost lantern shards.</p>
+      <p>Your spaceship crashed on planet Zibbo. Sneak past the Zap-bots, grab snacks from alien picnics, and trade with your new friends for alien gadgets. Find three ship parts so Tik can fix your ship. Then fly to the icy planet Frozzle, where tougher guards hide five lost lantern shards. Last of all, if you dare: switch off the Overbot on the robot planet Klank.</p>
       <div class="keys">
         <span><kbd>WASD</kbd> or arrows: walk</span>
         <span><kbd>Shift</kbd>: sneak</span>
@@ -224,7 +224,7 @@ body.sw #tbtns>#tJump{grid-column:span 2;min-height:78px;font-size:19px;backgrou
   </section>
 </main>
 <script>
-// Both planets: layout, snacks, gadgets, friends, the things you hunt for and how tough the guards are.
+// All three planets: layout, snacks, gadgets, friends, the things you hunt for and how tough the guards are.
 // All positions are in world units. usePlanet() swaps the current planet's data into the names below.
 const W = 3200, H = 2400;
 const DAY_LEN = 240;            // seconds for a full day and night
@@ -249,6 +249,11 @@ const ITEMS = {
   melon:   { name: 'Moon melon',    value: 22, color: '#9be37a' },
   pudding: { name: 'Royal pudding', value: 30, color: '#fff1a8' },
   ember:   { name: 'Ember stone',   value: 26, color: '#ff8a3d' },
+  // Klank snacks: robot food
+  nutbar:  { name: 'Nut crunch bar', value: 14, color: '#c98a3e' },
+  soda:    { name: 'Spark soda',     value: 12, color: '#6ff5e8' },
+  gearpie: { name: 'Gear pie',       value: 26, color: '#ffb347' },
+  bolt:    { name: 'Gold bolt',      value: 32, color: '#ffd34a' },
 };
 
 // fur colours you can pick for your bear (other players see it too)
@@ -265,7 +270,7 @@ const COSTUMES = [
   { id: 'star', name: 'Starway cape', flag: 'k', how: 'Cross the Starway through portal 1 to earn it.' },
 ];
 
-// gadgets: Zip sells the first seven on Zibbo, Bix sells the last four on Frozzle
+// gadgets: Zip sells the first seven on Zibbo, Bix sells the last four on Frozzle. Klank has no shop
 const GADGETS = [
   { id: 'disguise', shop: 'zip', name: 'Alien disguise', cost: 30,  key: 'Q',
     about: 'Goggles and wiggly antennae. Zap-bots and aliens think you are a local, unless they see you grab something.' },
@@ -542,17 +547,154 @@ const PLANETS = [
       alienCone: 'rgba(60,50,140,.14)', label: 'rgba(30,50,100,.42)',
     },
   },
+
+  // ---------------- Klank: the robot planet where Zap-bots are built. The hardest of all ----------------
+  // No shards or parts to find here: break into the Bolt Works, hack the Overbot's core, then get back
+  // to your ship before the lockdown catches you (see 10-klank.js). Lasers blink on and off, cameras
+  // sweep back and forth, and the bots hear you walking.
+  {
+    id: 2, name: 'Klank', seed: 23,
+    spawn: { x: 560, y: 1990 },
+    zones: [
+      { name: 'Landing Pad',     x: 120,  y: 1800, w: 640, h: 520, ground: '#6b7088' },
+      { name: 'Sprocket\'s Den', x: 120,  y: 1160, w: 640, h: 540, ground: '#737a92' },
+      { name: 'Snack Depot',     x: 140,  y: 120,  w: 900, h: 880, ground: '#626882' },
+      { name: 'Bolt Works',      x: 1200, y: 60,   w: 960, h: 820, ground: '#3f4358', ink: 'rgba(255,220,120,.5)', ly: 860 },
+      { name: 'Assembly Yard',   x: 1150, y: 1060, w: 1000, h: 740, ground: '#585d74', ly: 1780 },
+      { name: 'Scrap Heaps',     x: 2420, y: 60,   w: 750, h: 1250, ground: '#4a4038', rocky: true, ink: 'rgba(255,220,180,.5)' },
+      { name: 'Rust Ruins',      x: 2330, y: 1520, w: 820, h: 800, ground: '#6e5f5a' },
+    ],
+    rocky: { x: 2400, y: 0, w: 800, h: 1330 },
+    // a river of sparky sludge wraps around the Scrap Heaps: hover boots float over it
+    river: [{ x: 2280, y: 0, w: 120, h: 1420 }, { x: 2400, y: 1330, w: 800, h: 90 }],
+    riverNeeds: 'boots',
+    riverHint: 'That sparky sludge would glue your paws down! Hover boots from Zip float right over it.',
+    lake: { x: 1650, y: 2060, rx: 350, ry: 210, name: 'Coolant Lake' },
+    dock: { x: 1190, y: 2040, w: 150, h: 46 },
+    fishSpot: { x: 1320, y: 2063, bob: 60 },
+    pads: [[1800, 1940], [1950, 2120], [1520, 2180], [1700, 1900]],
+    // cable tangles: they hide you like glow-grass. Fewer of them here
+    grass: [
+      { x: 820, y: 1020, w: 140, h: 110 }, { x: 1020, y: 1250, w: 110, h: 150 },
+      { x: 1250, y: 620, w: 120, h: 90 },  { x: 1990, y: 640, w: 120, h: 90 },
+      { x: 1980, y: 1560, w: 140, h: 100 }, { x: 880, y: 1700, w: 120, h: 130 },
+      { x: 2600, y: 1700, w: 140, h: 110 },
+    ],
+    houses: [
+      { kind: 'shop', x: 300,  y: 1250, w: 210, h: 130, color: '#ffd34a', label: 'Sprocket\'s Swaps' },
+      { kind: 'dome', x: 1240, y: 130,  w: 130, h: 110, color: '#7d8aa0' },
+      { kind: 'dome', x: 1990, y: 130,  w: 130, h: 110, color: '#7d8aa0' },
+      { kind: 'dome', x: 2480, y: 1680, w: 130, h: 110, color: '#b8755a' },
+      { kind: 'dome', x: 2900, y: 2060, w: 120, h: 100, color: '#b8755a' },
+      { kind: 'dome', x: 260,  y: 250,  w: 120, h: 100, color: '#9aa8c8' },
+    ],
+    // the Core: the Overbot's room, walled in, with one gate at the bottom
+    garden: { x: 1450, y: 200, w: 460, h: 300, gate: 90, label: 'The Core' },
+    core: { x: 1680, y: 290, console: { x: 1680, y: 365 } },
+    // the Bolt Works wall: solid, with a laser door on each side of the bottom
+    walls: [
+      { x: 1180, y: 0, w: 18, h: 902 }, { x: 2164, y: 0, w: 18, h: 902 },
+      { x: 1180, y: 884, w: 110, h: 18 }, { x: 1390, y: 884, w: 560, h: 18 }, { x: 2050, y: 884, w: 132, h: 18 },
+    ],
+    // laser beams: on for "on" seconds out of every "per", shifted by "ph". They zap you like a Zap-bot does
+    lasers: [
+      { x1: 1290, y1: 893, x2: 1390, y2: 893, per: 4.2, on: 2.5, ph: 0 },     // west door
+      { x1: 1950, y1: 893, x2: 2050, y2: 893, per: 3.6, on: 2.2, ph: 1.3 },   // east door
+      { x1: 1635, y1: 494, x2: 1725, y2: 494, per: 4.0, on: 2.5, ph: 2.1 },   // the Core's gate
+      { x1: 1460, y1: 425, x2: 1900, y2: 425, per: 5.0, on: 2.2, ph: 0.7 },   // inside the Core
+    ],
+    // security cameras: a: where they point, swing: how far they sweep each way, per: seconds for a sweep
+    cams: [
+      { x: 1215, y: 560,  a: 0,            swing: 0.85, per: 7, ph: 0 },
+      { x: 2148, y: 560,  a: Math.PI,      swing: 0.85, per: 8, ph: 2 },
+      { x: 1442, y: 512,  a: 1.75,         swing: 0.6,  per: 6, ph: 1 },
+      { x: 1890, y: 218,  a: 2.62,         swing: 0.55, per: 5, ph: 0.5 },
+      { x: 1650, y: 1075, a: Math.PI / 2,  swing: 1.1,  per: 9, ph: 3 },
+      { x: 1030, y: 560,  a: Math.PI,      swing: 0.9,  per: 8, ph: 4 },
+    ],
+    // conveyor belts in the Assembly Yard (just for looks)
+    belts: [{ x: 1300, y: 1180, w: 700, h: 40 }, { x: 1300, y: 1660, w: 700, h: 40 }],
+    ship: { x: 330, y: 2100, r: 78 },
+    friends: [
+      { id: 'sprocket', name: 'Sprocket', x: 430, y: 1420 },   // a little cleaning robot who ran away from the Bolt Works
+    ],
+    picnics: [
+      { x: 330,  y: 520, menu: ['nutbar', 'soda'] },
+      { x: 760,  y: 380, menu: ['soda', 'gearpie'] },
+      { x: 420,  y: 800, menu: ['nutbar', 'nutbar'] },
+      { x: 860,  y: 760, menu: ['gearpie', 'nutbar'] },
+      { x: 2780, y: 1900, menu: ['soda', 'gearpie'] },
+    ],
+    stalls: [
+      { x: 1450, y: 1330, menu: ['gearpie', 'soda'],   color: '#ffd34a' },
+      { x: 1880, y: 1330, menu: ['nutbar', 'gearpie'], color: '#ff5c5c', keeper: '#7fd6ff' },
+    ],
+    crystals: [
+      { x: 2520, y: 260 }, { x: 2900, y: 380 }, { x: 2680, y: 760 },
+      { x: 3040, y: 980 }, { x: 2540, y: 1120 }, { x: 3060, y: 200 },
+    ],
+    mine: 'bolt',
+    bots: [
+      { r: [[220, 200], [1000, 200], [1000, 920], [220, 920]] },                    // Snack Depot
+      { r: [[600, 180], [600, 960]], seek: true },
+      { r: [[1180, 1080], [2120, 1080], [2120, 1800], [1180, 1800]] },              // Assembly Yard
+      { r: [[2120, 1460], [1180, 1460]], seek: true },
+      { r: [[1650, 1110], [1650, 1780]] },
+      { r: [[1400, 150], [1960, 150], [1960, 590], [1400, 590]], seek: true },      // around the Core
+      { r: [[1960, 590], [1400, 590], [1400, 150], [1960, 150]], seek: true },
+      { r: [[1240, 760], [2120, 760]] },
+      { r: [[1500, 250], [1860, 250], [1860, 390], [1500, 390]], seek: true },      // inside the Core
+      { r: [[2480, 300], [3100, 300], [3100, 1200], [2480, 1200]], seek: true },    // Scrap Heaps
+      { r: [[2360, 1580], [3120, 1580], [3120, 2280], [2360, 2280]] },              // Rust Ruins
+    ],
+    walkers: [
+      { r: [[1180, 990], [2170, 990]], color: '#9aa8c8', eyes: 1, big: true },      // marches past the Bolt Works doors
+      { r: [[200, 600], [1000, 600]], color: '#ffd34a', eyes: 2 },
+    ],
+    paths: [
+      [[560, 1990], [520, 1700], [460, 1470]],
+      [[600, 1420], [900, 1360], [1180, 1300]],
+      [[1340, 1080], [1340, 900]], [[2000, 1080], [2000, 900]],
+      [[440, 1180], [500, 980]],
+      [[1680, 520], [1680, 880]],
+    ],
+    pave: [[1680, 690, 170], [1650, 1450, 200]],
+    glints: [{ x: 2440, y: 80, w: 720, h: 1220, n: 40, seed: 9 }],
+    cosy: [[180, 1860], [720, 2260], [700, 1780]],
+    alienColors: ['#9aa8c8', '#ffd34a', '#7fd6ff', '#ff9ec7', '#a6e86a'],
+    diff: {
+      see: 240, seeNight: 170, cone: 0.8, chaseSee: 320,
+      patrol: 86, back: 120, chase: 200, chaseNight: 190, lose: 4,     // faster again, and slower to give up
+      alien: 160, alienCone: 1.0, witness: 250, walk: 55,
+      sleep: false, guards: true, stealthParts: true,
+      hear: 125,                                   // a bot this close hears you walk (sneak to stay quiet)
+      cam: 260, camCone: 0.42,                     // security cameras: how far and how wide they see
+    },
+    look: {
+      void: '#2b2d3a', ground: ['#5b5f73', '#666b80', '#4f5366', '#ffd34a'],
+      caps: ['#9aa8c8', '#ffd34a', '#7fd6ff', '#ff8f6b', '#b49bff'], tree: 'gear',
+      path: ['#3f4358', '#8b91a8'], pave: '#8b91a8', glint: '#6b5a48',
+      river: ['#3a1f6e', '#6a3fd0', '#d2b8ff'], riverGlow: 'rgba(180,120,255,.45)',
+      shore: '#9aa1b8', lake: ['#127a86', '#4fe0d0'], lakeGlow: 'rgba(80,230,210,.3)', pad: ['#c9ced8', '#ffd34a'],
+      grass: ['#2a2d3d', '#5b6a8a', '#ffd34a'],
+      rock: ['#7d8aa0', '#b0bccc'], caveRock: ['#4a4038', '#6b5a48', '#ffb347'],
+      fence: ['#4b5068', '#ff5c5c'], fenceInk: '#ffd34a', bed: '#2a2d3d', flowers: [],
+      blanket: ['#ffd34a', '#3a3d4f'], crystal: ['#c9a227', '#ffd34a', '#fff1a8'], crystalGlow: 'rgba(255,211,74,.55)',
+      alienCone: 'rgba(30,30,60,.16)', label: 'rgba(255,255,255,.35)',
+    },
+  },
 ];
 
 // the current planet's data, under the names the rest of the game uses
 let P, ZONES, GOO, LAKE, DOCK, FISH_SPOT, GRASS, HOUSES, GARDEN, SHIP, FRIENDS,
-  PICNICS, STALLS, CRYSTALS, BOT_ROUTES, WALKERS, PATHS, FENCE = [];
+  PICNICS, STALLS, CRYSTALS, BOT_ROUTES, WALKERS, PATHS, FENCE = [], WALLS = [];
 function usePlanet(i) {
   P = PLANETS[i];
   ({ zones: ZONES, river: GOO, lake: LAKE, dock: DOCK, fishSpot: FISH_SPOT, grass: GRASS, houses: HOUSES,
     garden: GARDEN, ship: SHIP, friends: FRIENDS, picnics: PICNICS, stalls: STALLS, crystals: CRYSTALS,
     bots: BOT_ROUTES, walkers: WALKERS, paths: PATHS } = P);
   FENCE = fenceWalls();
+  WALLS = P.walls || [];   // Klank's Bolt Works wall
 }
 // the garden or vault fence: walls with a gap (the gate) at the bottom middle
 function fenceWalls() {
@@ -577,12 +719,13 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 // offer: a snack you've offered another bear, set aside until they answer
 // stars: portal stars ('have' or 'placed'). starway: each Starway level you've crossed, and your best time
 // costumes: the costumes you've earned. costume: the one you're wearing ('' for none)
+// seen3: been to Klank. klank: { done } once you've switched off the Overbot
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
   parts: Object.fromEntries(Object.keys(PARTS).map(k => [k, 'lost'])),   // lost, found, fixed
   x: 470, y: 1880, time: 60, shipFixed: false, talked: {}, tut: null,
   planet: 0, seen2: false, won: false, name: '', fur: 0, online: true, offer: null, stars: {}, starway: {},
-  costumes: {}, costume: '',
+  costumes: {}, costume: '', seen3: false, klank: {},
 });
 let S = fresh();
 
@@ -629,7 +772,7 @@ const disguised = () => R.disguise && S.owned.disguise && R.t >= R.disguiseBlown
 function enterPlanet(n) {
   S.planet = n; usePlanet(n);
   makeWorld(); makeArt(); makeActors();
-  R.fishing = null; R.decoy = null;
+  R.fishing = null; R.decoy = null; klankReset();
   netJoin();   // online: move your bear to this planet
 }
 
@@ -822,6 +965,8 @@ function solid(x, y, r) {
   for (const k of R.rocks) if (dist(x, y, k.x, k.y) < 20 * k.s + r) return true;
   for (const h of HOUSES) if (hitRect(x, y, r, h)) return true;
   for (const f of FENCE) if (hitRect(x, y, r * 0.6, f)) return true;
+  for (const w of WALLS) if (hitRect(x, y, r * 0.8, w)) return true;
+  if (P.core && dist(x, y, P.core.x, P.core.y) < 46 + r) return true;
   for (const s of STALLS) if (hitRect(x, y, r * 0.6, stallRect(s))) return true;
   if (dist(x, y, SHIP.x, SHIP.y) < SHIP.r + r - 10) return true;
   if (inLake(x, y) && !onDock(x, y)) return true;
@@ -856,6 +1001,7 @@ function update(dt) {
 
   updateBots(dt);
   updateAliens(dt);
+  klankTick(dt);   // Klank: lasers, cameras, hacking the Overbot and the lockdown
   updateFishing(dt);
   tutTick(dt);
 }
@@ -915,7 +1061,7 @@ function updateBots(dt) {
     if (seen) {
       if (b.mode !== 'chase' || b.target !== seen.id) { b.mode = 'chase'; b.target = seen.id; if (seen.me) spotted(); }
       b.lastX = seen.x; b.lastY = seen.y; b.lost = 0;
-    }
+    } else botHears(b, bears);   // Klank: a bear walking close by makes it turn and look
     if (b.mode === 'patrol') {
       const [tx, ty] = b.route[b.leg];
       if (steer(b, tx, ty, D.patrol, dt)) b.leg = (b.leg + 1) % b.route.length;
@@ -926,7 +1072,10 @@ function updateBots(dt) {
       if (!seen) { b.lost += dt; if (b.lost > D.lose) { b.mode = 'search'; b.wait = D.lose; } }
       if (e && !e.hid && dist(b.x, b.y, e.x, e.y) < 26) zap(e);
     } else if (b.mode === 'search') {
-      b.a += dt * 2.4; b.wait -= dt;
+      if (b.faceT > 0) {   // it heard something: look that way first
+        b.faceT -= dt; b.a += clamp(Math.atan2(Math.sin(b.face - b.a), Math.cos(b.face - b.a)), -8 * dt, 8 * dt);
+      } else b.a += dt * 2.4;
+      b.wait -= dt;
       if (b.wait <= 0) { b.mode = 'return'; b.leg = nearestLeg(b); }
     } else if (b.mode === 'return') {
       const [tx, ty] = b.route[b.leg];
@@ -958,12 +1107,13 @@ function alarm(msg) {
   if (disguised()) { R.disguise = false; R.disguiseBlownUntil = R.t + 15; msg += ' Your disguise fell off!'; }
   toast(msg, 3);
 }
-function caught() {
-  const lost = S.pouch.length;
+// msg: what zapped you, if it wasn't a Zap-bot (a laser on Klank)
+function caught(msg) {
+  const lost = S.pouch.length, klank = klankCaught();
   S.pouch = []; S.x = P.spawn.x; S.y = P.spawn.y; R.fishing = null;
   if (!shared()) R.bots.forEach(b => { b.mode = 'patrol'; b.x = b.route[0][0]; b.y = b.route[0][1]; b.leg = 1; });
   R.caughtFlash = 1.2;
-  toast('Zap! A Zap-bot beamed you back to your ship' + (lost ? ' and your pouch spilled.' : '.'), 4);
+  toast((msg || 'Zap! A Zap-bot beamed you back to your ship.') + (lost ? ' Your pouch spilled.' : '') + klank, 4.5);
   save();
 }
 
@@ -1021,7 +1171,7 @@ function targets() {
   };
   R.picnics.forEach(p => p.slots.forEach((_, i) => snack(p, i, p.x - 22 + i * 44, p.y, 45)));
   R.stalls.forEach(s => s.slots.forEach((_, i) => snack(s, i, s.x - 28 + i * 56, s.y, 70)));
-  const dig = P.mine === 'ember' ? 'Dig up an ember stone' : 'Mine crystal';
+  const dig = { ember: 'Dig up an ember stone', bolt: 'Pry loose a gold bolt' }[P.mine] || 'Mine crystal';
   R.crystals.forEach(c => { if (R.t >= c.back) list.push({ x: c.x, y: c.y, r: 75, label: dig, go: () => mine(c) }); });
   for (const k of partsOn(P.id)) {
     const p = PARTS[k];
@@ -1032,6 +1182,7 @@ function targets() {
   R.walkers.forEach(w => { if (w.carries && S.parts[w.carries] === 'lost') list.push({ x: w.x, y: w.y, r: 50, label: 'Swipe ' + PARTS[w.carries].name, go: () => findPart(w.carries) }); });
   list.push({ x: FISH_SPOT.x, y: FISH_SPOT.y, r: 60, label: 'Fish', go: fish });
   portalTargets(list);  // Portal star 1 and its portal in the Glowshroom Ring
+  coreTargets(list);    // the Overbot's console on Klank
   tradeTargets(list);   // other players' bears, to trade with
   return list;
 }
@@ -1046,7 +1197,7 @@ function act() {
   if (t) t.go();
 }
 function addItem(k) {
-  if (pouchFull()) { toast('Your pouch is full. Sell snacks to Glorp in Friend Hollow.'); return false; }
+  if (pouchFull()) { toast(`Your pouch is full. Sell snacks to ${['Glorp in Friend Hollow', 'Pobble in Glim Camp', 'Sprocket in Sprocket\'s Den'][P.id]}.`); return false; }
   S.pouch.push(k); return true;
 }
 function grab(slot, wait) {
@@ -1061,7 +1212,9 @@ function grab(slot, wait) {
 function mine(c) {
   if (!addItem(P.mine)) return;
   c.back = R.t + 90; netTaken(c, 90);
-  toast(P.mine === 'ember' ? 'You dug up a warm ember stone. Pobble pays well for these.' : 'You chipped off a sky crystal. Glorp pays well for these.', 2.5); save();
+  toast({ ember: 'You dug up a warm ember stone. Pobble pays well for these.', bolt: 'You pried loose a shiny gold bolt. Sprocket pays well for these.' }[P.mine] ||
+    'You chipped off a sky crystal. Glorp pays well for these.', 2.5);
+  save();
 }
 function findPart(k) {
   const pt = PARTS[k];
@@ -1103,7 +1256,8 @@ function reel() {
 }
 
 // Talking to friends. Zibbo: Zip's shop, Glorp's snack shack, Mossa's hints. Frozzle: Bix's gizmos,
-// Pobble's cocoa hut and Nimbo's Star Lantern. Tik repairs the ship; once it works you fly it between planets.
+// Pobble's cocoa hut and Nimbo's Star Lantern. Klank: Sprocket (see 10-klank.js). Tik repairs the ship;
+// once it works you fly it between planets.
 function openDialog(id) {
   R.dialog = id; R.fishing = null;
   if (id !== 'trade') { S.talked[id] = (S.talked[id] || 0) + 1; tutEvent('talk:' + id); }
@@ -1145,6 +1299,7 @@ function renderDialog(extra) {
       { label: 'What do the gadgets do?', fn: () => renderDialog('The disguise fools the Zap-bots. Hover boots make you fast. Cloak fur makes you see-through for a moment. And a jet pack carries you over the goo river. Zip sells them all.') },
     ]);
   } else if (id === 'nimbo') nimboDialog(extra);
+  else if (id === 'sprocket') sprocketDialog(extra);
   else if (id === 'tik') tikDialog(extra);
   else if (id === 'ship') shipDialog(extra);
   else if (id === 'trade') tradeDialog(extra);
@@ -1221,12 +1376,15 @@ function tikDialog(extra) {
       : 'Beep boop! The ship works! The radio hears a call for help from an icy planet called Frozzle. Climb into the ship whenever you\'re ready to fly there.')
     : `Beep! Repair report. ${list}. ${fixed.length + found.length < 3 ? 'Ask Mossa where to look.' : ''}`), opts);
 }
-// the fixed ship: fly to the other planet
+// the fixed ship: fly to another planet. Klank's call for help only comes once the Star Lantern is lit
 function shipDialog(extra) {
-  const go = P.id === 0
-    ? { label: 'Fly to planet Frozzle', sub: S.seen2 ? 'Back to the icy planet' : 'Tougher guards and five lost lantern shards', buy: true, fn: () => travel(1) }
-    : { label: 'Fly back to Zibbo', sub: 'Visit Zip, Glorp, Mossa and Tik', buy: true, fn: () => travel(0) };
-  say(extra || 'The engine hums and the lights blink. Your ship is ready to fly. Where to?', [go]);
+  const trips = [
+    { label: 'Fly to Zibbo', sub: 'Visit Zip, Glorp, Mossa and Tik', buy: true, fn: () => travel(0) },
+    { label: 'Fly to planet Frozzle', sub: S.seen2 ? 'Back to the icy planet' : 'Tougher guards and five lost lantern shards', buy: true, fn: () => travel(1) },
+    S.won ? { label: 'Fly to planet Klank', sub: S.seen3 ? 'Back to the robot planet' : 'The robot planet, where Zap-bots are built. The hardest of all!', buy: true, fn: () => travel(2) }
+      : { label: 'Planet Klank', sub: 'Light the Star Lantern on Frozzle first', off: true, fn: () => {} },
+  ].filter((_, i) => i !== P.id);
+  say(extra || 'The engine hums and the lights blink. Your ship is ready to fly. Where to?', trips);
 }
 function install() {
   const ks = partsOn(0);
@@ -1249,7 +1407,13 @@ function travel(to) {
   if (to === 1 && !S.seen2) {
     S.seen2 = true;
     showCard('Planet Frozzle', 'Brrr! You land your ship on an icy planet with a bubbling lava river. The Zap-bots here fly faster than you can walk, and the purple ones see right through your disguise. The aliens never sleep, and they see further too. Find Nimbo the cloud-whale in Glim Camp, just north of the ship.', 'Let\'s go');
-  } else toast(to ? 'Whoosh! Back on chilly Frozzle.' : 'Whoosh! Back on cosy Zibbo.', 3);
+  } else if (to === 2 && !S.seen3) {
+    S.seen3 = true;
+    showCard('Planet Klank', 'Clank, whirr, beep! You land on a planet of factories, where the Overbot builds every Zap-bot in the galaxy. ' +
+      'This is the hardest planet of all. The bots here are faster still, and they HEAR you: walk near one and it turns to look, so sneak. ' +
+      'Laser beams blink on and off, and security cameras see right through disguises. There\'s nothing to collect: your mission is to switch off the Overbot. ' +
+      'Find Sprocket, a little runaway cleaning robot, just north of your ship.', 'Let\'s go');
+  } else toast(['Whoosh! Back on cosy Zibbo.', 'Whoosh! Back on chilly Frozzle.', 'Whoosh! Back on clanky Klank. Sneak carefully!'][to], 3);
   save();
 }
 // a big card over the game: the ship is fixed, a new planet, you won
@@ -1280,7 +1444,7 @@ function giveShards() {
   const left = ks.filter(k => S.parts[k] !== 'fixed').length;
   if (!left && !S.won) {
     S.won = true; save(); closeDialog();
-    showCard('You won!', 'Nimbo clicks the last shard into place and the Star Lantern blazes. Warm light spreads across Frozzle, the frost melts off every roof, and even Boss Blorb comes out to warm up. You beat Devious Bear! Talk to Nimbo again: the lantern has made something magical for you.');
+    showCard('You won!', 'Nimbo clicks the last shard into place and the Star Lantern blazes. Warm light spreads across Frozzle, the frost melts off every roof, and even Boss Blorb comes out to warm up. Talk to Nimbo again: the lantern has made something magical for you. And listen: your ship\'s radio is crackling. Someone on the robot planet Klank needs help!');
     return;
   }
   save();
@@ -1289,7 +1453,8 @@ function giveShards() {
 
 function hint() {
   const o = S.owned, p = S.parts;
-  if (S.won) return 'You lit the Star Lantern on Frozzle! All of Zibbo is proud of you, little bear.';
+  if (S.klank.done) return 'You switched off the Overbot on Klank! You\'re the sneakiest bear in the galaxy, little one.';
+  if (S.won) return 'You lit the Star Lantern on Frozzle! Now there\'s a call for help from planet Klank, where the Zap-bots are built. It\'s the hardest planet of all: take every gadget you can get, especially hover boots.';
   if (S.shipFixed) return 'Your ship is fixed! Climb in and fly to the icy planet Frozzle, where someone needs help. Its guards are much tougher, so hover boots and cloak fur from Zip will help a lot.';
   if (partsOn(0).some(k => p[k] === 'found')) return 'You have a ship part! Take it to Tik at your ship, just over there.';
   if (S.pouch.length && S.coins < 30) return 'Glorp in Friend Hollow, just north of here, will buy those for star-bits.';
@@ -1467,6 +1632,7 @@ function drawGrass() {
 }
 
 function drawTree(t) {
+  if (P.look.tree === 'gear') return drawGearTree(t);
   const s = t.s;
   shadow(t.x, t.y, 36 * s, 14 * s);
   ctx.fillStyle = '#f4e6c8'; rrect(ctx, t.x - 8 * s, t.y - 46 * s, 16 * s, 48 * s, 6 * s); ctx.fill();
@@ -1476,6 +1642,23 @@ function drawTree(t) {
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(t.x - 12 * s, t.y - 66 * s, 14 * s, 6 * s, -0.4, 0, 7); ctx.fill();
   ctx.fillStyle = '#fff6ec';
   [[-18, -58, 5], [10, -68, 6], [20, -54, 4], [-4, -74, 3]].forEach(([dx, dy, r], i) => { if ((t.spots * 10 + i) % 3 > 0.6) { ctx.beginPath(); ctx.arc(t.x + dx * s, t.y + dy * s, r * s, 0, 7); ctx.fill(); } });
+}
+// Klank's "trees": metal posts with a big gear on top that turns slowly
+function drawGearTree(t) {
+  const s = t.s, gx = t.x, gy = t.y - 58 * s, r = 26 * s, spin = R.t * 0.4 * (t.spots > 0.5 ? 1 : -1) + t.spots * 6;
+  shadow(t.x, t.y, 30 * s, 11 * s);
+  ctx.fillStyle = '#5b6178'; rrect(ctx, t.x - 6 * s, t.y - 50 * s, 12 * s, 52 * s, 4 * s); ctx.fill();
+  ctx.fillStyle = '#3f4358'; ctx.fillRect(t.x + 1 * s, t.y - 48 * s, 5 * s, 48 * s);
+  ctx.fillStyle = t.cap; ctx.beginPath();
+  for (let i = 0; i < 20; i++) {   // ten teeth
+    const a = spin + i * Math.PI / 10, rr = i % 2 ? r : r * 1.22;
+    ctx.lineTo(gx + Math.cos(a - 0.12) * rr, gy + Math.sin(a - 0.12) * rr * 0.7);
+    ctx.lineTo(gx + Math.cos(a + 0.12) * rr, gy + Math.sin(a + 0.12) * rr * 0.7);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(gx, gy, r * 0.45, r * 0.32, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.ellipse(gx - r * 0.4, gy - r * 0.3, r * 0.35, r * 0.15, -0.3, 0, 7); ctx.fill();
+  ctx.fillStyle = Math.sin(R.t * 2 + t.spots * 9) > 0.6 ? '#ffd34a' : '#8a7a3a'; ctx.beginPath(); ctx.arc(gx, gy, 3.5 * s, 0, 7); ctx.fill();
 }
 function drawRock(k) {
   const [dark, light, spike] = k.cave ? P.look.caveRock : P.look.rock;
@@ -1511,7 +1694,7 @@ function drawFence() {
   for (const f of FENCE) { ctx.fillRect(f.x, f.y, f.w, f.h); }
   ctx.fillStyle = P.look.fence[1];
   for (const f of FENCE) for (let i = 0; i <= Math.max(f.w, f.h); i += 30) { const x = f.w > f.h ? f.x + i : f.x + f.w / 2, y = f.w > f.h ? f.y + f.h / 2 : f.y + i; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); }
-  ctx.fillStyle = '#123f3e'; ctx.font = '800 14px Nunito, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = P.look.fenceInk || '#123f3e'; ctx.font = '800 14px Nunito, sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(GARDEN.label, GARDEN.x + GARDEN.w / 2, GARDEN.y + GARDEN.h + 26);
 }
 // Nimbo's Star Lantern: one light for each shard you bring back
@@ -1794,6 +1977,20 @@ function drawFriend(c, id, x, y) {
     c.fillStyle = '#bfe8ff'; c.beginPath(); c.arc(-5, -37, 3.6, 0, 7); c.arc(5, -37, 3.6, 0, 7); c.fill();
     c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(-4, -37, 1.6, 0, 7); c.arc(6, -37, 1.6, 0, 7); c.fill();
     c.strokeStyle = '#9aa8c8'; c.lineWidth = 3; c.beginPath(); c.moveTo(14, -20); c.lineTo(24, -28 + Math.sin(t * 5) * 3); c.stroke();
+  } else if (id === 'sprocket') { // a little runaway cleaning robot on treads, with a mop
+    c.strokeStyle = '#c98a3e'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(24, -42); c.lineTo(27, -6); c.stroke();
+    c.fillStyle = '#f2f0ea'; for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(21 + i * 2.4, -3 + Math.sin(t * 6 + i) * 0.8, 2, 5, 0.2, 0, 7); c.fill(); }
+    c.fillStyle = '#3a3f4b'; rrect(c, -16, -9, 32, 9, 4); c.fill();
+    c.fillStyle = '#6b7088'; [-10, 0, 10].forEach(dx => { c.beginPath(); c.arc(dx, -4.5, 3, 0, 7); c.fill(); });
+    c.fillStyle = '#ffd34a'; c.beginPath(); c.ellipse(0, -25, 16, 17, 0, 0, 7); c.fill();
+    c.fillStyle = '#e0b52e'; c.beginPath(); c.ellipse(0, -17, 16, 9, 0, 0, Math.PI); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-7, -34, 5, 3, -0.5, 0, 7); c.fill();
+    c.fillStyle = '#1a2a3a'; c.beginPath(); c.arc(0, -28, 9, 0, 7); c.fill();
+    c.fillStyle = '#6ff5e8'; c.beginPath(); c.arc(1 + Math.sin(t * 1.3) * 1.5, -28, 4.5, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(3, -31, 1.6, 0, 7); c.fill();
+    c.strokeStyle = '#8f9bb0'; c.lineWidth = 3; c.beginPath(); c.moveTo(13, -24); c.lineTo(24, -26 + Math.sin(t * 4) * 2); c.stroke();
+    c.lineWidth = 2; c.beginPath(); c.moveTo(0, -42); c.lineTo(0, -50); c.stroke();
+    c.fillStyle = Math.sin(t * 3) > 0 ? '#ff5fa2' : '#ff9ec7'; c.beginPath(); c.arc(0, -52, 3.2, 0, 7); c.fill();
   } else if (id === 'pobble') { // fluffy snow-mite with a scarf and a mug of cocoa
     c.fillStyle = '#ffffff';
     for (let i = 0; i < 10; i++) { const a = i * 0.628; c.beginPath(); c.arc(Math.cos(a) * 14, -22 + Math.sin(a) * 14, 7, 0, 7); c.fill(); }
@@ -1822,6 +2019,10 @@ function drawSnack(k, x, y, s = 1) {
   else if (k === 'bun') { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 11, 8, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(-11, 0, 22, 4); ctx.fillStyle = '#ff5c3a'; ctx.beginPath(); ctx.arc(0, -4, 2.5, 0, 7); ctx.fill(); }
   else if (k === 'melon') { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, 10, 0, 7); ctx.fill(); ctx.strokeStyle = '#5fae4a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, -7); ctx.quadraticCurveTo(0, 0, -6, 7); ctx.moveTo(4, -9); ctx.quadraticCurveTo(10, 0, 4, 9); ctx.stroke(); }
   else if (k === 'pudding') { ctx.fillStyle = '#c98b4a'; ctx.beginPath(); ctx.moveTo(-11, 5); ctx.lineTo(-8, -8); ctx.lineTo(8, -8); ctx.lineTo(11, 5); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, -8, 8, 4, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ff5c5c'; ctx.beginPath(); ctx.arc(0, -12, 3, 0, 7); ctx.fill(); }
+  else if (k === 'nutbar') { ctx.fillStyle = col; rrect(ctx, -12, -5, 24, 10, 4); ctx.fill(); ctx.fillStyle = '#7a4c2f'; [-6, 0, 6].forEach(a => { ctx.beginPath(); ctx.arc(a, 0, 2, 0, 7); ctx.fill(); }); }
+  else if (k === 'soda') { ctx.fillStyle = col; rrect(ctx, -6, -11, 12, 19, 4); ctx.fill(); ctx.fillStyle = '#c9ced8'; ctx.fillRect(-6, -11, 12, 3); ctx.fillStyle = '#ffd34a'; ctx.beginPath(); ctx.moveTo(1, -6); ctx.lineTo(-3, 0); ctx.lineTo(1, 0); ctx.lineTo(-1, 5); ctx.lineTo(4, -2); ctx.lineTo(0, -2); ctx.fill(); }
+  else if (k === 'gearpie') { ctx.fillStyle = '#c98b4a'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r = i % 2 ? 5 : 7.5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r - 1); } ctx.fill(); ctx.fillStyle = '#c98b4a'; ctx.beginPath(); ctx.arc(0, -1, 2.2, 0, 7); ctx.fill(); }
+  else if (k === 'bolt') { ctx.fillStyle = '#c9a227'; ctx.fillRect(-3, -2, 6, 13); ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; ctx.lineTo(Math.cos(a) * 8, -5 + Math.sin(a) * 5); } ctx.fill(); }
   else { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 10, 6, 0, 0, 7); ctx.fill(); }
   ctx.restore();
 }
@@ -2163,11 +2364,12 @@ const worldRef = path => NET.api.ref(NET.db, `world/${P.id}/${path}`);
 // the bears the bots can go after: yours, and everyone else's on this planet who is playing
 function simBears() {
   const now = Date.now(), list = [], fresh = id => now - (NET.zappedAt.get(id) || 0) > 2500;   // just zapped: give them a moment
-  if (R.playing && fresh(myId())) list.push({ id: myId(), me: true, x: S.x, y: S.y, sneak: R.sneak, dis: disguised(), hid: hidden() });
+  // loud: walking, not sneaking (Klank's bots hear that)
+  if (R.playing && fresh(myId())) list.push({ id: myId(), me: true, x: S.x, y: S.y, sneak: R.sneak, dis: disguised(), hid: hidden(), loud: R.moving && !R.sneak && !hidden() });
   if (shared()) for (const [uid, o] of NET.others) {
     const L = (o.look || '').slice(2), id = uid.slice(0, 8);
     if (!L.includes('n') || L.includes('z') || o.tx == null || !fresh(id)) continue;
-    list.push({ id, uid, x: o.tx, y: o.ty, sneak: L.includes('s'), dis: L.includes('d'), hid: L.includes('c') });
+    list.push({ id, uid, x: o.tx, y: o.ty, sneak: L.includes('s'), dis: L.includes('d'), hid: L.includes('c'), loud: L.includes('m') && !L.includes('s') && !L.includes('c') });
   }
   return list;
 }
@@ -2631,6 +2833,343 @@ function whoRead() {
     b.addEventListener('click', () => sayChat(i));
     box.append(b);
   });
+}
+
+// Planet Klank: the robot planet, where every Zap-bot is built. The third and hardest world.
+// There's nothing to collect here. You beat Klank in three steps:
+//   1. get into the Core, the walled room in the middle of the Bolt Works,
+//   2. hack the Overbot: stand at its console, unseen, until the hack bar fills up,
+//   3. LOCKDOWN: run back to your ship before the timer runs out. Every few seconds the Overbot tells
+//      every Zap-bot near you where you are. Get zapped (or too slow) and the Overbot reboots: hack it again.
+// New dangers on Klank: laser beams that blink on and off, security cameras that sweep back and forth
+// (they see through disguises), and Zap-bots that hear you walk (sneak when one is close).
+const HACK_SECS = 12, ESCAPE_SECS = 60, PING_SECS = 5;
+// hack: how far the hack has got (0 to 1). hacking: plugged in right now. escape: when the lockdown ends
+const K = { hack: 0, hacking: false, escape: 0, ping: 0, camShout: [], heardAt: 0, hintN: 0 };
+const onKlank = () => P.id === 2;
+const klankDone = () => !!(S.klank && S.klank.done);
+function klankReset() { K.hack = 0; K.hacking = false; K.escape = 0; K.camShout = []; }
+
+// ---- laser beams ----
+// each one is on for l.on seconds out of every l.per, on the shared clock, so everyone online sees the
+// same beams. Once you've beaten Klank they're off for you. In the lockdown your hack has scrambled
+// them: the Core's own lasers are off, and the Bolt Works doors flicker fast (on 0.6s, off 0.9s).
+const wrap = (t, per) => (t % per + per) % per;
+function laserOn(l, t = S.time) {
+  if (klankDone()) return false;
+  if (K.escape) return l.y1 < 600 ? false : wrap(t + l.ph, 1.5) < 0.6;
+  return wrap(t + l.ph, l.per) < l.on;
+}
+const laserSoon = l => !laserOn(l) && laserOn(l, S.time + 0.7);   // it flickers just before it switches on
+function laserTick() {
+  for (const l of P.lasers || []) {
+    if (laserOn(l) && segDist(S.x, S.y, [l.x1, l.y1], [l.x2, l.y2]) < 14) {
+      return caught('Bzzt! A laser beam zapped you back to your ship.');
+    }
+  }
+}
+
+// ---- security cameras ----
+// they swing back and forth, see further than a bot and through any disguise, but not through cloak fur
+// or a cable tangle. A decoy balloon nearby makes them stare at it.
+const camAngle = c => c.a + c.swing * Math.sin(S.time * Math.PI * 2 / c.per + c.ph);
+function camLook(c) { const d = staring(c); return d ? Math.atan2(d.y - c.y, d.x - c.x) : camAngle(c); }
+const camRange = () => P.diff.cam * (isNight() ? 0.8 : 1);
+const camsOn = () => !klankDone();
+function camSees(c) {
+  if (!camsOn() || hidden() || staring(c)) return false;
+  if (dist(c.x, c.y, S.x, S.y) > camRange()) return false;
+  const d = Math.atan2(S.y - c.y, S.x - c.x) - camLook(c);
+  return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < P.diff.camCone;
+}
+function camTick() {
+  (P.cams || []).forEach((c, i) => {
+    if ((K.camShout[i] || 0) > R.t || !camSees(c)) return;
+    K.camShout[i] = R.t + 6;
+    alarm('A security camera spotted you! The Zap-bots are on their way.');
+  });
+}
+
+// ---- Zap-bots that hear you ----
+// called from updateBots: a bot close to a bear that walks (instead of sneaking) turns to look
+function botHears(b, bears) {
+  if (!P.diff.hear || (b.mode !== 'patrol' && b.mode !== 'return')) return;
+  const e = bears.find(e => e.loud && dist(b.x, b.y, e.x, e.y) < P.diff.hear);
+  if (!e) return;
+  b.mode = 'search'; b.wait = 1.8; b.face = Math.atan2(e.y - b.y, e.x - b.x); b.faceT = 1.2;
+  if (e.me && R.t > K.heardAt) { K.heardAt = R.t + 8; toast('A Zap-bot heard your paws! On Klank, sneak (Shift) when a bot is close.', 3); }
+}
+
+// ---- the Overbot's core ----
+function coreTargets(list) {
+  if (!P.core) return;
+  const c = P.core.console;
+  if (klankDone()) list.push({ x: c.x, y: c.y, r: 60, label: 'Peek at the Overbot', go: () => toast('Zzz... The Overbot is fast asleep. The Bolt Works is quiet now.', 3) });
+  else if (!K.escape) list.push({ x: c.x, y: c.y, r: 60, label: K.hacking ? `Hacking... ${hackPct()}%` : K.hack > 0 ? `Keep hacking (${hackPct()}%)` : 'Hack the Overbot', go: startHack });
+}
+const hackPct = () => Math.floor(K.hack * 100);
+function startHack() {
+  if (K.hacking) return;
+  K.hacking = true;
+  toast(K.hack > 0 ? `Back to work: ${hackPct()}% hacked. Stay close, and don't let anyone see you!`
+    : `You plug into the console. The hack takes ${HACK_SECS} seconds. Stay close, and don't let anyone see you!`, 3.5);
+}
+// is anybody watching you hack? A disguise doesn't help: nobody fiddles with the Overbot by accident
+function hackSeen() {
+  if (hidden()) return false;
+  const me = { id: myId(), me: true, x: S.x, y: S.y, sneak: R.sneak, dis: false, hid: false };
+  return R.bots.some(b => botSeesBear(b, me)) || (P.cams || []).some(camSees) ||
+    aliens().some(a => alienSees(a, P.diff.witness));
+}
+function hackTick(dt) {
+  if (!K.hacking) return;
+  const c = P.core.console;
+  if (dist(S.x, S.y, c.x, c.y) > 75) {
+    K.hacking = false;
+    return toast(`You stepped away from the console. The hack stops at ${hackPct()}%.`, 3);
+  }
+  if (hackSeen()) {
+    K.hacking = false; K.hack = Math.max(0, K.hack - 0.35);
+    return alarm(`Someone saw you hacking! The Overbot kicked you out, back to ${hackPct()}%.`);
+  }
+  K.hack = Math.min(1, K.hack + dt / HACK_SECS);
+  if (K.hack >= 1) startEscape();
+}
+function startEscape() {
+  K.hacking = false; K.escape = R.t + ESCAPE_SECS; K.ping = R.t + 1.5;
+  R.caughtFlash = 0.5;
+  toast(`Hacked! LOCKDOWN! The Overbot is sending every Zap-bot after you. Run back to your ship in ${ESCAPE_SECS} seconds!`, 5);
+}
+// in the lockdown, every few seconds the Overbot tells the bots near you where you are, unless you're hiding
+function lockdownPing() {
+  if (hidden()) return;
+  if (shared() && !simHost()) return netAlarm();   // the game that moves the bots sends them
+  for (const b of R.bots) {
+    if (b.mode === 'stun' || b.mode === 'decoy' || dist(b.x, b.y, S.x, S.y) > 650) continue;   // as far as an alarm reaches online
+    b.mode = 'chase'; b.target = myId(); b.lastX = S.x; b.lastY = S.y; b.lost = 0;
+  }
+}
+function escapeTick() {
+  if (!K.escape) return;
+  if (dist(S.x, S.y, SHIP.x, SHIP.y) < SHIP.r + 60) return klankWin();
+  if (R.t > K.escape) {
+    klankReset();
+    return toast('Too slow! The Overbot rebooted itself and locked you out. Sneak back in and hack it again.', 5);
+  }
+  if (R.t > K.ping) { K.ping = R.t + PING_SECS; lockdownPing(); }
+}
+// zapped by a bot or a laser: if you were hacking or escaping, the Overbot gets away
+function klankCaught() {
+  if (!onKlank()) return '';
+  K.hacking = false;
+  if (!K.escape) return '';
+  klankReset();
+  return ' The Overbot rebooted itself, so you\'ll have to hack it again.';
+}
+function klankWin() {
+  const first = !klankDone();
+  K.escape = 0; K.hack = 0;
+  S.klank = { ...S.klank, done: true };
+  if (first) S.coins += 400;
+  R.bots.forEach(b => { if (b.mode === 'chase' && b.target === myId()) { b.mode = 'return'; b.leg = nearestLeg(b); b.target = ''; } });
+  save();
+  showCard('You beat Klank!', 'You dive into your ship just as the sirens stop. Deep in the Bolt Works, the Overbot yawns, beeps once and falls fast asleep. ' +
+    'No more Zap-bots will be built here: tomorrow the factory starts making ice-cream machines instead. ' +
+    (first ? 'Sprocket sends you 400 star-bits to say thank you. ' : '') +
+    'The lasers and cameras on Klank are switched off for you now. You are the sneakiest bear in the galaxy!', 'Hooray!');
+}
+function klankTick(dt) {
+  if (!onKlank()) return;
+  laserTick(); camTick(); hackTick(dt); escapeTick();
+}
+// the mission, for the top bar
+function klankStatus() {
+  if (klankDone()) return 'Done!';
+  if (K.escape) return `Run! ${Math.max(0, Math.ceil(K.escape - R.t))}s`;
+  if (K.hack > 0) return `Hack ${hackPct()}%`;
+  return 'Find the core';
+}
+
+// ---- Sprocket: a little cleaning robot who ran away from the Bolt Works ----
+function sprocketDialog(extra) {
+  const total = S.pouch.reduce((s, k) => s + ITEMS[k].value, 0);
+  const first = S.talked.sprocket === 1 && !klankDone();
+  const text = klankDone() ? 'Squeak! You did it! The Overbot is snoring and the Bolt Works is quiet. I still buy snacks and gold bolts, if you have any.'
+    : first ? 'Psst! Down here! I\'m Sprocket. I used to sweep the floors in the Bolt Works, where the Overbot builds every Zap-bot in the galaxy. ' +
+      'Will you help me switch it off? There\'s nothing to find: you have to sneak into its Core, hack it, and get out alive. ' + klankHint(0)
+    : S.pouch.length ? `Ooh, ${ITEMS[S.pouch[0]].name.toLowerCase()}! I\'ll swap you ${total} star-bits for everything in your pouch.`
+    : klankHint(K.hintN);
+  say(extra || text, [
+    { label: S.pouch.length ? `Sell everything (${S.pouch.length} things)` : 'Nothing to sell yet', price: total ? total + ' bits' : '', off: !S.pouch.length, buy: !!S.pouch.length, fn: sell },
+    { label: 'How do I switch off the Overbot?', fn: () => renderDialog(klankHint(K.hintN++)) },
+    { label: 'Any tips?', fn: () => renderDialog(TIPS3[(S.talked.sprocket + R.t | 0) % TIPS3.length]) },
+    { label: 'Who is the Overbot?', fn: () => renderDialog('The Overbot is a giant computer with one big red eye. It builds Zap-bots and sends them to every planet to guard the snacks. It never sleeps, it never blinks, and it HATES bears. Squeak!') },
+  ]);
+}
+// what to do next. Once you're ready, asking again goes through the plan: get in, hack, get out
+function klankHint(n) {
+  const o = S.owned;
+  if (klankDone()) return 'The Overbot is asleep. Thank you, bear!';
+  if (K.escape) return 'RUN! Back to your ship, quick!';
+  if (K.hack > 0) return `The hack is ${hackPct()}% done. Get back to the console in the Core and finish it. Make sure nobody is looking!`;
+  if (!o.boots) return 'First, get hover boots from Zip on Zibbo. When the alarm goes off you\'ll need to outrun the Zap-bots here, and a walking bear can\'t.';
+  if (!(o.decoy || o.cloak || o.taser)) return 'Inside the Core, a purple Zap-bot circles the Overbot and a camera watches the console. You\'ll want cloak fur from Zip, or a decoy balloon or bot taser from Bix, before you try.';
+  return [
+    'Step 1: get in. The Core is in the middle of the Bolt Works, the walled factory up north. Go through one of the two doors in its bottom wall: they have laser beams that blink on and off. Wait until a beam switches off, then dash through. Inside, the Core has two more lasers.',
+    'Step 2: hack. At the Overbot\'s console, press E. The hack takes 12 seconds and nobody may see you, not even a camera, or you lose some of it. A purple bot circles the Overbot: a decoy, cloak fur or the taser buys you time.',
+    'Step 3: get out! When the hack is done, the alarm goes off. Run back to your ship within 60 seconds. The Core\'s lasers switch off, but the door lasers flicker fast. If anything zaps you on the way, the Overbot reboots and you start again.',
+  ][(n || 0) % 3];
+}
+const TIPS3 = [
+  'Zap-bots on Klank hear footsteps! Walk near one and it turns to look. Sneak (Shift) whenever a bot is close.',
+  'Security cameras sweep back and forth. They see through disguises, but not through cloak fur, and they can\'t see into cable tangles.',
+  'A decoy balloon makes the cameras stare at it too. Pop one at the console and you get a few safe seconds.',
+  'Laser beams flicker just before they switch on. Wait for one to go dark, then run!',
+  'In the lockdown, the Overbot can\'t find you while you hide in a cable tangle or under cloak fur.',
+  'The purple Zap-bot inside the Core goes round and round. A bot taser from behind freezes it for 5 seconds.',
+  'Gold bolts from the Scrap Heaps sell for a lot. Hover boots float you over the sparky sludge.',
+];
+
+// ---- drawing ----
+// the Bolt Works wall: steel with a hazard stripe along the top
+function drawWalls() {
+  for (const w of WALLS) {
+    ctx.fillStyle = 'rgba(10,12,20,.35)'; ctx.fillRect(w.x + 6, w.y + 6, w.w, w.h);
+    ctx.fillStyle = '#4b5068'; ctx.fillRect(w.x, w.y, w.w, w.h);
+    ctx.fillStyle = '#7d8aa0'; ctx.fillRect(w.x, w.y, w.w, Math.min(5, w.h));
+    if (w.w > w.h) for (let x = w.x + 4; x < w.x + w.w - 10; x += 24) { ctx.fillStyle = '#ffd34a'; ctx.fillRect(x, w.y + 7, 12, 6); }
+  }
+}
+// conveyor belts with chevrons rolling along
+function drawBelts() {
+  for (const b of P.belts || []) {
+    if (!visible(b.x + b.w / 2, b.y, b.w)) continue;
+    ctx.fillStyle = '#2a2d3d'; rrect(ctx, b.x, b.y, b.w, b.h, 12); ctx.fill();
+    ctx.strokeStyle = '#5b6178'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    for (let x = b.x + 20 + (R.t * 40) % 40; x < b.x + b.w - 16; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x - 8, b.y + 10); ctx.lineTo(x, b.y + b.h / 2); ctx.lineTo(x - 8, b.y + b.h - 10); ctx.stroke();
+    }
+  }
+}
+function drawCamCone(c, i) {
+  if (!camsOn() || !visible(c.x, c.y, 300)) return;
+  const a = camLook(c), shout = (K.camShout[i] || 0) > R.t + 3;
+  ctx.fillStyle = shout ? 'rgba(255,80,80,.24)' : staring(c) ? 'rgba(255,158,199,.14)' : 'rgba(110,190,255,.2)';
+  ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.arc(c.x, c.y, camRange(), a - P.diff.camCone, a + P.diff.camCone); ctx.fill();
+}
+function drawCam(c, i) {
+  const a = camLook(c), on = camsOn(), hx = c.x, hy = c.y - 44;
+  shadow(c.x, c.y, 10, 4);
+  ctx.fillStyle = '#5b6178'; ctx.fillRect(c.x - 3, hy, 6, 44);
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(Math.cos(a) < 0 ? Math.PI : 0); ctx.scale(1, 0.8);
+  ctx.fillStyle = '#c9ced8'; rrect(ctx, -10, -9, 22, 16, 4); ctx.fill();
+  ctx.fillStyle = '#2a2d3d'; ctx.beginPath(); ctx.arc(14, -1, 6, 0, 7); ctx.fill();
+  ctx.fillStyle = !on ? '#4a5a6e' : (K.camShout[i] || 0) > R.t + 3 ? '#ff3b3b' : Math.sin(R.t * 4 + i) > 0 ? '#ff5c5c' : '#7a2a2a';
+  ctx.beginPath(); ctx.arc(-4, -3, 2.5, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function drawLaser(l) {
+  const on = laserOn(l), soon = laserSoon(l);
+  for (const [x, y] of [[l.x1, l.y1], [l.x2, l.y2]]) {   // the two posts
+    ctx.fillStyle = '#3a3d4f'; rrect(ctx, x - 6, y - 30, 12, 34, 4); ctx.fill();
+    ctx.fillStyle = on ? '#ff3b3b' : soon ? (Math.sin(R.t * 30) > 0 ? '#ff3b3b' : '#5b2a2a') : '#5b2a2a';
+    ctx.beginPath(); ctx.arc(x, y - 22, 4, 0, 7); ctx.fill();
+  }
+  ctx.lineCap = 'round';
+  if (on) {
+    const wob = Math.sin(R.t * 40) * 0.8;
+    ctx.strokeStyle = 'rgba(255,60,60,.35)'; ctx.lineWidth = 12 + wob;
+    ctx.beginPath(); ctx.moveTo(l.x1, l.y1 - 14); ctx.lineTo(l.x2, l.y2 - 14); ctx.stroke();
+    ctx.strokeStyle = '#ffd6d6'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(l.x1, l.y1 - 14); ctx.lineTo(l.x2, l.y2 - 14); ctx.stroke();
+  } else {
+    ctx.strokeStyle = soon && Math.sin(R.t * 30) > 0 ? 'rgba(255,80,80,.7)' : 'rgba(255,80,80,.25)'; ctx.lineWidth = 2;
+    ctx.setLineDash([6, 10]);
+    ctx.beginPath(); ctx.moveTo(l.x1, l.y1 - 14); ctx.lineTo(l.x2, l.y2 - 14); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+// the Overbot: a big steel computer with one red eye that follows you around the room
+function drawCore() {
+  const { x, y } = P.core, done = klankDone(), alarmed = K.escape > 0, t = R.t;
+  shadow(x, y + 22, 72, 18);
+  ctx.fillStyle = '#2a2d3d'; ctx.beginPath(); ctx.ellipse(x, y + 18, 66, 20, 0, 0, 7); ctx.fill();
+  // antennas
+  ctx.strokeStyle = '#7d8aa0'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x - 26, y - 108); ctx.lineTo(x - 34, y - 138); ctx.moveTo(x + 26, y - 108); ctx.lineTo(x + 34, y - 138); ctx.stroke();
+  for (const [ax, k] of [[x - 34, 0], [x + 34, 1]]) {
+    ctx.fillStyle = done ? '#a6e86a' : Math.sin(t * (alarmed ? 14 : 3) + k * 3) > 0 ? '#ff3b3b' : '#6a2a2a';
+    ctx.beginPath(); ctx.arc(ax, y - 140, 5, 0, 7); ctx.fill();
+  }
+  // body
+  ctx.fillStyle = '#4b5068'; rrect(ctx, x - 48, y - 112, 96, 130, 24); ctx.fill();
+  ctx.fillStyle = '#5f6580'; rrect(ctx, x - 48, y - 112, 96, 22, [24, 24, 0, 0]); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x + 22, y - 90, 26, 104);
+  // vents
+  ctx.fillStyle = '#2a2d3d';
+  for (let i = 0; i < 3; i++) { rrect(ctx, x - 30, y - 14 + i * 9, 60, 4, 2); ctx.fill(); }
+  // the face: a round screen with one eye
+  ctx.fillStyle = '#12141f'; ctx.beginPath(); ctx.arc(x, y - 58, 32, 0, 7); ctx.fill();
+  if (done) {
+    ctx.strokeStyle = '#a6e86a'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x, y - 66, 13, 0.35, Math.PI - 0.35); ctx.stroke();   // a closed, sleepy eye
+    ctx.fillStyle = '#fff'; ctx.font = '800 16px Nunito, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('z', x + 40, y - 96 - (t * 8) % 14); ctx.fillText('Z', x + 52, y - 112 - (t * 8 + 7) % 14);
+  } else {
+    const ex = x, ey = y - 58, a = Math.atan2(S.y - 30 - ey, S.x - ex), d = Math.min(9, dist(S.x, S.y, ex, ey) / 25);
+    const g = ctx.createRadialGradient(ex, ey, 2, ex, ey, 30);
+    g.addColorStop(0, alarmed ? 'rgba(255,60,60,.9)' : 'rgba(255,90,70,.6)'); g.addColorStop(1, 'rgba(255,60,60,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, ey, 30, 0, 7); ctx.fill();
+    ctx.fillStyle = alarmed ? '#ff3b3b' : '#ff6a4d'; ctx.beginPath(); ctx.arc(ex + Math.cos(a) * d, ey + Math.sin(a) * d, 13, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff6ec'; ctx.beginPath(); ctx.arc(ex + Math.cos(a) * d - 4, ey + Math.sin(a) * d - 4, 3.5, 0, 7); ctx.fill();
+  }
+  // the hack bar goes round the screen
+  if (K.hack > 0 && !done) {
+    ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(x, y - 58, 39, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#d8f26a'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x, y - 58, 39, -Math.PI / 2, -Math.PI / 2 + K.hack * Math.PI * 2); ctx.stroke();
+  }
+  // the console in front, with blinking buttons
+  ctx.fillStyle = '#7d8aa0'; rrect(ctx, x - 34, y + 22, 68, 18, 6); ctx.fill();
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = ['#ff5c5c', '#ffd34a', '#a6e86a', '#7fd6ff', '#ff9ec7'][i];
+    ctx.globalAlpha = done ? 0.35 : 0.55 + 0.45 * Math.sin(t * 5 + i * 1.3);
+    ctx.beginPath(); ctx.arc(x - 24 + i * 12, y + 31, 3.5, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // sparks between your paws and the console while you hack
+  if (K.hacking) {
+    ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(S.x + R.dir * 12, S.y - 26);
+    for (let j = 1; j < 5; j++) ctx.lineTo(S.x + (x - S.x) * j / 5 + Math.sin(t * 50 + j) * 5, S.y - 26 + (y + 30 - S.y + 26) * j / 5 + Math.cos(t * 43 + j) * 4);
+    ctx.lineTo(x, y + 30); bolt();
+  }
+}
+function klankAdd(add) {
+  if (!onKlank()) return;
+  (P.lasers || []).forEach(l => add(Math.max(l.y1, l.y2) + 2, (l.x1 + l.x2) / 2, () => drawLaser(l)));
+  (P.cams || []).forEach((c, i) => add(c.y, c.x, () => drawCam(c, i)));
+  add(P.core.y + 24, P.core.x, drawCore);
+}
+function klankGlows(glows) {
+  if (!onKlank()) return;
+  (P.lasers || []).forEach(l => { if (laserOn(l)) for (let k = 0; k <= 4; k++) glows.push([l.x1 + (l.x2 - l.x1) * k / 4, l.y1 - 14 + (l.y2 - l.y1) * k / 4, 60, 'rgba(255,60,60,.4)']); });
+  if (camsOn()) (P.cams || []).forEach(c => glows.push([c.x, c.y - 44, 40, 'rgba(255,90,90,.4)']));
+  glows.push([P.core.x, P.core.y - 58, 120, klankDone() ? 'rgba(166,232,106,.35)' : 'rgba(255,70,60,.45)']);
+}
+// the lockdown: the screen edges flash red and a big countdown sits at the top
+function drawLockdown() {
+  if (!K.escape) return;
+  ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+  const pulse = 0.22 + 0.12 * Math.sin(R.t * 8), r = Math.hypot(cam.w, cam.h) / 2;
+  const g = ctx.createRadialGradient(cam.w / 2, cam.h / 2, r * 0.55, cam.w / 2, cam.h / 2, r);
+  g.addColorStop(0, 'rgba(255,40,40,0)'); g.addColorStop(1, `rgba(255,40,40,${pulse})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, cam.w, cam.h);
+  const left = Math.max(0, Math.ceil(K.escape - R.t));
+  ctx.font = `400 ${cam.w < 500 ? 22 : 30}px "Lilita One", Nunito, sans-serif`; ctx.textAlign = 'center';
+  const text = `LOCKDOWN! Run to your ship: ${left}`, tw = ctx.measureText(text).width + 36;
+  const top = Math.max(14, $('gadgets').getBoundingClientRect().bottom - cv.getBoundingClientRect().top + 8);   // below the gadget buttons
+  ctx.fillStyle = 'rgba(60,10,20,.78)'; rrect(ctx, cam.w / 2 - tw / 2, top, tw, 46, 23); ctx.fill();
+  ctx.fillStyle = left <= 10 && Math.sin(R.t * 10) > 0 ? '#ffd34a' : '#fff7ea'; ctx.fillText(text, cam.w / 2, top + 34);
 }
 
 // Portal star 1 and the Starway. Once the Star Lantern is lit, Nimbo gives you Portal star 1. Put it down in
@@ -3329,12 +3868,13 @@ function render() {
   ctx.fillStyle = P.look.void; ctx.fillRect(0, 0, cam.w, cam.h);
   ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
 
-  drawGround(); drawWater(); drawGrass(); drawFence();
+  drawGround(); drawBelts(); drawWater(); drawGrass(); drawFence(); drawWalls();
   R.picnics.forEach(p => visible(p.x, p.y) && drawPicnic(p));
   ctx.font = '400 30px "Lilita One", Nunito, sans-serif'; ctx.textAlign = 'center';
   ZONES.forEach(z => { ctx.fillStyle = z.ink || P.look.label; ctx.fillText(z.name, z.x + z.w / 2, z.ly || z.y + 46); });
   ctx.fillStyle = P.look.label; ctx.fillText(LAKE.name, LAKE.x + 60, LAKE.y + LAKE.ry + 58);
   R.bots.forEach(drawBotCone);
+  if (P.cams) P.cams.forEach(drawCamCone);
 
   // everything that stands up, drawn back to front
   const list = [];
@@ -3351,6 +3891,7 @@ function render() {
   add(SHIP.y + 20, SHIP.x, drawShip);
   if (P.lantern) add(P.lantern.y, P.lantern.x, drawLantern);
   portalAdd(add);
+  klankAdd(add);   // Klank's lasers, cameras and the Overbot
   if (R.decoy) add(R.decoy.y, R.decoy.x, () => drawDecoy(R.decoy));
   FRIENDS.forEach(f => add(f.y, f.x, () => { shadow(f.x, f.y, 18, 6); drawFriend(ctx, f.id, f.x, f.y); }));
   R.bots.forEach(b => add(b.y + 1, b.x, () => drawBot(b)));
@@ -3389,13 +3930,14 @@ function render() {
     }
     FRIENDS.forEach(f => glows.push([f.x, f.y - 20, 70, 'rgba(255,240,200,.3)']));
     portalGlows(glows);
+    klankGlows(glows);
     R.bots.forEach(b => glows.push([b.x, b.y - 30, 60, b.mode === 'chase' ? 'rgba(255,80,80,.5)' : 'rgba(255,230,90,.45)']));
     spots.forEach(k => glows.push([PARTS[k].x, PARTS[k].y - 20, 90, 'rgba(216,242,106,.5)']));
   }
   drawNight(glows);
   if (darkness()) { // keep the Zap-bot light easy to see after dark
     ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
-    ctx.globalAlpha = 0.6; R.bots.forEach(drawBotCone); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.6; R.bots.forEach(drawBotCone); if (P.cams) P.cams.forEach(drawCamCone); ctx.globalAlpha = 1;
   }
   ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
   netLabels();
@@ -3412,6 +3954,7 @@ function render() {
     ctx.fillStyle = '#fff7ea'; ctx.fillText('E', sx - tw / 2 + 15, sy + 4); ctx.fillText(t.label, sx + 10, sy + 4);
   }
   if (R.playing) { tutArrow(); netEdgeMarkers(); }
+  drawLockdown();
   if (R.caughtFlash > 0) { ctx.fillStyle = `rgba(255,255,255,${R.caughtFlash / 1.2})`; ctx.fillRect(0, 0, cam.w, cam.h); }
 }
 
@@ -3421,6 +3964,7 @@ function hud() {
   const p = (S.time % DAY_LEN) / DAY_LEN;
   const time = p < 0.55 ? 'Day' : p < 0.62 ? 'Dusk' : p < 0.94 ? 'Night' : 'Dawn';
   const ks = partsOn(P.id), parts = ks.filter(k => S.parts[k] === 'fixed').length;
+  const goal = onKlank() ? klankStatus() : `${parts}/${ks.length}`;   // Klank has a mission instead of things to find
   // chips for the gadgets you switch on yourself
   const gad = GADGETS.filter(g => S.owned[g.id] && g.key).map(g => {
     if (g.id === 'disguise') return `<span class="gad${disguised() ? ' on' : ''}">Disguise ${disguised() ? 'on' : R.t < R.disguiseBlownUntil ? 'fixing' : 'off'} (Q)</span>`;
@@ -3430,15 +3974,15 @@ function hud() {
     return '';
   }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '') + (S.stars[1] === 'have' ? '<span class="gad on">Portal star 1</span>' : '');
   const online = !S.online || NET.status === 'off' ? '' : NET.status === 'error' ? 'off' : netOnline() ? String(NET.others.size + 1) : '...';
-  const key = [S.coins, pouchUsed(), capacity(), P.id, parts, time, gad, online].join('|');
+  const key = [S.coins, pouchUsed(), capacity(), P.id, goal, time, gad, online].join('|');
   if (key === lastHud) return;
   lastHud = key;
   $('sCoins').textContent = S.coins;
   $('sPouch').textContent = `${pouchUsed()}/${capacity()}`;
-  $('sParts').textContent = `${parts}/${ks.length}`;
-  $('sParts').dataset.label = P.id ? 'Lantern shards' : 'Ship parts';
-  $('sParts').dataset.short = P.id ? ' shards' : ' parts';
-  $('sParts').title = P.id ? 'Star Lantern shards' : 'Ship parts';
+  $('sParts').textContent = goal;
+  $('sParts').dataset.label = ['Ship parts', 'Lantern shards', 'Mission'][P.id];
+  $('sParts').dataset.short = [' parts', ' shards', ''][P.id];
+  $('sParts').title = ['Ship parts', 'Star Lantern shards', 'Your mission: switch off the Overbot'][P.id];
   $('sTime').textContent = time;
   $('gadgets').innerHTML = gad;
   $('tDis').hidden = !S.owned.disguise; $('tCloak').hidden = !S.owned.cloak; $('tDecoy').hidden = !S.owned.decoy; $('tTaser').hidden = !S.owned.taser;
@@ -3467,6 +4011,8 @@ function play() {
   if (S.tut == null && P.id === 0 && !S.talked.mossa) toast('Walk over to Mossa the snail and press E to say hello.', 5);
   if (P.id === 1 && !S.talked.nimbo) toast('Find Nimbo the cloud-whale in Glim Camp, just north of the ship.', 5);
   else if (P.id === 1 && S.won && !S.stars[1]) toast('Nimbo has something magical for you in Glim Camp.', 5);
+  else if (S.won && !S.seen3 && P.id !== 2) toast('Your ship\'s radio is picking up a call for help from planet Klank!', 5);
+  if (P.id === 2 && !S.talked.sprocket) toast('Find Sprocket, the little cleaning robot, just north of your ship.', 5);
 }
 // title card buttons: a new player picks tutorial or not; a returning player can continue or replay it
 let newPlayer = true;

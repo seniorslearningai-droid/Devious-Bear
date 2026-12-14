@@ -232,6 +232,20 @@ function drawFriend(c, id, x, y) {
     c.fillStyle = '#bfe8ff'; c.beginPath(); c.arc(-5, -37, 3.6, 0, 7); c.arc(5, -37, 3.6, 0, 7); c.fill();
     c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(-4, -37, 1.6, 0, 7); c.arc(6, -37, 1.6, 0, 7); c.fill();
     c.strokeStyle = '#9aa8c8'; c.lineWidth = 3; c.beginPath(); c.moveTo(14, -20); c.lineTo(24, -28 + Math.sin(t * 5) * 3); c.stroke();
+  } else if (id === 'sprocket') { // a little runaway cleaning robot on treads, with a mop
+    c.strokeStyle = '#c98a3e'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(24, -42); c.lineTo(27, -6); c.stroke();
+    c.fillStyle = '#f2f0ea'; for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(21 + i * 2.4, -3 + Math.sin(t * 6 + i) * 0.8, 2, 5, 0.2, 0, 7); c.fill(); }
+    c.fillStyle = '#3a3f4b'; rrect(c, -16, -9, 32, 9, 4); c.fill();
+    c.fillStyle = '#6b7088'; [-10, 0, 10].forEach(dx => { c.beginPath(); c.arc(dx, -4.5, 3, 0, 7); c.fill(); });
+    c.fillStyle = '#ffd34a'; c.beginPath(); c.ellipse(0, -25, 16, 17, 0, 0, 7); c.fill();
+    c.fillStyle = '#e0b52e'; c.beginPath(); c.ellipse(0, -17, 16, 9, 0, 0, Math.PI); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-7, -34, 5, 3, -0.5, 0, 7); c.fill();
+    c.fillStyle = '#1a2a3a'; c.beginPath(); c.arc(0, -28, 9, 0, 7); c.fill();
+    c.fillStyle = '#6ff5e8'; c.beginPath(); c.arc(1 + Math.sin(t * 1.3) * 1.5, -28, 4.5, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(3, -31, 1.6, 0, 7); c.fill();
+    c.strokeStyle = '#8f9bb0'; c.lineWidth = 3; c.beginPath(); c.moveTo(13, -24); c.lineTo(24, -26 + Math.sin(t * 4) * 2); c.stroke();
+    c.lineWidth = 2; c.beginPath(); c.moveTo(0, -42); c.lineTo(0, -50); c.stroke();
+    c.fillStyle = Math.sin(t * 3) > 0 ? '#ff5fa2' : '#ff9ec7'; c.beginPath(); c.arc(0, -52, 3.2, 0, 7); c.fill();
   } else if (id === 'pobble') { // fluffy snow-mite with a scarf and a mug of cocoa
     c.fillStyle = '#ffffff';
     for (let i = 0; i < 10; i++) { const a = i * 0.628; c.beginPath(); c.arc(Math.cos(a) * 14, -22 + Math.sin(a) * 14, 7, 0, 7); c.fill(); }
@@ -260,6 +274,10 @@ function drawSnack(k, x, y, s = 1) {
   else if (k === 'bun') { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 11, 8, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(-11, 0, 22, 4); ctx.fillStyle = '#ff5c3a'; ctx.beginPath(); ctx.arc(0, -4, 2.5, 0, 7); ctx.fill(); }
   else if (k === 'melon') { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, 10, 0, 7); ctx.fill(); ctx.strokeStyle = '#5fae4a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, -7); ctx.quadraticCurveTo(0, 0, -6, 7); ctx.moveTo(4, -9); ctx.quadraticCurveTo(10, 0, 4, 9); ctx.stroke(); }
   else if (k === 'pudding') { ctx.fillStyle = '#c98b4a'; ctx.beginPath(); ctx.moveTo(-11, 5); ctx.lineTo(-8, -8); ctx.lineTo(8, -8); ctx.lineTo(11, 5); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, -8, 8, 4, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ff5c5c'; ctx.beginPath(); ctx.arc(0, -12, 3, 0, 7); ctx.fill(); }
+  else if (k === 'nutbar') { ctx.fillStyle = col; rrect(ctx, -12, -5, 24, 10, 4); ctx.fill(); ctx.fillStyle = '#7a4c2f'; [-6, 0, 6].forEach(a => { ctx.beginPath(); ctx.arc(a, 0, 2, 0, 7); ctx.fill(); }); }
+  else if (k === 'soda') { ctx.fillStyle = col; rrect(ctx, -6, -11, 12, 19, 4); ctx.fill(); ctx.fillStyle = '#c9ced8'; ctx.fillRect(-6, -11, 12, 3); ctx.fillStyle = '#ffd34a'; ctx.beginPath(); ctx.moveTo(1, -6); ctx.lineTo(-3, 0); ctx.lineTo(1, 0); ctx.lineTo(-1, 5); ctx.lineTo(4, -2); ctx.lineTo(0, -2); ctx.fill(); }
+  else if (k === 'gearpie') { ctx.fillStyle = '#c98b4a'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r = i % 2 ? 5 : 7.5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r - 1); } ctx.fill(); ctx.fillStyle = '#c98b4a'; ctx.beginPath(); ctx.arc(0, -1, 2.2, 0, 7); ctx.fill(); }
+  else if (k === 'bolt') { ctx.fillStyle = '#c9a227'; ctx.fillRect(-3, -2, 6, 13); ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; ctx.lineTo(Math.cos(a) * 8, -5 + Math.sin(a) * 5); } ctx.fill(); }
   else { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 10, 6, 0, 0, 7); ctx.fill(); }
   ctx.restore();
 }

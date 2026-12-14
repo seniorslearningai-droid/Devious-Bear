@@ -4,6 +4,22 @@ A cozy sneaking game in one web page. You are a bear whose spaceship crashed on 
 
 Once the ship is fixed, fly to the icy planet Frozzle. It is harder: the Zap-bots fly faster than you can walk, purple ones see through your disguise, and the aliens never sleep. Find the five lost shards of Nimbo's Star Lantern to win.
 
+## Klank, the robot planet
+
+Once the Star Lantern is lit, your ship can fly to Klank, where the Overbot builds every Zap-bot in the galaxy. It is much harder than Zibbo and Frozzle, and there is nothing to collect. Instead you have a mission in three steps:
+
+1. **Get in.** The Overbot's Core sits inside the walled Bolt Works. Its doors, and the Core itself, are guarded by laser beams that blink on and off (they flicker just before they switch on). A laser zaps you like a Zap-bot does.
+2. **Hack the Overbot.** Press E at its console. The hack takes 12 seconds, and nobody may see you while you do it: not a Zap-bot, not an alien, not a camera. Being seen knocks the hack back and raises the alarm. Stepping away pauses it.
+3. **Get out.** When the hack finishes, LOCKDOWN: you have 60 seconds to get back to your ship. Every 5 seconds the Overbot tells the Zap-bots near you where you are, unless you are hiding. The Core's lasers switch off, but the door lasers flicker fast. If anything zaps you, or time runs out, the Overbot reboots and you hack it again.
+
+New dangers on Klank:
+
+- **Zap-bots hear you.** Walk (instead of sneaking) close to one and it turns to look.
+- **Security cameras** sweep back and forth. They see through disguises, but not through cloak fur or cable tangles, and a decoy balloon makes them stare at it.
+- Faster bots, more purple bots, and fewer hiding spots.
+
+Hover boots are a must for the escape (Zip sells them on Zibbo), and cloak fur, the decoy balloon or the bot taser get you through the hack. Beating Klank pays 400 star-bits and switches off the lasers and cameras for you.
+
 ## The Starway
 
 When the Star Lantern is lit, Nimbo gives you Portal star 1. Set it down in the middle of the Glowshroom Ring (north-east Frozzle) and a portal opens. Step through it to reach the Starway: a 3D side-scrolling platformer among the stars. Run and jump across floating islands to the portal on the far side.
@@ -56,6 +72,10 @@ On Frozzle:
 - **Bix** (frost beetle, Glim Camp): sells quiet paws, the decoy balloon, the bot taser (sneak up behind a Zap-bot and it freezes for 5 seconds; recharges in 20) and the heat shield.
 - **Pobble** (snow-mite, Glim Camp): buys snacks, fish and ember stones.
 
+On Klank:
+
+- **Sprocket** (a runaway cleaning robot, Sprocket's Den, north of the ship): explains the mission step by step, and buys snacks and gold bolts from the Scrap Heaps.
+
 ## Changing the game
 
 `index.html` is built from the pieces in `src/`. Edit those, never `index.html` itself:
@@ -64,7 +84,7 @@ On Frozzle:
 |---|---|
 | `src/page.html` | the page: top bar, dialog box, title and ending screens, touch buttons |
 | `src/style.css` | how the page looks |
-| `src/js/01-data.js` | both planets: maps, colours, friends, picnics, Zap-bot routes and how tough the guards are; snacks, gadgets, ship parts and shards |
+| `src/js/01-data.js` | all three planets: maps, colours, friends, picnics, Zap-bot routes and how tough the guards are, plus Klank's walls, lasers and cameras; snacks, gadgets, ship parts and shards |
 | `src/js/02-state.js` | saving and loading, switching planets, trees and rocks, helpers |
 | `src/js/03-input.js` | keyboard and touch controls, disguise, cloak, decoy and taser |
 | `src/js/04-update.js` | walking, Zap-bots, aliens, grabbing, fishing, mining |
@@ -73,6 +93,7 @@ On Frozzle:
 | `src/js/07-draw-chars.js` | drawing the bear, aliens, Zap-bots, friends, snacks, shards, the decoy |
 | `src/js/08-tutorial.js` | the step-by-step tutorial and its arrow |
 | `src/js/09-online.js` | playing together: the Firebase connection, other bears, names, fur colours, quick chat, the shared world (bots, aliens, snacks), trading, the shared clock |
+| `src/js/10-klank.js` | Klank: laser beams, security cameras, bots that hear you, hacking the Overbot, the lockdown escape, Sprocket |
 | `src/js/10-starway.js` | Portal star 1, the portal in the Glowshroom Ring, and the Starway: its 3D renderer, the bear's running and jumping, the level map |
 | `src/js/11-main.js` | each frame, the top bar, the title screen, the game loop, starting up |
 

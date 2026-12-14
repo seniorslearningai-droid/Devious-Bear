@@ -1,5 +1,6 @@
 // Talking to friends. Zibbo: Zip's shop, Glorp's snack shack, Mossa's hints. Frozzle: Bix's gizmos,
-// Pobble's cocoa hut and Nimbo's Star Lantern. Tik repairs the ship; once it works you fly it between planets.
+// Pobble's cocoa hut and Nimbo's Star Lantern. Klank: Sprocket (see 10-klank.js). Tik repairs the ship;
+// once it works you fly it between planets.
 function openDialog(id) {
   R.dialog = id; R.fishing = null;
   if (id !== 'trade') { S.talked[id] = (S.talked[id] || 0) + 1; tutEvent('talk:' + id); }
@@ -41,6 +42,7 @@ function renderDialog(extra) {
       { label: 'What do the gadgets do?', fn: () => renderDialog('The disguise fools the Zap-bots. Hover boots make you fast. Cloak fur makes you see-through for a moment. And a jet pack carries you over the goo river. Zip sells them all.') },
     ]);
   } else if (id === 'nimbo') nimboDialog(extra);
+  else if (id === 'sprocket') sprocketDialog(extra);
   else if (id === 'tik') tikDialog(extra);
   else if (id === 'ship') shipDialog(extra);
   else if (id === 'trade') tradeDialog(extra);
@@ -117,12 +119,15 @@ function tikDialog(extra) {
       : 'Beep boop! The ship works! The radio hears a call for help from an icy planet called Frozzle. Climb into the ship whenever you\'re ready to fly there.')
     : `Beep! Repair report. ${list}. ${fixed.length + found.length < 3 ? 'Ask Mossa where to look.' : ''}`), opts);
 }
-// the fixed ship: fly to the other planet
+// the fixed ship: fly to another planet. Klank's call for help only comes once the Star Lantern is lit
 function shipDialog(extra) {
-  const go = P.id === 0
-    ? { label: 'Fly to planet Frozzle', sub: S.seen2 ? 'Back to the icy planet' : 'Tougher guards and five lost lantern shards', buy: true, fn: () => travel(1) }
-    : { label: 'Fly back to Zibbo', sub: 'Visit Zip, Glorp, Mossa and Tik', buy: true, fn: () => travel(0) };
-  say(extra || 'The engine hums and the lights blink. Your ship is ready to fly. Where to?', [go]);
+  const trips = [
+    { label: 'Fly to Zibbo', sub: 'Visit Zip, Glorp, Mossa and Tik', buy: true, fn: () => travel(0) },
+    { label: 'Fly to planet Frozzle', sub: S.seen2 ? 'Back to the icy planet' : 'Tougher guards and five lost lantern shards', buy: true, fn: () => travel(1) },
+    S.won ? { label: 'Fly to planet Klank', sub: S.seen3 ? 'Back to the robot planet' : 'The robot planet, where Zap-bots are built. The hardest of all!', buy: true, fn: () => travel(2) }
+      : { label: 'Planet Klank', sub: 'Light the Star Lantern on Frozzle first', off: true, fn: () => {} },
+  ].filter((_, i) => i !== P.id);
+  say(extra || 'The engine hums and the lights blink. Your ship is ready to fly. Where to?', trips);
 }
 function install() {
   const ks = partsOn(0);
@@ -145,7 +150,13 @@ function travel(to) {
   if (to === 1 && !S.seen2) {
     S.seen2 = true;
     showCard('Planet Frozzle', 'Brrr! You land your ship on an icy planet with a bubbling lava river. The Zap-bots here fly faster than you can walk, and the purple ones see right through your disguise. The aliens never sleep, and they see further too. Find Nimbo the cloud-whale in Glim Camp, just north of the ship.', 'Let\'s go');
-  } else toast(to ? 'Whoosh! Back on chilly Frozzle.' : 'Whoosh! Back on cosy Zibbo.', 3);
+  } else if (to === 2 && !S.seen3) {
+    S.seen3 = true;
+    showCard('Planet Klank', 'Clank, whirr, beep! You land on a planet of factories, where the Overbot builds every Zap-bot in the galaxy. ' +
+      'This is the hardest planet of all. The bots here are faster still, and they HEAR you: walk near one and it turns to look, so sneak. ' +
+      'Laser beams blink on and off, and security cameras see right through disguises. There\'s nothing to collect: your mission is to switch off the Overbot. ' +
+      'Find Sprocket, a little runaway cleaning robot, just north of your ship.', 'Let\'s go');
+  } else toast(['Whoosh! Back on cosy Zibbo.', 'Whoosh! Back on chilly Frozzle.', 'Whoosh! Back on clanky Klank. Sneak carefully!'][to], 3);
   save();
 }
 // a big card over the game: the ship is fixed, a new planet, you won
@@ -176,7 +187,7 @@ function giveShards() {
   const left = ks.filter(k => S.parts[k] !== 'fixed').length;
   if (!left && !S.won) {
     S.won = true; save(); closeDialog();
-    showCard('You won!', 'Nimbo clicks the last shard into place and the Star Lantern blazes. Warm light spreads across Frozzle, the frost melts off every roof, and even Boss Blorb comes out to warm up. You beat Devious Bear! Talk to Nimbo again: the lantern has made something magical for you.');
+    showCard('You won!', 'Nimbo clicks the last shard into place and the Star Lantern blazes. Warm light spreads across Frozzle, the frost melts off every roof, and even Boss Blorb comes out to warm up. Talk to Nimbo again: the lantern has made something magical for you. And listen: your ship\'s radio is crackling. Someone on the robot planet Klank needs help!');
     return;
   }
   save();
@@ -185,7 +196,8 @@ function giveShards() {
 
 function hint() {
   const o = S.owned, p = S.parts;
-  if (S.won) return 'You lit the Star Lantern on Frozzle! All of Zibbo is proud of you, little bear.';
+  if (S.klank.done) return 'You switched off the Overbot on Klank! You\'re the sneakiest bear in the galaxy, little one.';
+  if (S.won) return 'You lit the Star Lantern on Frozzle! Now there\'s a call for help from planet Klank, where the Zap-bots are built. It\'s the hardest planet of all: take every gadget you can get, especially hover boots.';
   if (S.shipFixed) return 'Your ship is fixed! Climb in and fly to the icy planet Frozzle, where someone needs help. Its guards are much tougher, so hover boots and cloak fur from Zip will help a lot.';
   if (partsOn(0).some(k => p[k] === 'found')) return 'You have a ship part! Take it to Tik at your ship, just over there.';
   if (S.pouch.length && S.coins < 30) return 'Glorp in Friend Hollow, just north of here, will buy those for star-bits.';

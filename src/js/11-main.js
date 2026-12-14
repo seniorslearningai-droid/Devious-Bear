@@ -7,12 +7,13 @@ function render() {
   ctx.fillStyle = P.look.void; ctx.fillRect(0, 0, cam.w, cam.h);
   ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
 
-  drawGround(); drawWater(); drawGrass(); drawFence();
+  drawGround(); drawBelts(); drawWater(); drawGrass(); drawFence(); drawWalls();
   R.picnics.forEach(p => visible(p.x, p.y) && drawPicnic(p));
   ctx.font = '400 30px "Lilita One", Nunito, sans-serif'; ctx.textAlign = 'center';
   ZONES.forEach(z => { ctx.fillStyle = z.ink || P.look.label; ctx.fillText(z.name, z.x + z.w / 2, z.ly || z.y + 46); });
   ctx.fillStyle = P.look.label; ctx.fillText(LAKE.name, LAKE.x + 60, LAKE.y + LAKE.ry + 58);
   R.bots.forEach(drawBotCone);
+  if (P.cams) P.cams.forEach(drawCamCone);
 
   // everything that stands up, drawn back to front
   const list = [];
@@ -29,6 +30,7 @@ function render() {
   add(SHIP.y + 20, SHIP.x, drawShip);
   if (P.lantern) add(P.lantern.y, P.lantern.x, drawLantern);
   portalAdd(add);
+  klankAdd(add);   // Klank's lasers, cameras and the Overbot
   if (R.decoy) add(R.decoy.y, R.decoy.x, () => drawDecoy(R.decoy));
   FRIENDS.forEach(f => add(f.y, f.x, () => { shadow(f.x, f.y, 18, 6); drawFriend(ctx, f.id, f.x, f.y); }));
   R.bots.forEach(b => add(b.y + 1, b.x, () => drawBot(b)));
@@ -67,13 +69,14 @@ function render() {
     }
     FRIENDS.forEach(f => glows.push([f.x, f.y - 20, 70, 'rgba(255,240,200,.3)']));
     portalGlows(glows);
+    klankGlows(glows);
     R.bots.forEach(b => glows.push([b.x, b.y - 30, 60, b.mode === 'chase' ? 'rgba(255,80,80,.5)' : 'rgba(255,230,90,.45)']));
     spots.forEach(k => glows.push([PARTS[k].x, PARTS[k].y - 20, 90, 'rgba(216,242,106,.5)']));
   }
   drawNight(glows);
   if (darkness()) { // keep the Zap-bot light easy to see after dark
     ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
-    ctx.globalAlpha = 0.6; R.bots.forEach(drawBotCone); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.6; R.bots.forEach(drawBotCone); if (P.cams) P.cams.forEach(drawCamCone); ctx.globalAlpha = 1;
   }
   ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
   netLabels();
@@ -90,6 +93,7 @@ function render() {
     ctx.fillStyle = '#fff7ea'; ctx.fillText('E', sx - tw / 2 + 15, sy + 4); ctx.fillText(t.label, sx + 10, sy + 4);
   }
   if (R.playing) { tutArrow(); netEdgeMarkers(); }
+  drawLockdown();
   if (R.caughtFlash > 0) { ctx.fillStyle = `rgba(255,255,255,${R.caughtFlash / 1.2})`; ctx.fillRect(0, 0, cam.w, cam.h); }
 }
 
@@ -99,6 +103,7 @@ function hud() {
   const p = (S.time % DAY_LEN) / DAY_LEN;
   const time = p < 0.55 ? 'Day' : p < 0.62 ? 'Dusk' : p < 0.94 ? 'Night' : 'Dawn';
   const ks = partsOn(P.id), parts = ks.filter(k => S.parts[k] === 'fixed').length;
+  const goal = onKlank() ? klankStatus() : `${parts}/${ks.length}`;   // Klank has a mission instead of things to find
   // chips for the gadgets you switch on yourself
   const gad = GADGETS.filter(g => S.owned[g.id] && g.key).map(g => {
     if (g.id === 'disguise') return `<span class="gad${disguised() ? ' on' : ''}">Disguise ${disguised() ? 'on' : R.t < R.disguiseBlownUntil ? 'fixing' : 'off'} (Q)</span>`;
@@ -108,15 +113,15 @@ function hud() {
     return '';
   }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '') + (S.stars[1] === 'have' ? '<span class="gad on">Portal star 1</span>' : '');
   const online = !S.online || NET.status === 'off' ? '' : NET.status === 'error' ? 'off' : netOnline() ? String(NET.others.size + 1) : '...';
-  const key = [S.coins, pouchUsed(), capacity(), P.id, parts, time, gad, online].join('|');
+  const key = [S.coins, pouchUsed(), capacity(), P.id, goal, time, gad, online].join('|');
   if (key === lastHud) return;
   lastHud = key;
   $('sCoins').textContent = S.coins;
   $('sPouch').textContent = `${pouchUsed()}/${capacity()}`;
-  $('sParts').textContent = `${parts}/${ks.length}`;
-  $('sParts').dataset.label = P.id ? 'Lantern shards' : 'Ship parts';
-  $('sParts').dataset.short = P.id ? ' shards' : ' parts';
-  $('sParts').title = P.id ? 'Star Lantern shards' : 'Ship parts';
+  $('sParts').textContent = goal;
+  $('sParts').dataset.label = ['Ship parts', 'Lantern shards', 'Mission'][P.id];
+  $('sParts').dataset.short = [' parts', ' shards', ''][P.id];
+  $('sParts').title = ['Ship parts', 'Star Lantern shards', 'Your mission: switch off the Overbot'][P.id];
   $('sTime').textContent = time;
   $('gadgets').innerHTML = gad;
   $('tDis').hidden = !S.owned.disguise; $('tCloak').hidden = !S.owned.cloak; $('tDecoy').hidden = !S.owned.decoy; $('tTaser').hidden = !S.owned.taser;
@@ -145,6 +150,8 @@ function play() {
   if (S.tut == null && P.id === 0 && !S.talked.mossa) toast('Walk over to Mossa the snail and press E to say hello.', 5);
   if (P.id === 1 && !S.talked.nimbo) toast('Find Nimbo the cloud-whale in Glim Camp, just north of the ship.', 5);
   else if (P.id === 1 && S.won && !S.stars[1]) toast('Nimbo has something magical for you in Glim Camp.', 5);
+  else if (S.won && !S.seen3 && P.id !== 2) toast('Your ship\'s radio is picking up a call for help from planet Klank!', 5);
+  if (P.id === 2 && !S.talked.sprocket) toast('Find Sprocket, the little cleaning robot, just north of your ship.', 5);
 }
 // title card buttons: a new player picks tutorial or not; a returning player can continue or replay it
 let newPlayer = true;
