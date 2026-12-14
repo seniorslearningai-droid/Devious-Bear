@@ -82,7 +82,7 @@ kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(
  #touch{display:block}
  #stick{position:absolute;left:18px;bottom:22px;width:128px;height:128px;border-radius:50%;background:rgba(15,59,58,.45);border:3px solid rgba(255,247,234,.35);touch-action:none}
  #knob{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:rgba(255,247,234,.75)}
- #tbtns{position:absolute;right:14px;bottom:18px;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:220px}
+ #tbtns{position:absolute;right:14px;bottom:18px;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:208px}
  #tbtns button{min-height:52px;font-size:14px;padding:0 8px;background:rgba(15,59,58,.8);border:2px solid var(--line)}
  #tbtns #tAct{grid-column:span 2;background:var(--accent);border-color:var(--accent)}
  #tbtns button.on{border-color:var(--lime);color:var(--lime)}

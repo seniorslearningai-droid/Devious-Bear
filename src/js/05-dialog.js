@@ -70,6 +70,7 @@ function buy(g) {
     jet: 'Just walk into the goo river and you\'ll fly over it.', rod: 'Go to the dock on the lake and press E.',
     boots: 'Zoom zoom!', pouch: 'Room for 8 things now.', magnet: 'Snacks will jump to you from further away.',
     paws: 'Sneak, sneak, sneak!', decoy: 'Press F (or the Decoy button) to let it go.',
+    taser: 'Sneak up behind a Zap-bot and press R (or the Taser button). Never from the front: it sees you coming!',
     shield: 'Walk into the lava river and the bubble keeps you cool.',
   }[g.id];
   renderDialog(`One ${g.name.toLowerCase()}, coming up! ${how}`);
@@ -214,7 +215,7 @@ function hint2() {
   if (p.market === 'lost') return 'One shard sits in front of a stall in the middle of the Frost Market. Wait until the stall keeper looks away, then sneak in. If anyone sees you reach for it, it gets snatched back.';
   if (p.pocket === 'lost') return 'Captain Grumm, the big guard in the helmet, carries a shard. Grumm marches around the Frost Market and below the fort. Sneak up from behind and press E.';
   if (p.night === 'lost') return 'The Moon shard only shows up at night, in the middle of the Glowshroom Ring in the north-east. The night owls there stay awake, so watch where they look.';
-  if (p.vault === 'lost') return 'Boss Blorb keeps a shard in the vault up north. Purple Zap-bots guard it, and they see right through disguises. Cloak fur from Zip or a decoy balloon from Bix will help you slip in.';
+  if (p.vault === 'lost') return 'Boss Blorb keeps a shard in the vault up north. Purple Zap-bots guard it, and they see right through disguises. Cloak fur from Zip, or a decoy balloon or bot taser from Bix, will help you slip in.';
   if (!o.shield) return 'The last shard is in the Fire Fields, across the lava river to the west. Only Bix\'s heat shield gets you across: 220 star-bits.';
   if (p.lava === 'lost') return 'Walk across the lava with your heat shield. The Fire shard is deep in the Fire Fields, and a purple Zap-bot guards it. Ember stones there sell for a lot.';
   return 'Keep looking, little bear!';
@@ -226,4 +227,5 @@ const TIPS2 = [
   'Zap-bots here fly faster than a walking bear. Hover boots, frost ferns or cloak fur will get you away.',
   'Frost ferns hide you just like glow-grass on Zibbo. Sneak inside one and nobody can see you.',
   'Quiet paws from Bix let you sneak almost as fast as you walk.',
+  'Bix\'s bot taser freezes a Zap-bot for 5 seconds, but only if you sneak up behind it.',
 ];

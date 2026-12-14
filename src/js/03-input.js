@@ -24,6 +24,7 @@ addEventListener('keydown', e => {
   if (k === 'q') toggleDisguise();
   if (k === ' ') useCloak();
   if (k === 'f') useDecoy();
+  if (k === 'r') useTaser();
   if (k === 't') chatMenu();
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -61,6 +62,7 @@ function inputDir() {
   $('tDis').addEventListener('click', toggleDisguise);
   $('tCloak').addEventListener('click', useCloak);
   $('tDecoy').addEventListener('click', useDecoy);
+  $('tTaser').addEventListener('click', useTaser);
   $('tChat').addEventListener('click', () => chatMenu());
 }
 
@@ -84,4 +86,24 @@ function useDecoy() {
   R.decoy = { x: clamp(S.x + R.dir * 40, 40, W - 40), y: S.y + 6, until: R.t + 7 };
   R.decoyReady = R.t + 25;
   toast('Pop! A bear balloon. Everyone nearby stares at it. Sneak away!', 2.5);
+}
+// the bot taser: sneak up behind a Zap-bot and it freezes for a few seconds. From the front it
+// sees you coming, so it doesn't work.
+const TASE_SECS = 5, TASE_RECHARGE = 20, TASE_REACH = 80;
+function behind(b) {
+  const d = Math.atan2(S.y - b.y, S.x - b.x) - b.a;
+  return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 1.8;   // anywhere in the back half, give or take
+}
+function useTaser() {
+  if (!S.owned.taser) return toast('Bix on planet Frozzle sells a bot taser.');
+  if (R.t < R.taserReady) return toast(`The taser is still charging. Ready in ${Math.ceil(R.taserReady - R.t)} seconds.`);
+  const near = R.bots.filter(b => b.mode !== 'stun' && dist(b.x, b.y, S.x, S.y) < TASE_REACH)
+    .sort((p, q) => dist(p.x, p.y, S.x, S.y) - dist(q.x, q.y, S.x, S.y));
+  if (!near.length) return toast('Sneak up close behind a Zap-bot, then use the taser.');
+  const b = near.find(behind);
+  if (!b) return toast('Get behind it! A Zap-bot sees the taser coming from the front.');
+  R.taserReady = R.t + TASE_RECHARGE;
+  R.zapFx = { b, until: R.t + 0.35 };
+  stun(b);
+  toast(`Bzzt! The Zap-bot is frozen for ${TASE_SECS} seconds. Go!`, 2.5);
 }

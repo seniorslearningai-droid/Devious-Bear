@@ -10,7 +10,7 @@ Play it online at https://seniorslearningai-droid.github.io/Devious-Bear/ or dou
 
 New players can start with a short tutorial or skip it. You can replay the tutorial any time from the Menu.
 
-Keys: WASD or arrows to walk, Shift to sneak, E to grab, talk or fish, Q for the disguise, Space for the cloak, F for the decoy balloon, T for quick chat. On a phone or tablet, use the on-screen stick and buttons.
+Keys: WASD or arrows to walk, Shift to sneak, E to grab, talk or fish, Q for the disguise, Space for the cloak, F for the decoy balloon, R for the bot taser, T for quick chat. On a phone or tablet, use the on-screen stick and buttons.
 
 ## Playing together
 
@@ -20,7 +20,7 @@ Press T (or the Chat button) to say something. Chat is a set of friendly phrases
 
 To trade, walk up to another bear and press E (or Grab / Talk). Pick a snack from your pouch, then pick what you'd like from theirs, or give it as a present. They answer with Trade or No thanks (Y or N on a keyboard). Your snack is set aside until they answer, and comes back if they say no or don't answer within 30 seconds.
 
-Everyone on the same planet shares one world. The Zap-bots and aliens move the same way on every screen, and a Zap-bot chases whichever bear it sees: when one turns red, everyone sees it, and it can zap any of you. A snack or crystal one bear takes disappears for everybody until it grows back. Decoy balloons fool the bots for everyone, and an alien who spots you calls the bots on you, wherever they are.
+Everyone on the same planet shares one world. The Zap-bots and aliens move the same way on every screen, and a Zap-bot chases whichever bear it sees: when one turns red, everyone sees it, and it can zap any of you. A snack or crystal one bear takes disappears for everybody until it grows back. Decoy balloons fool the bots for everyone, a tased Zap-bot freezes on every screen, and an alien who spots you calls the bots on you, wherever they are.
 
 Everyone online shares one clock, so day and night come at the same time for all players.
 
@@ -40,7 +40,7 @@ On Zibbo:
 On Frozzle:
 
 - **Nimbo** (cloud-whale, Glim Camp): looks after the Star Lantern and tells you where the shards are.
-- **Bix** (frost beetle, Glim Camp): sells quiet paws, the decoy balloon and the heat shield.
+- **Bix** (frost beetle, Glim Camp): sells quiet paws, the decoy balloon, the bot taser (sneak up behind a Zap-bot and it freezes for 5 seconds; recharges in 20) and the heat shield.
 - **Pobble** (snow-mite, Glim Camp): buys snacks, fish and ember stones.
 
 ## Changing the game
@@ -53,7 +53,7 @@ On Frozzle:
 | `src/style.css` | how the page looks |
 | `src/js/01-data.js` | both planets: maps, colours, friends, picnics, Zap-bot routes and how tough the guards are; snacks, gadgets, ship parts and shards |
 | `src/js/02-state.js` | saving and loading, switching planets, trees and rocks, helpers |
-| `src/js/03-input.js` | keyboard and touch controls, disguise, cloak and decoy |
+| `src/js/03-input.js` | keyboard and touch controls, disguise, cloak, decoy and taser |
 | `src/js/04-update.js` | walking, Zap-bots, aliens, grabbing, fishing, mining |
 | `src/js/05-dialog.js` | talking to friends, the shops, hints, flying between planets, the endings |
 | `src/js/06-draw-world.js` | drawing the ground, river, lake, buildings, trees, the Star Lantern, night |

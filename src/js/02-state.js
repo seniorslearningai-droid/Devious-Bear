@@ -42,7 +42,7 @@ const R = {
   t: 0, dir: 1, walk: 0, moving: false, sneak: false, sneakToggle: false,
   disguise: false, disguiseBlownUntil: 0, cloakUntil: 0, cloakReady: 0,
   fishing: null, dialog: null, caughtFlash: 0, flying: false, shielded: false, playing: false,
-  decoy: null, decoyReady: 0, riverHintAt: 0, chatOpen: false, trade: null,
+  decoy: null, decoyReady: 0, taserReady: 0, tase: null, zapFx: null, riverHintAt: 0, chatOpen: false, trade: null,
   bots: [], walkers: [], picnics: [], stalls: [], crystals: [], trees: [], rocks: [],
 };
 const capacity = () => S.owned.pouch ? 8 : 3;

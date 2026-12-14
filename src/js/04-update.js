@@ -62,7 +62,7 @@ function botRange(b) {
 }
 // can this bot see this bear? e is a bear from simBears(): where it is and how it's hiding
 function botSeesBear(b, e) {
-  if (e.hid || b.mode === 'decoy') return false;
+  if (e.hid || b.mode === 'decoy' || b.mode === 'stun') return false;
   const onIt = b.mode === 'chase' && b.target === e.id;
   if (e.dis && !onIt && !b.seek) return false;
   const dd = dist(b.x, b.y, e.x, e.y);
@@ -94,10 +94,12 @@ function updateBots(dt) {
   // a new decoy balloon turns every bot near it; when it pops they look around
   for (const d of ds) if (!R.pulled.has(d.key)) {
     R.pulled.add(d.key);
-    for (const b of R.bots) if (dist(b.x, b.y, d.x, d.y) < 450) { b.mode = 'decoy'; b.decoy = d.key; }
+    for (const b of R.bots) if (b.mode !== 'stun' && dist(b.x, b.y, d.x, d.y) < 450) { b.mode = 'decoy'; b.decoy = d.key; }
   }
   for (const b of R.bots) if (b.mode === 'decoy' && !ds.some(d => d.key === b.decoy)) { b.mode = 'search'; b.wait = 1.5; }
   for (const b of R.bots) {
+    // a tased bot stays frozen, then looks around, still a bit dizzy
+    if (b.mode === 'stun') { b.stun -= dt; if (b.stun <= 0) { b.mode = 'search'; b.wait = 2; } continue; }
     // keep after the bear it's chasing while it can see it, otherwise go for the nearest bear it sees
     const sees = bears.filter(e => botSeesBear(b, e));
     const seen = sees.find(e => b.mode === 'chase' && e.id === b.target) ||
@@ -137,9 +139,14 @@ function zap(e) {
   NET.zappedAt.set(e.id, Date.now());
   if (e.me) caught(); else netZap(e.uid);
 }
+// a bot got tased: it freezes. Online, the game that moves the bots is told, so it freezes for everyone
+function stun(b) {
+  if (shared() && !simHost()) { netTase(R.bots.indexOf(b)); b.held = R.t + 1; }   // held: stays frozen here until that game hears
+  b.mode = 'stun'; b.stun = TASE_SECS; b.target = '';
+}
 function alarm(msg) {
   if (shared() && !simHost()) netAlarm();   // ask the game that moves the bots to send them
-  else for (const b of R.bots) if (dist(b.x, b.y, S.x, S.y) < 650) { b.mode = 'chase'; b.target = myId(); b.lastX = S.x; b.lastY = S.y; b.lost = 0; }
+  else for (const b of R.bots) if (b.mode !== 'stun' && dist(b.x, b.y, S.x, S.y) < 650) { b.mode = 'chase'; b.target = myId(); b.lastX = S.x; b.lastY = S.y; b.lost = 0; }
   if (disguised()) { R.disguise = false; R.disguiseBlownUntil = R.t + 15; msg += ' Your disguise fell off!'; }
   toast(msg, 3);
 }
@@ -189,7 +196,7 @@ function updateAliens(dt) {
 }
 function witnessed() {
   return aliens().some(a => alienSees(a, P.diff.witness)) ||
-    R.bots.some(b => b.mode !== 'decoy' && !hidden() && dist(b.x, b.y, S.x, S.y) < botRange(b));
+    R.bots.some(b => b.mode !== 'decoy' && b.mode !== 'stun' && !hidden() && dist(b.x, b.y, S.x, S.y) < botRange(b));
 }
 
 // ---- E: grab, talk, fish, mine ----

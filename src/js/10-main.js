@@ -35,6 +35,7 @@ function render() {
   const alpha = cloaked() ? 0.28 + Math.sin(R.t * 12) * 0.06 : hidden() ? 0.55 : 1;
   add(S.y, S.x, () => drawBear(ctx, S.x, S.y, { alpha }));
   list.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
+  drawTaseFx();
 
   // fishing bobber
   if (R.fishing) {
@@ -100,6 +101,7 @@ function hud() {
   const gad = GADGETS.filter(g => S.owned[g.id] && g.key).map(g => {
     if (g.id === 'disguise') return `<span class="gad${disguised() ? ' on' : ''}">Disguise ${disguised() ? 'on' : R.t < R.disguiseBlownUntil ? 'fixing' : 'off'} (Q)</span>`;
     if (g.id === 'cloak') return `<span class="gad${cloaked() ? ' on' : R.t < R.cloakReady ? ' wait' : ''}">Cloak ${cloaked() ? 'on' : R.t < R.cloakReady ? Math.ceil(R.cloakReady - R.t) + 's' : 'ready'} (Space)</span>`;
+    if (g.id === 'taser') return `<span class="gad${R.t < R.taserReady ? ' wait' : ''}">Taser ${R.t < R.taserReady ? Math.ceil(R.taserReady - R.t) + 's' : 'ready'} (R)</span>`;
     if (g.id === 'decoy') return `<span class="gad${R.decoy ? ' on' : R.t < R.decoyReady ? ' wait' : ''}">Decoy ${R.decoy ? 'out' : R.t < R.decoyReady ? Math.ceil(R.decoyReady - R.t) + 's' : 'ready'} (F)</span>`;
     return '';
   }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '');
@@ -115,7 +117,7 @@ function hud() {
   $('sParts').title = P.id ? 'Star Lantern shards' : 'Ship parts';
   $('sTime').textContent = time;
   $('gadgets').innerHTML = gad;
-  $('tDis').hidden = !S.owned.disguise; $('tCloak').hidden = !S.owned.cloak; $('tDecoy').hidden = !S.owned.decoy;
+  $('tDis').hidden = !S.owned.disguise; $('tCloak').hidden = !S.owned.cloak; $('tDecoy').hidden = !S.owned.decoy; $('tTaser').hidden = !S.owned.taser;
   $('sOnline').hidden = !online; $('sOnline').textContent = online;
   $('sOnline').title = online === 'off' ? 'Online play isn\'t working right now' : 'Bears playing on this planet, you included';
   $('tChat').hidden = !netOnline();

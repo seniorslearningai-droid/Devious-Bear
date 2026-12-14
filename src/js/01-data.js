@@ -35,7 +35,7 @@ const FURS = [
   { name: 'Moon',     body: '#6f7fa8', belly: '#a9b6d6', feet: '#525f85', ear: '#e3b0c8', muzzle: '#b9c4e0' },
 ];
 
-// gadgets: Zip sells the first seven on Zibbo, Bix sells the last three on Frozzle
+// gadgets: Zip sells the first seven on Zibbo, Bix sells the last four on Frozzle
 const GADGETS = [
   { id: 'disguise', shop: 'zip', name: 'Alien disguise', cost: 30,  key: 'Q',
     about: 'Goggles and wiggly antennae. Zap-bots and aliens think you are a local, unless they see you grab something.' },
@@ -55,6 +55,8 @@ const GADGETS = [
     about: 'Fluffy frost socks. Sneak almost as fast as you walk.' },
   { id: 'decoy',    shop: 'bix', name: 'Decoy balloon',  cost: 180, key: 'F',
     about: 'A bear-shaped balloon. Every Zap-bot and alien nearby stares at it for 7 seconds. Refills in 25 seconds.' },
+  { id: 'taser',    shop: 'bix', name: 'Bot taser',      cost: 200, key: 'R',
+    about: 'Sneak up behind a Zap-bot and tase it. It freezes for 5 seconds. Only works from behind! Recharges in 20 seconds.' },
   { id: 'shield',   shop: 'bix', name: 'Heat shield',    cost: 220, key: '',
     about: 'A frosty bubble that keeps you cool. Walk right across the lava river to the Fire Fields.' },
 ];

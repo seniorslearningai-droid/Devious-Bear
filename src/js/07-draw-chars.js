@@ -82,7 +82,7 @@ function drawAlien(a, sitting) {
 
 // yellow light: a normal Zap-bot. Purple light: a seeker that sees through your disguise
 function drawBotCone(b) {
-  if (!visible(b.x, b.y, 300)) return;
+  if (b.mode === 'stun' || !visible(b.x, b.y, 300)) return;
   const r = botRange(b), chase = b.mode === 'chase', cone = P.diff.cone;
   ctx.fillStyle = chase ? 'rgba(255,80,80,.22)' : b.mode === 'decoy' ? 'rgba(255,158,199,.16)'
     : b.seek ? 'rgba(190,120,255,.3)' : disguised() ? 'rgba(160,255,200,.12)' : 'rgba(255,230,90,.28)';
@@ -91,16 +91,48 @@ function drawBotCone(b) {
   ctx.fill();
 }
 function drawBot(b) {
-  const hov = Math.sin(R.t * 3 + b.id) * 3, y = b.y - 26 + hov;
+  const stunned = b.mode === 'stun', hov = stunned ? 7 : Math.sin(R.t * 3 + b.id) * 3, y = b.y - 26 + hov;
   shadow(b.x - 4, b.y, 18, 6);
   ctx.fillStyle = b.seek ? '#6a52a0' : '#7d8aa0'; ctx.beginPath(); ctx.ellipse(b.x, y + 4, 24, 9, 0, 0, 7); ctx.fill();
   ctx.fillStyle = b.seek ? '#a993dc' : '#c9d3df'; ctx.beginPath(); ctx.ellipse(b.x, y, 24, 9, 0, 0, 7); ctx.fill();
   ctx.fillStyle = b.seek ? '#d9ccf5' : '#e8eef5'; ctx.beginPath(); ctx.ellipse(b.x, y - 4, 14, 14, 0, Math.PI, 0); ctx.fill();
-  const col = b.mode === 'chase' ? '#ff5050' : b.mode === 'search' ? '#ffb347' : b.mode === 'decoy' ? '#ff9ec7' : b.seek ? '#d29bff' : '#ffe65a';
+  const col = stunned ? (Math.sin(R.t * 25) > 0 ? '#9fe6ff' : '#4a5a6e') : b.mode === 'chase' ? '#ff5050' : b.mode === 'search' ? '#ffb347' : b.mode === 'decoy' ? '#ff9ec7' : b.seek ? '#d29bff' : '#ffe65a';
   ctx.fillStyle = col; ctx.beginPath(); ctx.arc(b.x + Math.cos(b.a) * 6, y - 8 + Math.sin(b.a) * 2, 5, 0, 7); ctx.fill();
   ctx.strokeStyle = '#7d8aa0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x, y - 18); ctx.lineTo(b.x, y - 26); ctx.stroke();
   ctx.fillStyle = col; ctx.beginPath(); ctx.arc(b.x, y - 27, 3, 0, 7); ctx.fill();
   if (b.mode === 'search') { ctx.fillStyle = '#ffb347'; ctx.font = '900 22px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', b.x, y - 34); }
+  if (stunned) sparks(b.x, y - 4, 3, b.id);
+}
+// little blue lightning bolts crackling around a tased bot
+function sparks(x, y, n, seed) {
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (let k = 0; k < n; k++) {
+    if (Math.sin(R.t * 19 + k * 2.3 + seed) < -0.2) continue;   // flicker
+    const a = R.t * 5 + k * (Math.PI * 2 / n) + seed;
+    ctx.beginPath();
+    for (let j = 0; j <= 3; j++) {
+      const r = 18 + j * 8, w = j % 2 ? Math.sin(R.t * 37 + k * 5 + j) * 0.3 : 0;
+      ctx[j ? 'lineTo' : 'moveTo'](x + Math.cos(a + w) * r * 1.25, y + Math.sin(a + w) * r * 0.75);
+    }
+    bolt();
+  }
+}
+// a crackly line: dark blue glow under a bright white core, so it shows on snow and on grass
+function bolt() {
+  ctx.strokeStyle = '#2a6fd6'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.strokeStyle = '#f4fdff'; ctx.lineWidth = 2; ctx.stroke();
+}
+// the taser's bolt, from your paw to the bot
+function drawTaseFx() {
+  const f = R.zapFx;
+  if (!f || R.t > f.until) return;
+  const x1 = S.x + R.dir * 14, y1 = S.y - 30, x2 = f.b.x, y2 = f.b.y - 26;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1);
+  for (let j = 1; j < 6; j++) {
+    const t = j / 6, off = Math.sin(R.t * 60 + j * 3) * 7;
+    ctx.lineTo(x1 + (x2 - x1) * t - (y2 - y1) / 60 * off, y1 + (y2 - y1) * t + (x2 - x1) / 60 * off);
+  }
+  ctx.lineTo(x2, y2); bolt();
 }
 
 function drawFriend(c, id, x, y) {

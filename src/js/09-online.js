@@ -90,7 +90,8 @@ function lookOf() {
   const p = myPose();
   return (p.dir < 0 ? 'l' : 'r') + p.fur + (p.moving ? 'm' : '') + (p.sneak ? 's' : '') + (p.disguise ? 'd' : '') +
     (p.boots ? 'b' : '') + (p.jet ? 'j' : '') + (p.flying ? 'f' : '') + (p.shielded ? 'h' : '') + (hidden() ? 'c' : '') +
-    (R.playing ? '' : 'z') + 'n';   // z: on the title screen, so the bots leave you alone. n: shares the world
+    (R.playing ? '' : 'z') + 'n' +   // z: on the title screen, so the bots leave you alone. n: shares the world
+    (R.tase && R.t < R.tase.until ? 'T' + R.tase.i + '.' + R.tase.n : '');   // T: you just tased bot i (n: when)
 }
 // send your bear about 6 times a second while it changes, and every 10 seconds to say you're still here
 function netSend(force) {
@@ -125,6 +126,8 @@ function netRead(all) {
     o.t = d.t; o.tx = d.x; o.ty = d.y;
     o.name = String(d.name || 'Bear').slice(0, 16);
     o.look = String(d.look || 'r0');
+    const ts = /T(\d{1,2})\.(\d{1,5})/.exec(o.look);
+    if (ts && ts[2] !== o.tase) { o.tase = ts[2]; if (NET.hosting) tasedBy(+ts[1], +ts[2]); }
     o.pouch = typeof d.pouch === 'string' ? d.pouch.split(',').filter(k => ITEMS[k]).slice(0, 8) : [];
     const dc = typeof d.decoy === 'string' ? d.decoy.split(',').map(Number) : [];
     o.decoy = dc.length === 2 && dc.every(Number.isFinite) ? { x: dc[0], y: dc[1] } : null;
@@ -173,8 +176,8 @@ function sayChat(i) {
 // When a bot catches a bear, the host tells that bear's game to beam it home. Playing alone or
 // offline, your own game does all of this, as before.
 const SIM_STALE = 2000;   // ms without news from the host before another game takes over
-const MODE_CODE = { patrol: 'p', chase: 'c', search: 's', return: 'r', decoy: 'd' };
-const MODE_NAME = { p: 'patrol', c: 'chase', s: 'search', r: 'return', d: 'decoy' };
+const MODE_CODE = { patrol: 'p', chase: 'c', search: 's', return: 'r', decoy: 'd', stun: 'z' };
+const MODE_NAME = { p: 'patrol', c: 'chase', s: 'search', r: 'return', d: 'decoy', z: 'stun' };
 const shared = () => netOnline() && NET.worldOn;
 const simHost = () => !shared() || NET.hosting;
 const myId = () => NET.uid ? NET.uid.slice(0, 8) : 'me';   // the short name bots use for your bear
@@ -280,8 +283,9 @@ function simRead(v) {
   rows(v.b).forEach((p, i) => {
     const b = R.bots[i];
     if (!b || p.length < 4) return;
-    b.tx = +p[0]; b.ty = +p[1]; b.ta = +p[2];
     const mode = MODE_NAME[p[3]] || 'patrol', target = p[4] || '';
+    if (b.held > R.t && mode !== 'stun') return;   // you just tased it: wait for the host to hear about it
+    b.tx = +p[0]; b.ty = +p[1]; b.ta = +p[2];
     if (mode === 'chase' && target === myId() && !(b.mode === 'chase' && b.target === target)) spotted();
     b.mode = mode; b.target = target;
   });
@@ -314,8 +318,18 @@ function alarmsRead(all) {
     if (!a || typeof a.t !== 'number' || (NET.alarmSeen.get(uid) || 0) >= a.t) continue;
     NET.alarmSeen.set(uid, a.t);
     if (!NET.hosting || uid === NET.uid || netNow() - a.t > 3000) continue;
-    for (const b of R.bots) if (dist(b.x, b.y, a.x, a.y) < 650) { b.mode = 'chase'; b.target = uid.slice(0, 8); b.lastX = a.x; b.lastY = a.y; b.lost = 0; }
+    for (const b of R.bots) if (b.mode !== 'stun' && dist(b.x, b.y, a.x, a.y) < 650) { b.mode = 'chase'; b.target = uid.slice(0, 8); b.lastX = a.x; b.lastY = a.y; b.lost = 0; }
   }
+}
+// you tased a bot: your bear's look says so for a few seconds, and the host freezes it
+function netTase(i) {
+  R.tase = { i, n: Math.floor(netNow() / 1000) % 100000, until: R.t + 3 };
+  netSend(true);
+}
+function tasedBy(i, n) {
+  const age = (Math.floor(netNow() / 1000) - n + 100000) % 100000, b = R.bots[i];
+  if (!b || age > 4 || b.mode === 'stun') return;
+  b.mode = 'stun'; b.stun = TASE_SECS - age; b.target = '';
 }
 // a bot caught another player's bear: tell their game
 function netZap(uid) {
