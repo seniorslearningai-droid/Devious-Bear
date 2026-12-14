@@ -10,8 +10,38 @@
           "x": { ".validate": "newData.isNumber()" },
           "y": { ".validate": "newData.isNumber()" },
           "look": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "pouch": { ".validate": "newData.isString() && newData.val().length <= 100" },
           "say": { ".validate": "newData.isString() && newData.val().length <= 60" },
           "sayAt": { ".validate": "newData.isNumber()" },
+          "t": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "offers": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".read": "auth != null && auth.uid === $from",
+          ".write": "auth != null && (auth.uid === $from || (auth.uid === $to && !newData.exists()))",
+          ".validate": "newData.hasChildren(['id', 'name', 'give', 'want', 't'])",
+          "id": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" },
+          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
+          "give": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" },
+          "want": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "t": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "answers": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && (auth.uid === $from || (auth.uid === $to && !newData.exists()))",
+          ".validate": "newData.hasChildren(['id', 'ok', 't'])",
+          "id": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" },
+          "ok": { ".validate": "newData.isBoolean()" },
           "t": { ".validate": "newData.isNumber()" },
           "$other": { ".validate": false }
         }

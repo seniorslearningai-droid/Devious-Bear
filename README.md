@@ -18,9 +18,13 @@ Everyone playing at the same time on the same planet sees each other's bears, wi
 
 Press T (or the Chat button) to say something. Chat is a set of friendly phrases, so nobody can type anything unkind.
 
-Each player keeps their own snacks, star-bits, gadgets and ship parts, and the guards chase only you. To play alone, untick "Play online" on the title screen.
+To trade, walk up to another bear and press E (or Grab / Talk). Pick a snack from your pouch, then pick what you'd like from theirs, or give it as a present. They answer with Trade or No thanks (Y or N on a keyboard). Your snack is set aside until they answer, and comes back if they say no or don't answer within 30 seconds.
 
-Online play uses the Firebase project `devious-bear` (Anonymous sign-in and a Realtime Database). Only where each bear is and how it looks is shared, under `players/<planet>/<player>`, and a bear disappears when its player closes the game. The database rules are in `database.rules.json`: paste them into Firebase console → Realtime Database → Rules if you ever change them.
+Everyone online shares one clock, so day and night come at the same time for all players.
+
+Each player keeps their own star-bits, gadgets and ship parts. To play alone, untick "Play online" on the title screen.
+
+Online play uses the Firebase project `devious-bear` (Anonymous sign-in and a Realtime Database). Only where each bear is, how it looks and what's in its pouch is shared, under `players/<planet>/<player>`, and a bear disappears when its player closes the game. Trade offers and answers go under `offers/` and `answers/`. The database rules are in `database.rules.json`: paste them into Firebase console → Realtime Database → Rules whenever they change. Trading stays hidden until the database has the rules that allow it.
 
 ## Friends
 
@@ -53,7 +57,7 @@ On Frozzle:
 | `src/js/06-draw-world.js` | drawing the ground, river, lake, buildings, trees, the Star Lantern, night |
 | `src/js/07-draw-chars.js` | drawing the bear, aliens, Zap-bots, friends, snacks, shards, the decoy |
 | `src/js/08-tutorial.js` | the step-by-step tutorial and its arrow |
-| `src/js/09-online.js` | playing together: the Firebase connection, other bears, names, fur colours, quick chat |
+| `src/js/09-online.js` | playing together: the Firebase connection, other bears, names, fur colours, quick chat, trading, the shared clock |
 | `src/js/10-main.js` | each frame, the top bar, the title screen, the game loop, starting up |
 
 The script files share one scope and load in name order, so keep the number prefixes.

@@ -2,13 +2,13 @@
 // Pobble's cocoa hut and Nimbo's Star Lantern. Tik repairs the ship; once it works you fly it between planets.
 function openDialog(id) {
   R.dialog = id; R.fishing = null;
-  S.talked[id] = (S.talked[id] || 0) + 1;
-  tutEvent('talk:' + id);
+  if (id !== 'trade') { S.talked[id] = (S.talked[id] || 0) + 1; tutEvent('talk:' + id); }
   $('dlg').hidden = false;
-  $('dlgName').textContent = id === 'ship' ? 'Your ship' : FRIENDS.find(f => f.id === id).name;
+  $('dlgName').textContent = id === 'ship' ? 'Your ship' : id === 'trade' ? R.trade.name : FRIENDS.find(f => f.id === id).name;
   const fc = $('face').getContext('2d');
   fc.clearRect(0, 0, 96, 96);
-  fc.save(); fc.translate(48, 62); fc.scale(1.6, 1.6); drawFriend(fc, id, 0, 0); fc.restore();
+  if (id === 'trade') tradeFace(fc);
+  else { fc.save(); fc.translate(48, 62); fc.scale(1.6, 1.6); drawFriend(fc, id, 0, 0); fc.restore(); }
   renderDialog();
 }
 function closeDialog() { R.dialog = null; $('dlg').hidden = true; save(); }
@@ -43,6 +43,7 @@ function renderDialog(extra) {
   } else if (id === 'nimbo') nimboDialog(extra);
   else if (id === 'tik') tikDialog(extra);
   else if (id === 'ship') shipDialog(extra);
+  else if (id === 'trade') tradeDialog(extra);
 }
 
 // Zip and Bix sell gadgets

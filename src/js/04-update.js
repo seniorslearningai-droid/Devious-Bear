@@ -189,6 +189,7 @@ function targets() {
   // Captain Grumm carries a shard: sneak up from behind
   R.walkers.forEach(w => { if (w.carries && S.parts[w.carries] === 'lost') list.push({ x: w.x, y: w.y, r: 50, label: 'Swipe ' + PARTS[w.carries].name, go: () => findPart(w.carries) }); });
   list.push({ x: FISH_SPOT.x, y: FISH_SPOT.y, r: 60, label: 'Fish', go: fish });
+  tradeTargets(list);   // other players' bears, to trade with
   return list;
 }
 function nearestTarget() {
@@ -202,7 +203,7 @@ function act() {
   if (t) t.go();
 }
 function addItem(k) {
-  if (S.pouch.length >= capacity()) { toast('Your pouch is full. Sell snacks to Glorp in Friend Hollow.'); return false; }
+  if (pouchFull()) { toast('Your pouch is full. Sell snacks to Glorp in Friend Hollow.'); return false; }
   S.pouch.push(k); return true;
 }
 function grab(slot, wait) {
@@ -210,7 +211,7 @@ function grab(slot, wait) {
   slot.back = R.t + wait;
   const seen = witnessed();
   if (seen) alarm(`You grabbed ${ITEMS[slot.k].name}, but someone saw you!`);
-  else toast(`Got ${ITEMS[slot.k].name}! (${S.pouch.length}/${capacity()})`, 2);
+  else toast(`Got ${ITEMS[slot.k].name}! (${pouchUsed()}/${capacity()})`, 2);
   tutEvent('grab');
   save();
 }
@@ -235,7 +236,7 @@ function findPart(k) {
 // fishing: wait for the bobber to glow, then press E
 function fish() {
   if (!S.owned.rod) return toast('You need a plasma fishing rod. Zip sells one for 50 star-bits.');
-  if (S.pouch.length >= capacity()) return toast('Your pouch is full. Sell to Glorp first.');
+  if (pouchFull()) return toast('Your pouch is full. Sell to Glorp first.');
   R.fishing = { phase: 'wait', t: 1.5 + Math.random() * 3 };
   toast('You cast your line. Press E (or Grab) when the bobber flashes!', 2.5);
 }

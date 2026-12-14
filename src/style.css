@@ -46,6 +46,16 @@ h1{font-size:26px;color:var(--lime)}
 .fur[aria-pressed=true]{border-color:var(--lime);box-shadow:inset 0 0 0 3px var(--panel)}
 .chk{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer}
 .chk input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
+#trade{position:absolute;right:12px;top:46px;width:min(340px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;z-index:7}
+#trade[hidden]{display:none}
+.tcard{background:rgba(18,63,62,.97);border:3px solid var(--lime);border-radius:16px;padding:10px 12px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.tcard.out{border-color:var(--line)}
+.tcard b{display:block;color:var(--lime);font-weight:800}
+.tcard p{margin:2px 0 6px;font-weight:700}
+.tcard small{display:block;color:var(--mute);font-weight:700;margin-bottom:6px}
+.trow{display:flex;gap:8px;flex-wrap:wrap}
+.trow button{min-height:40px;font-size:15px;padding:0 14px}
+.trow kbd{margin-left:6px}
 #dlg{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(640px,calc(100% - 24px));background:var(--panel);border:3px solid var(--accent);border-radius:18px;padding:12px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 10px 0 rgba(0,0,0,.25);max-height:70%;overflow:auto;z-index:5}
 #dlg[hidden]{display:none}
 #face{width:72px;height:72px;border-radius:14px;background:#1d5a57;flex:none}
@@ -81,6 +91,7 @@ kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(
  #dlg{bottom:auto;top:56px}
  #tut{bottom:auto;top:48px}
  #chat{bottom:auto;top:48px}
+ #trade{left:12px;right:12px;width:auto;top:48px}
  #toast{top:auto;bottom:170px}
 }
 @media (max-width:600px){h1{font-size:22px;flex:1}#stats{order:3;flex-basis:100%}.stat{font-size:13px;padding:3px 9px}.stat::before{display:none}

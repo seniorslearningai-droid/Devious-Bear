@@ -14,6 +14,7 @@ addEventListener('keydown', e => {
     if (/^[1-9]$/.test(k)) return sayChat(+k - 1);
     if (k === 'escape' || k === 't') return chatMenu(false);
   }
+  if ((k === 'y' || k === 'n') && tradeShown()) return k === 'y' ? tradeAccept() : tradeDecline();
   if (R.dialog) {
     if (k === 'escape' || k === 'e') closeDialog();
     else if (/^[1-9]$/.test(k)) { const b = $('dlgOpts').children[+k - 1]; if (b && !b.disabled) b.click(); }

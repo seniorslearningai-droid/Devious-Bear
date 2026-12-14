@@ -1,6 +1,8 @@
 // Playing together through Firebase: you see the other bears on your planet, with their names,
-// fur colours and quick-chat bubbles. Each player keeps their own progress, gadgets and guards;
-// only where your bear is and how it looks is shared. The database rules are in database.rules.json.
+// fur colours and quick-chat bubbles, and you can trade snacks. Everyone online shares one clock,
+// so day and night come at the same time for all. Each player keeps their own progress, gadgets
+// and guards; only where your bear is, how it looks and what's in its pouch is shared.
+// The database rules are in database.rules.json.
 const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyAx7mSUNxBn97bIktN8NZ8gremJ1POmgZE',
   authDomain: 'devious-bear.firebaseapp.com',
@@ -19,7 +21,11 @@ const NET = {
   api: null, db: null, uid: null, me: null, unsub: null, connected: false, planet: -1,
   offset: 0,              // how far this computer's clock is from Firebase's
   lastSent: 0, lastKey: '', say: '', sayAt: 0, sayUntil: 0,
-  others: new Map(),      // player id -> { name, x, y, tx, ty, look, pose, say, sayUntil, heard }
+  others: new Map(),      // player id -> { name, x, y, tx, ty, look, pose, pouch, say, sayUntil, heard }
+  incoming: new Map(),    // trade offers other bears sent you: player id -> { from, id, name, give, want, t }
+  tradeOn: false,         // the database lets us trade (false with the first, older rules)
+  noPouch: false,         // the database won't take your pouch yet (older rules)
+  busy: false, cancelling: false, tradeKey: '',
 };
 const netNow = () => Date.now() + NET.offset;
 const netOnline = () => S.online && NET.status === 'on' && NET.connected;
@@ -38,6 +44,7 @@ async function netStart() {
     NET.uid = (await U.signInAnonymously(auth)).user.uid;
     NET.db = D.getDatabase(app); NET.api = D;
     D.onValue(D.ref(NET.db, '.info/serverTimeOffset'), s => { NET.offset = s.val() || 0; });
+    tradeListen();
     D.onValue(D.ref(NET.db, '.info/connected'), s => {
       NET.connected = !!s.val();
       if (NET.connected && S.online) { NET.planet = -1; netJoin(); }
@@ -83,12 +90,17 @@ function lookOf() {
 function netSend(force) {
   const D = NET.api;
   if (!D || !NET.me || !NET.connected) return;
-  const x = Math.round(S.x), y = Math.round(S.y), look = lookOf(), key = [x, y, look, NET.sayAt, myName(), S.fur].join(',');
-  const now = performance.now();
+  const x = Math.round(S.x), y = Math.round(S.y), look = lookOf(), pouch = S.pouch.join(',');
+  const key = [x, y, look, NET.sayAt, myName(), pouch].join('|'), now = performance.now();
   if (!force && now - NET.lastSent < (key === NET.lastKey ? 10000 : 150)) return;
   NET.lastKey = key; NET.lastSent = now;
-  D.set(NET.me, { name: myName(), x, y, look, say: NET.say, sayAt: NET.sayAt, t: D.serverTimestamp() })
-    .catch(e => { NET.status = 'error'; console.warn('Could not send your bear online.', e); });
+  const data = { name: myName(), x, y, look, say: NET.say, sayAt: NET.sayAt, t: D.serverTimestamp() };
+  if (!NET.noPouch) data.pouch = pouch;   // so other bears can see what you could trade
+  D.set(NET.me, data).catch(e => {
+    // the first database rules don't know about pouches: keep playing without sharing it
+    if (e.code === 'PERMISSION_DENIED' && !NET.noPouch) { NET.noPouch = true; NET.lastKey = ''; return netSend(true); }
+    NET.status = 'error'; console.warn('Could not send your bear online.', e);
+  });
 }
 function netRead(all) {
   const now = netNow(), seen = new Set();
@@ -103,6 +115,7 @@ function netRead(all) {
     o.t = d.t; o.tx = d.x; o.ty = d.y;
     o.name = String(d.name || 'Bear').slice(0, 16);
     o.look = String(d.look || 'r0');
+    o.pouch = typeof d.pouch === 'string' ? d.pouch.split(',').filter(k => ITEMS[k]).slice(0, 8) : [];
     if (CHAT.includes(d.say) && d.sayAt !== o.sayAt) {
       o.sayAt = d.sayAt;
       const age = (now - d.sayAt) / 1000;
@@ -113,7 +126,9 @@ function netRead(all) {
 }
 // every frame: send your bear, and glide the other bears smoothly to where they are
 function netTick(dt) {
+  if (netOnline()) S.time = netNow() / 1000;   // one clock for everyone online, so day and night match
   if (R.playing) netSend(false);
+  tradeTick();
   const k = 1 - Math.exp(-dt * 12);
   for (const [uid, o] of NET.others) {
     if (R.t - o.heard > 30) { NET.others.delete(uid); continue; }
@@ -135,6 +150,220 @@ function sayChat(i) {
   if (!CHAT[i]) return;
   NET.say = CHAT[i]; NET.sayAt = netNow(); NET.sayUntil = R.t + 5;
   chatMenu(false); netSend(true);
+}
+
+// ---- trading snacks ----
+// Walk up to another bear and press E. Pick something from your pouch, then pick what you'd like
+// from theirs, or give it as a gift. Your snack is set aside (S.offer) until they answer. Whoever
+// reaches the offer first wins: them saying yes or no, or you taking it back. So a snack can never
+// be lost or copied.
+const OFFER_SECS = 30;   // an offer nobody answers goes back to your pouch after this long
+const tradeReady = () => netOnline() && NET.tradeOn;
+const tradePath = (kind, to, from) => NET.api.ref(NET.db, `${kind}/${to}/${from}`);
+
+function tradeListen() {
+  const D = NET.api;
+  D.onValue(D.ref(NET.db, `offers/${NET.uid}`), s => { NET.tradeOn = true; tradeIncoming(s.val() || {}); },
+    () => { NET.tradeOn = false; console.warn('Trading needs the newer database rules (database.rules.json).'); });
+  D.onValue(D.ref(NET.db, `answers/${NET.uid}`), s => tradeAnswers(s.val() || {}), () => {});
+}
+function tradeIncoming(all) {
+  NET.incoming.clear();
+  for (const from in all) {
+    const o = all[from];
+    if (!o || !ITEMS[o.give] || (o.want && !ITEMS[o.want])) continue;
+    NET.incoming.set(from, { from, id: String(o.id), name: String(o.name || 'Bear').slice(0, 16), give: o.give, want: o.want || '', t: +o.t || 0 });
+  }
+  tradeUI(true);
+}
+// the offer to show you: the oldest one that hasn't run out
+function tradeShown() {
+  if (!tradeReady()) return null;
+  let best = null;
+  for (const o of NET.incoming.values()) if (netNow() - o.t < OFFER_SECS * 1000 && (!best || o.t < best.t)) best = o;
+  return best;
+}
+// take an offer off the database before acting on it; false if someone else got there first
+async function tradeClaim(ref, id) {
+  let mine = false;
+  const r = await NET.api.runTransaction(ref, cur => {
+    mine = !!cur && cur.id === id;
+    if (cur === null) return null;      // nothing here yet as far as we know: Firebase checks and asks again
+    return mine ? null : undefined;
+  }, { applyLocally: false });
+  return r.committed && mine;
+}
+
+// your side: the trade box in the dialog
+function tradeTargets(list) {
+  if (!tradeReady()) return;
+  for (const [uid, o] of NET.others) list.push({ x: o.x, y: o.y, r: 70, label: 'Trade with ' + o.name, go: () => openTrade(uid) });
+}
+function openTrade(uid) {
+  const o = NET.others.get(uid);
+  if (!o) return;
+  R.trade = { uid, name: o.name, give: null };
+  openDialog('trade');
+}
+function tradeFace(fc) {
+  const o = NET.others.get(R.trade.uid), p = (o && o.pose) || {};
+  fc.save(); fc.translate(44, 88); fc.scale(1.05, 1.05);
+  drawBear(fc, 0, 0, { pose: { ...p, dir: 1, moving: false, flying: false, boots: false, shielded: false } });
+  fc.restore();
+}
+function tradeDialog(extra) {
+  const T = R.trade, o = NET.others.get(T.uid);
+  if (!o || !tradeReady()) return say(`${T.name} isn't here any more.`, []);
+  if (S.offer) return say(`You're still waiting for ${S.offer.toName} to answer your last offer.`,
+    [{ label: 'Take that offer back', fn: () => { tradeCancel(); closeDialog(); } }]);
+  if (!T.give) {
+    if (!S.pouch.length) return say(extra || `Your pouch is empty. Grab a snack first, then you can trade with ${o.name}.`, []);
+    return say(extra || `What will you give ${o.name}?`, tradeChoices(S.pouch, k => { T.give = k; renderDialog(); }));
+  }
+  const g = ITEMS[T.give];
+  say(o.pouch.length ? `What would you like from ${o.name} for your ${g.name}?` : `${o.name}'s pouch is empty, but you can give your ${g.name} as a present.`, [
+    ...tradeChoices(o.pouch, k => tradeSend(k)),
+    { label: 'Nothing, it\'s a gift', sub: `${o.name} gets your ${g.name} for free`, fn: () => tradeSend('') },
+    { label: 'Pick something else to give', fn: () => { T.give = null; renderDialog(); } },
+  ]);
+}
+// one button per kind of snack, with what Glorp would pay for it so you can tell if a trade is fair
+function tradeChoices(pouch, pick) {
+  const counts = {};
+  pouch.forEach(k => counts[k] = (counts[k] || 0) + 1);
+  return Object.keys(counts).map(k => ({
+    label: ITEMS[k].name, sub: counts[k] > 1 ? counts[k] + ' in the pouch' : '', price: ITEMS[k].value + ' bits', buy: true, fn: () => pick(k),
+  }));
+}
+async function tradeSend(want) {
+  const T = R.trade, o = NET.others.get(T.uid), i = S.pouch.indexOf(T.give);
+  if (!o || i < 0 || S.offer || !tradeReady()) return renderDialog();
+  S.pouch.splice(i, 1);
+  const f = S.offer = { id: Math.random().toString(36).slice(2, 12), to: T.uid, toName: o.name, give: T.give, want, uid: NET.uid, at: Date.now() };
+  save(); closeDialog(); tradeUI(true);
+  const D = NET.api, ref = tradePath('offers', f.to, NET.uid);
+  try {
+    await D.set(ref, { id: f.id, name: myName(), give: f.give, want, t: D.serverTimestamp() });
+    D.onDisconnect(ref).remove();     // if you leave, the offer goes with you
+    toast(`Offer sent! Waiting for ${f.toName} to answer.`, 3);
+  } catch (e) {
+    console.warn('Could not send the offer.', e);
+    tradeRefund('The offer didn\'t go through, so your snack went back into your pouch.');
+  }
+}
+function tradeRefund(msg) {
+  const f = S.offer;
+  if (!f) return;
+  S.offer = null; S.pouch.push(f.give); save();
+  if (msg) toast(msg, 4);
+  tradeUI(true);
+}
+async function tradeCancel(quiet) {
+  const f = S.offer;
+  if (!f || NET.cancelling) return;
+  if (!netOnline()) return;
+  if (NET.uid !== f.uid) return tradeRefund(quiet ? '' : `Your ${ITEMS[f.give].name} went back into your pouch.`);
+  NET.cancelling = true;
+  try {
+    if (await tradeClaim(tradePath('offers', f.to, NET.uid), f.id)) {
+      NET.api.onDisconnect(tradePath('offers', f.to, NET.uid)).cancel().catch(() => {});
+      tradeRefund(quiet ? `${f.toName} didn't answer, so your ${ITEMS[f.give].name} went back into your pouch.` : `You took your ${ITEMS[f.give].name} back.`);
+    } else if (S.offer === f) f.gone = f.gone || Date.now();   // they're answering right now
+  } catch (e) { console.warn('Could not take the offer back yet.', e); }
+  finally { NET.cancelling = false; }
+}
+// the other bear answered your offer
+function tradeAnswers(all) {
+  for (const from in all) {
+    const a = all[from], f = S.offer;
+    NET.api.remove(tradePath('answers', NET.uid, from)).catch(() => {});
+    if (!a || !f || f.to !== from || a.id !== f.id) continue;
+    S.offer = null;
+    if (a.ok) {
+      if (f.want) S.pouch.push(f.want);
+      toast(f.want ? `Trade done! You got ${f.toName}'s ${ITEMS[f.want].name}.` : `${f.toName} took your ${ITEMS[f.give].name}. How kind!`, 4);
+    } else {
+      S.pouch.push(f.give);
+      toast(`${f.toName} said no thanks, so your ${ITEMS[f.give].name} went back into your pouch.`, 4);
+    }
+    save(); tradeUI(true);
+  }
+}
+
+// their side: answering an offer
+async function tradeAccept(from) {
+  const o = from ? NET.incoming.get(from) : tradeShown();
+  if (!o || NET.busy || !tradeReady()) return;
+  if (o.want && !S.pouch.includes(o.want)) return toast(`You don't have ${ITEMS[o.want].name} to give right now.`);
+  if (!o.want && pouchFull()) return toast('Your pouch is full. Sell something to make room for the gift.');
+  NET.busy = true;
+  try {
+    if (!await tradeClaim(tradePath('offers', NET.uid, o.from), o.id)) return toast('That offer has gone.');
+    const i = o.want ? S.pouch.indexOf(o.want) : -1, ok = !o.want || i >= 0;   // a Zap-bot may have spilled it just now
+    if (ok) { if (i >= 0) S.pouch.splice(i, 1); S.pouch.push(o.give); save(); }
+    await tradeAnswer(o, ok);
+    toast(!ok ? `You don't have ${ITEMS[o.want].name} any more, so the trade is off.`
+      : o.want ? `Trade done! You got ${o.name}'s ${ITEMS[o.give].name}.` : `${o.name} gave you ${ITEMS[o.give].name}!`, 4);
+  } catch (e) {
+    console.warn('The trade did not work.', e); toast('The trade didn\'t work. Try again.');
+  } finally { NET.busy = false; tradeUI(true); }
+}
+async function tradeDecline(from) {
+  const o = from ? NET.incoming.get(from) : tradeShown();
+  if (!o || NET.busy) return;
+  NET.busy = true;
+  try { if (await tradeClaim(tradePath('offers', NET.uid, o.from), o.id)) await tradeAnswer(o, false); }
+  catch (e) { console.warn('Could not answer the offer.', e); }
+  finally { NET.busy = false; tradeUI(true); }
+}
+function tradeAnswer(o, ok) {
+  return NET.api.set(tradePath('answers', o.from, NET.uid), { id: o.id, ok, t: NET.api.serverTimestamp() });
+}
+
+// every frame: run out old offers, and keep the trade box up to date
+function tradeTick() {
+  const f = S.offer;
+  if (f) {
+    if (!S.online || NET.status === 'error') tradeRefund(`You're not online, so your ${ITEMS[f.give].name} went back into your pouch.`);
+    else if (netOnline()) {
+      if (f.gone) { if (Date.now() - f.gone > 15000) tradeRefund(`Your ${ITEMS[f.give].name} went back into your pouch.`); }
+      else if (NET.uid !== f.uid || Date.now() - f.at > OFFER_SECS * 1000) tradeCancel(true);
+    }
+  }
+  tradeUI();
+}
+function tradeUI(force) {
+  const inc = tradeShown(), f = S.offer, box = $('trade'), keyed = !matchMedia('(pointer:coarse)').matches;
+  const key = [R.playing, inc && inc.from + inc.id, f && f.id, S.pouch.join(), pouchFull(), NET.busy].join('|');
+  if (!force && key === NET.tradeKey) return;
+  NET.tradeKey = key;
+  box.replaceChildren();
+  box.hidden = !R.playing || !(inc || f);
+  if (box.hidden) return;
+  const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const btn = (text, k, fn, cls) => {
+    const b = node('button', cls, text); b.type = 'button';
+    if (k && keyed) b.append(node('kbd', '', k));
+    b.addEventListener('click', fn); return b;
+  };
+  if (inc) {
+    const g = ITEMS[inc.give], w = inc.want && ITEMS[inc.want], card = node('div', 'tcard'), row = node('div', 'trow');
+    card.append(node('b', '', w ? `${inc.name} wants to trade` : `${inc.name} has a present for you`),
+      node('p', '', w ? `Their ${g.name} (${g.value} bits) for your ${w.name} (${w.value} bits).` : `Their ${g.name} (${g.value} bits), for free!`));
+    const lacks = w && !S.pouch.includes(inc.want), full = !w && pouchFull();
+    if (lacks || full) card.append(node('small', '', lacks ? `You don't have ${w.name} right now.` : 'Your pouch is full. Sell something to make room.'));
+    const yes = btn(w ? 'Trade' : 'Take it', 'Y', () => tradeAccept(inc.from));
+    yes.disabled = lacks || full || NET.busy;
+    row.append(yes, btn('No thanks', 'N', () => tradeDecline(inc.from), 'ghost'));
+    card.append(row); box.append(card);
+  }
+  if (f) {
+    const card = node('div', 'tcard out'), row = node('div', 'trow');
+    card.append(node('b', '', `Waiting for ${f.toName}`),
+      node('p', '', f.want ? `You offered your ${ITEMS[f.give].name} for their ${ITEMS[f.want].name}.` : `You offered your ${ITEMS[f.give].name} as a present.`));
+    row.append(btn('Take it back', '', () => tradeCancel(), 'ghost'));
+    card.append(row); box.append(card);
+  }
 }
 
 // ---- drawing ----

@@ -7,12 +7,13 @@ let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 // what gets saved. planet: 0 is Zibbo, 1 is Frozzle. seen2: been to Frozzle. won: the Star Lantern is lit.
-// name, fur and online: what other players see, and whether you play online at all
+// name, fur and online: what other players see, and whether you play online at all.
+// offer: a snack you've offered another bear, set aside until they answer
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
   parts: Object.fromEntries(Object.keys(PARTS).map(k => [k, 'lost'])),   // lost, found, fixed
   x: 470, y: 1880, time: 60, shipFixed: false, talked: {}, tut: null,
-  planet: 0, seen2: false, won: false, name: '', fur: 0, online: true,
+  planet: 0, seen2: false, won: false, name: '', fur: 0, online: true, offer: null,
 });
 let S = fresh();
 
@@ -22,6 +23,7 @@ function restore(data) {
   S.parts = Object.assign(fresh().parts, data.parts);
   if (!PLANETS[S.planet]) S.planet = 0;
   if (!FURS[S.fur]) S.fur = 0;
+  if (S.offer && !ITEMS[S.offer.give]) S.offer = null;
 }
 function load() {
   try {
@@ -40,10 +42,13 @@ const R = {
   t: 0, dir: 1, walk: 0, moving: false, sneak: false, sneakToggle: false,
   disguise: false, disguiseBlownUntil: 0, cloakUntil: 0, cloakReady: 0,
   fishing: null, dialog: null, caughtFlash: 0, flying: false, shielded: false, playing: false,
-  decoy: null, decoyReady: 0, riverHintAt: 0, chatOpen: false,
+  decoy: null, decoyReady: 0, riverHintAt: 0, chatOpen: false, trade: null,
   bots: [], walkers: [], picnics: [], stalls: [], crystals: [], trees: [], rocks: [],
 };
 const capacity = () => S.owned.pouch ? 8 : 3;
+// a snack you've offered for trade keeps its place in the pouch, so it (or what you get for it) always fits
+const pouchUsed = () => S.pouch.length + (S.offer ? 1 : 0);
+const pouchFull = () => pouchUsed() >= capacity();
 const speedOf = () => (S.owned.boots ? 230 : 150) * (R.sneak ? (S.owned.paws ? 0.85 : 0.55) : 1);
 const isNight = () => { const p = (S.time % DAY_LEN) / DAY_LEN; return p > 0.62 && p < 0.97; };
 const cloaked = () => R.t < R.cloakUntil;

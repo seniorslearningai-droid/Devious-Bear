@@ -104,11 +104,11 @@ function hud() {
     return '';
   }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '');
   const online = !S.online || NET.status === 'off' ? '' : NET.status === 'error' ? 'off' : netOnline() ? String(NET.others.size + 1) : '...';
-  const key = [S.coins, S.pouch.length, capacity(), P.id, parts, time, gad, online].join('|');
+  const key = [S.coins, pouchUsed(), capacity(), P.id, parts, time, gad, online].join('|');
   if (key === lastHud) return;
   lastHud = key;
   $('sCoins').textContent = S.coins;
-  $('sPouch').textContent = `${S.pouch.length}/${capacity()}`;
+  $('sPouch').textContent = `${pouchUsed()}/${capacity()}`;
   $('sParts').textContent = `${parts}/${ks.length}`;
   $('sParts').dataset.label = P.id ? 'Lantern shards' : 'Ship parts';
   $('sParts').dataset.short = P.id ? ' shards' : ' parts';
