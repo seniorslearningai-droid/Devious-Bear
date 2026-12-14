@@ -44,10 +44,7 @@ function update(dt) {
   const onRiver = inGoo(S.x, S.y);
   R.flying = onRiver && P.riverNeeds === 'jet';
   R.shielded = onRiver && P.riverNeeds === 'shield';
-  if (R.decoy && R.t > R.decoy.until) {
-    R.decoy = null;
-    R.bots.forEach(b => { if (b.mode === 'decoy') { b.mode = 'search'; b.wait = 1.5; } });
-  }
+  if (R.decoy && R.t > R.decoy.until) R.decoy = null;   // the bots looking at it notice in updateBots
 
   updateBots(dt);
   updateAliens(dt);
@@ -56,18 +53,22 @@ function update(dt) {
 }
 
 // ---- Zap-bots ----
-// purple "seek" bots see through the disguise; bots staring at a decoy balloon see nothing else
+// Online, one player's game moves the Zap-bots and aliens for everyone on the planet (see 09-online.js),
+// and a bot chases whichever bear it sees. Purple "seek" bots see through the disguise; bots staring
+// at a decoy balloon see nothing else.
 function botRange(b) {
   if (b.mode === 'chase') return P.diff.chaseSee;
   return (isNight() ? P.diff.seeNight : P.diff.see) * (R.sneak ? 0.62 : 1);
 }
-function botSees(b) {
-  if (hidden() || b.mode === 'decoy') return false;
-  if (disguised() && b.mode !== 'chase' && !b.seek) return false;
-  const dd = dist(b.x, b.y, S.x, S.y);
-  if (dd > botRange(b)) return false;
-  if (b.mode === 'chase' || dd < 40) return true;
-  let diff = Math.atan2(S.y - b.y, S.x - b.x) - b.a;
+// can this bot see this bear? e is a bear from simBears(): where it is and how it's hiding
+function botSeesBear(b, e) {
+  if (e.hid || b.mode === 'decoy') return false;
+  const onIt = b.mode === 'chase' && b.target === e.id;
+  if (e.dis && !onIt && !b.seek) return false;
+  const dd = dist(b.x, b.y, e.x, e.y);
+  if (dd > (onIt ? P.diff.chaseSee : (isNight() ? P.diff.seeNight : P.diff.see) * (e.sneak ? 0.62 : 1))) return false;
+  if (onIt || dd < 40) return true;
+  let diff = Math.atan2(e.y - b.y, e.x - b.x) - b.a;
   diff = Math.atan2(Math.sin(diff), Math.cos(diff));
   return Math.abs(diff) < P.diff.cone;
 }
@@ -86,21 +87,34 @@ function nearestLeg(b) {
   b.route.forEach((p, i) => { if (dist(b.x, b.y, p[0], p[1]) < dist(b.x, b.y, b.route[best][0], b.route[best][1])) best = i; });
   return best;
 }
+function spotted() { if (!R.dialog) toast('A Zap-bot spotted you! Run, hide in tall grass, or use your cloak.', 2.5); }
 function updateBots(dt) {
-  const D = P.diff;
+  if (!simHost()) return followBots(dt);   // another player's game is moving the bots
+  const D = P.diff, bears = simBears(), ds = decoys();
+  // a new decoy balloon turns every bot near it; when it pops they look around
+  for (const d of ds) if (!R.pulled.has(d.key)) {
+    R.pulled.add(d.key);
+    for (const b of R.bots) if (dist(b.x, b.y, d.x, d.y) < 450) { b.mode = 'decoy'; b.decoy = d.key; }
+  }
+  for (const b of R.bots) if (b.mode === 'decoy' && !ds.some(d => d.key === b.decoy)) { b.mode = 'search'; b.wait = 1.5; }
   for (const b of R.bots) {
-    if (botSees(b)) {
-      if (b.mode !== 'chase') { b.mode = 'chase'; if (!R.dialog) toast('A Zap-bot spotted you! Run, hide in tall grass, or use your cloak.', 2.5); }
-      b.lastX = S.x; b.lastY = S.y; b.lost = 0;
+    // keep after the bear it's chasing while it can see it, otherwise go for the nearest bear it sees
+    const sees = bears.filter(e => botSeesBear(b, e));
+    const seen = sees.find(e => b.mode === 'chase' && e.id === b.target) ||
+      sees.sort((p, q) => dist(b.x, b.y, p.x, p.y) - dist(b.x, b.y, q.x, q.y))[0];
+    if (seen) {
+      if (b.mode !== 'chase' || b.target !== seen.id) { b.mode = 'chase'; b.target = seen.id; if (seen.me) spotted(); }
+      b.lastX = seen.x; b.lastY = seen.y; b.lost = 0;
     }
     if (b.mode === 'patrol') {
       const [tx, ty] = b.route[b.leg];
       if (steer(b, tx, ty, D.patrol, dt)) b.leg = (b.leg + 1) % b.route.length;
     } else if (b.mode === 'chase') {
-      if (b.lost === 0) steer(b, S.x, S.y, isNight() ? D.chaseNight : D.chase, dt);
+      const e = bears.find(e => e.id === b.target);
+      if (b.lost === 0 && e) steer(b, e.x, e.y, isNight() ? D.chaseNight : D.chase, dt);
       else steer(b, b.lastX, b.lastY, D.chaseNight - 8, dt);
-      if (!botSees(b)) { b.lost += dt; if (b.lost > D.lose) { b.mode = 'search'; b.wait = D.lose; } }
-      if (dist(b.x, b.y, S.x, S.y) < 26 && !hidden()) caught();
+      if (!seen) { b.lost += dt; if (b.lost > D.lose) { b.mode = 'search'; b.wait = D.lose; } }
+      if (e && !e.hid && dist(b.x, b.y, e.x, e.y) < 26) zap(e);
     } else if (b.mode === 'search') {
       b.a += dt * 2.4; b.wait -= dt;
       if (b.wait <= 0) { b.mode = 'return'; b.leg = nearestLeg(b); }
@@ -108,22 +122,31 @@ function updateBots(dt) {
       const [tx, ty] = b.route[b.leg];
       if (steer(b, tx, ty, D.back, dt)) { b.mode = 'patrol'; b.leg = (b.leg + 1) % b.route.length; }
     } else if (b.mode === 'decoy') {
-      const B = R.decoy;
+      const B = ds.find(d => d.key === b.decoy);
       if (!B) { b.mode = 'search'; b.wait = 1; continue; }
       if (dist(b.x, b.y, B.x, B.y) > 80) steer(b, B.x, B.y, D.back, dt);
       else { const want = Math.atan2(B.y - b.y, B.x - b.x); b.a += clamp(Math.atan2(Math.sin(want - b.a), Math.cos(want - b.a)), -6 * dt, 6 * dt); }
     }
   }
 }
+// a bot caught a bear. Playing alone, every bot goes home; online, only the bots chasing that bear
+// do, and the bear's own game beams it back to its ship
+function zap(e) {
+  if (!shared()) return caught();
+  for (const b of R.bots) if (b.mode === 'chase' && b.target === e.id) { b.mode = 'return'; b.leg = nearestLeg(b); b.target = ''; }
+  NET.zappedAt.set(e.id, Date.now());
+  if (e.me) caught(); else netZap(e.uid);
+}
 function alarm(msg) {
-  for (const b of R.bots) if (dist(b.x, b.y, S.x, S.y) < 650) { b.mode = 'chase'; b.lastX = S.x; b.lastY = S.y; b.lost = 0; }
+  if (shared() && !simHost()) netAlarm();   // ask the game that moves the bots to send them
+  else for (const b of R.bots) if (dist(b.x, b.y, S.x, S.y) < 650) { b.mode = 'chase'; b.target = myId(); b.lastX = S.x; b.lastY = S.y; b.lost = 0; }
   if (disguised()) { R.disguise = false; R.disguiseBlownUntil = R.t + 15; msg += ' Your disguise fell off!'; }
   toast(msg, 3);
 }
 function caught() {
   const lost = S.pouch.length;
   S.pouch = []; S.x = P.spawn.x; S.y = P.spawn.y; R.fishing = null;
-  R.bots.forEach(b => { b.mode = 'patrol'; b.x = b.route[0][0]; b.y = b.route[0][1]; b.leg = 1; });
+  if (!shared()) R.bots.forEach(b => { b.mode = 'patrol'; b.x = b.route[0][0]; b.y = b.route[0][1]; b.leg = 1; });
   R.caughtFlash = 1.2;
   toast('Zap! A Zap-bot beamed you back to your ship' + (lost ? ' and your pouch spilled.' : '.'), 4);
   save();
@@ -131,6 +154,7 @@ function caught() {
 
 // ---- aliens: picnickers, stall keepers and village walkers ----
 function aliens() { return [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien), ...R.walkers]; }
+const lookers = () => [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien)];
 // aliens look one way at a time (see the soft cone in front of them); picnickers nap at night
 function alienSees(a, range) {
   if (hidden() || a.sleep) return false;
@@ -138,22 +162,25 @@ function alienSees(a, range) {
   let diff = Math.atan2(S.y - a.y, S.x - a.x) - a.a;
   return Math.abs(Math.atan2(Math.sin(diff), Math.cos(diff))) < P.diff.alienCone;
 }
-// a decoy balloon close by gets everyone's attention
-const staring = a => R.decoy && dist(a.x, a.y, R.decoy.x, R.decoy.y) < 450;
+// a decoy balloon close by (anyone's) gets everyone's attention
+const staring = a => decoys().find(d => dist(a.x, a.y, d.x, d.y) < 450);
 function updateAliens(dt) {
-  for (const w of R.walkers) {
-    if (staring(w)) { w.a = Math.atan2(R.decoy.y - w.y, R.decoy.x - w.x); continue; }
-    const [tx, ty] = w.route[w.leg];
-    if (steer(w, tx, ty, P.diff.walk, dt)) w.leg = (w.leg + 1) % w.route.length;
-  }
-  const lookers = [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien)];
-  for (const a of lookers) {
-    a.turn -= dt;
-    if (staring(a)) a.want = Math.atan2(R.decoy.y - a.y, R.decoy.x - a.x);
-    else if (a.turn <= 0) { a.want = Math.random() * Math.PI * 2; a.turn = 2.5 + Math.random() * 3.5; }
-    const diff = Math.atan2(Math.sin(a.want - a.a), Math.cos(a.want - a.a));
-    a.a += clamp(diff, -2 * dt, 2 * dt);
-  }
+  if (simHost()) {
+    for (const w of R.walkers) {
+      const d = staring(w);
+      if (d) { w.a = Math.atan2(d.y - w.y, d.x - w.x); continue; }
+      const [tx, ty] = w.route[w.leg];
+      if (steer(w, tx, ty, P.diff.walk, dt)) w.leg = (w.leg + 1) % w.route.length;
+    }
+    for (const a of lookers()) {
+      a.turn -= dt;
+      const d = staring(a);
+      if (d) a.want = Math.atan2(d.y - a.y, d.x - a.x);
+      else if (a.turn <= 0) { a.want = Math.random() * Math.PI * 2; a.turn = 2.5 + Math.random() * 3.5; }
+      const diff = Math.atan2(Math.sin(a.want - a.a), Math.cos(a.want - a.a));
+      a.a += clamp(diff, -2 * dt, 2 * dt);
+    }
+  } else followAliens(dt);
   R.picnics.forEach(p => p.alien.sleep = P.diff.sleep && isNight());
   for (const a of aliens()) {
     if (a.shout > 0) { a.shout -= dt; continue; }
@@ -208,7 +235,7 @@ function addItem(k) {
 }
 function grab(slot, wait) {
   if (!addItem(slot.k)) return;
-  slot.back = R.t + wait;
+  slot.back = R.t + wait; netTaken(slot, wait);   // gone for everyone online too
   const seen = witnessed();
   if (seen) alarm(`You grabbed ${ITEMS[slot.k].name}, but someone saw you!`);
   else toast(`Got ${ITEMS[slot.k].name}! (${pouchUsed()}/${capacity()})`, 2);
@@ -217,7 +244,7 @@ function grab(slot, wait) {
 }
 function mine(c) {
   if (!addItem(P.mine)) return;
-  c.back = R.t + 90;
+  c.back = R.t + 90; netTaken(c, 90);
   toast(P.mine === 'ember' ? 'You dug up a warm ember stone. Pobble pays well for these.' : 'You chipped off a sky crystal. Glorp pays well for these.', 2.5); save();
 }
 function findPart(k) {

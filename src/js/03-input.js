@@ -81,8 +81,7 @@ function useCloak() {
 function useDecoy() {
   if (!S.owned.decoy) return toast('Bix on planet Frozzle sells decoy balloons.');
   if (R.t < R.decoyReady) return toast('The decoy balloon is still filling up.');
-  const D = R.decoy = { x: clamp(S.x + R.dir * 40, 40, W - 40), y: S.y + 6, until: R.t + 7 };
+  R.decoy = { x: clamp(S.x + R.dir * 40, 40, W - 40), y: S.y + 6, until: R.t + 7 };
   R.decoyReady = R.t + 25;
-  for (const b of R.bots) if (dist(b.x, b.y, D.x, D.y) < 450) b.mode = 'decoy';
   toast('Pop! A bear balloon. Everyone nearby stares at it. Sneak away!', 2.5);
 }

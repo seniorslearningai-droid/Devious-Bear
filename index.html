@@ -639,14 +639,16 @@ function near(x, y, d) {
 function makeActors() {
   R.bots = BOT_ROUTES.map(({ r: route, seek }, i) => ({
     route, seek: !!seek, leg: 1, x: route[0][0], y: route[0][1], a: 0, mode: 'patrol',
-    lastX: 0, lastY: 0, lost: 0, wait: 0, id: i,
+    lastX: 0, lastY: 0, lost: 0, wait: 0, id: i, target: '',
   }));
+  R.pulled = new Set();   // decoy balloons the bots have already turned to
   const guard = P.diff.guards;
   R.walkers = WALKERS.map(w => ({ route: w.r, leg: 1, x: w.r[0][0], y: w.r[0][1], a: 0, shout: 0, color: w.color, eyes: w.eyes, guard, big: !!w.big, carries: w.carries }));
   const look = i => ({ a: i * 1.7, want: i * 1.7, turn: 1 + i % 3, shout: 0, sleep: false, guard });
-  R.picnics = PICNICS.map((p, i) => ({ ...p, slots: p.menu.map(k => ({ k, back: 0 })), alien: { x: p.x + 50, y: p.y - 4, color: P.alienColors[i % P.alienColors.length], eyes: 1 + (i % 3), ...look(i) } }));
-  R.stalls = STALLS.map((s, i) => ({ ...s, slots: s.menu.map(k => ({ k, back: 0 })), alien: { x: s.x, y: s.y - 46, color: s.keeper || '#b6a3ff', eyes: 2, ...look(i + 3) } }));
-  R.crystals = CRYSTALS.map(c => ({ ...c, back: 0 }));
+  // every snack spot and crystal has a name, so online players can tell each other when one is taken
+  R.picnics = PICNICS.map((p, i) => ({ ...p, slots: p.menu.map((k, j) => ({ k, back: 0, key: `p${i}-${j}` })), alien: { x: p.x + 50, y: p.y - 4, color: P.alienColors[i % P.alienColors.length], eyes: 1 + (i % 3), ...look(i) } }));
+  R.stalls = STALLS.map((s, i) => ({ ...s, slots: s.menu.map((k, j) => ({ k, back: 0, key: `s${i}-${j}` })), alien: { x: s.x, y: s.y - 46, color: s.keeper || '#b6a3ff', eyes: 2, ...look(i + 3) } }));
+  R.crystals = CRYSTALS.map((c, i) => ({ ...c, back: 0, key: `c${i}` }));
 }
 
 // short message at the top of the screen
@@ -739,9 +741,8 @@ function useCloak() {
 function useDecoy() {
   if (!S.owned.decoy) return toast('Bix on planet Frozzle sells decoy balloons.');
   if (R.t < R.decoyReady) return toast('The decoy balloon is still filling up.');
-  const D = R.decoy = { x: clamp(S.x + R.dir * 40, 40, W - 40), y: S.y + 6, until: R.t + 7 };
+  R.decoy = { x: clamp(S.x + R.dir * 40, 40, W - 40), y: S.y + 6, until: R.t + 7 };
   R.decoyReady = R.t + 25;
-  for (const b of R.bots) if (dist(b.x, b.y, D.x, D.y) < 450) b.mode = 'decoy';
   toast('Pop! A bear balloon. Everyone nearby stares at it. Sneak away!', 2.5);
 }
 
@@ -791,10 +792,7 @@ function update(dt) {
   const onRiver = inGoo(S.x, S.y);
   R.flying = onRiver && P.riverNeeds === 'jet';
   R.shielded = onRiver && P.riverNeeds === 'shield';
-  if (R.decoy && R.t > R.decoy.until) {
-    R.decoy = null;
-    R.bots.forEach(b => { if (b.mode === 'decoy') { b.mode = 'search'; b.wait = 1.5; } });
-  }
+  if (R.decoy && R.t > R.decoy.until) R.decoy = null;   // the bots looking at it notice in updateBots
 
   updateBots(dt);
   updateAliens(dt);
@@ -803,18 +801,22 @@ function update(dt) {
 }
 
 // ---- Zap-bots ----
-// purple "seek" bots see through the disguise; bots staring at a decoy balloon see nothing else
+// Online, one player's game moves the Zap-bots and aliens for everyone on the planet (see 09-online.js),
+// and a bot chases whichever bear it sees. Purple "seek" bots see through the disguise; bots staring
+// at a decoy balloon see nothing else.
 function botRange(b) {
   if (b.mode === 'chase') return P.diff.chaseSee;
   return (isNight() ? P.diff.seeNight : P.diff.see) * (R.sneak ? 0.62 : 1);
 }
-function botSees(b) {
-  if (hidden() || b.mode === 'decoy') return false;
-  if (disguised() && b.mode !== 'chase' && !b.seek) return false;
-  const dd = dist(b.x, b.y, S.x, S.y);
-  if (dd > botRange(b)) return false;
-  if (b.mode === 'chase' || dd < 40) return true;
-  let diff = Math.atan2(S.y - b.y, S.x - b.x) - b.a;
+// can this bot see this bear? e is a bear from simBears(): where it is and how it's hiding
+function botSeesBear(b, e) {
+  if (e.hid || b.mode === 'decoy') return false;
+  const onIt = b.mode === 'chase' && b.target === e.id;
+  if (e.dis && !onIt && !b.seek) return false;
+  const dd = dist(b.x, b.y, e.x, e.y);
+  if (dd > (onIt ? P.diff.chaseSee : (isNight() ? P.diff.seeNight : P.diff.see) * (e.sneak ? 0.62 : 1))) return false;
+  if (onIt || dd < 40) return true;
+  let diff = Math.atan2(e.y - b.y, e.x - b.x) - b.a;
   diff = Math.atan2(Math.sin(diff), Math.cos(diff));
   return Math.abs(diff) < P.diff.cone;
 }
@@ -833,21 +835,34 @@ function nearestLeg(b) {
   b.route.forEach((p, i) => { if (dist(b.x, b.y, p[0], p[1]) < dist(b.x, b.y, b.route[best][0], b.route[best][1])) best = i; });
   return best;
 }
+function spotted() { if (!R.dialog) toast('A Zap-bot spotted you! Run, hide in tall grass, or use your cloak.', 2.5); }
 function updateBots(dt) {
-  const D = P.diff;
+  if (!simHost()) return followBots(dt);   // another player's game is moving the bots
+  const D = P.diff, bears = simBears(), ds = decoys();
+  // a new decoy balloon turns every bot near it; when it pops they look around
+  for (const d of ds) if (!R.pulled.has(d.key)) {
+    R.pulled.add(d.key);
+    for (const b of R.bots) if (dist(b.x, b.y, d.x, d.y) < 450) { b.mode = 'decoy'; b.decoy = d.key; }
+  }
+  for (const b of R.bots) if (b.mode === 'decoy' && !ds.some(d => d.key === b.decoy)) { b.mode = 'search'; b.wait = 1.5; }
   for (const b of R.bots) {
-    if (botSees(b)) {
-      if (b.mode !== 'chase') { b.mode = 'chase'; if (!R.dialog) toast('A Zap-bot spotted you! Run, hide in tall grass, or use your cloak.', 2.5); }
-      b.lastX = S.x; b.lastY = S.y; b.lost = 0;
+    // keep after the bear it's chasing while it can see it, otherwise go for the nearest bear it sees
+    const sees = bears.filter(e => botSeesBear(b, e));
+    const seen = sees.find(e => b.mode === 'chase' && e.id === b.target) ||
+      sees.sort((p, q) => dist(b.x, b.y, p.x, p.y) - dist(b.x, b.y, q.x, q.y))[0];
+    if (seen) {
+      if (b.mode !== 'chase' || b.target !== seen.id) { b.mode = 'chase'; b.target = seen.id; if (seen.me) spotted(); }
+      b.lastX = seen.x; b.lastY = seen.y; b.lost = 0;
     }
     if (b.mode === 'patrol') {
       const [tx, ty] = b.route[b.leg];
       if (steer(b, tx, ty, D.patrol, dt)) b.leg = (b.leg + 1) % b.route.length;
     } else if (b.mode === 'chase') {
-      if (b.lost === 0) steer(b, S.x, S.y, isNight() ? D.chaseNight : D.chase, dt);
+      const e = bears.find(e => e.id === b.target);
+      if (b.lost === 0 && e) steer(b, e.x, e.y, isNight() ? D.chaseNight : D.chase, dt);
       else steer(b, b.lastX, b.lastY, D.chaseNight - 8, dt);
-      if (!botSees(b)) { b.lost += dt; if (b.lost > D.lose) { b.mode = 'search'; b.wait = D.lose; } }
-      if (dist(b.x, b.y, S.x, S.y) < 26 && !hidden()) caught();
+      if (!seen) { b.lost += dt; if (b.lost > D.lose) { b.mode = 'search'; b.wait = D.lose; } }
+      if (e && !e.hid && dist(b.x, b.y, e.x, e.y) < 26) zap(e);
     } else if (b.mode === 'search') {
       b.a += dt * 2.4; b.wait -= dt;
       if (b.wait <= 0) { b.mode = 'return'; b.leg = nearestLeg(b); }
@@ -855,22 +870,31 @@ function updateBots(dt) {
       const [tx, ty] = b.route[b.leg];
       if (steer(b, tx, ty, D.back, dt)) { b.mode = 'patrol'; b.leg = (b.leg + 1) % b.route.length; }
     } else if (b.mode === 'decoy') {
-      const B = R.decoy;
+      const B = ds.find(d => d.key === b.decoy);
       if (!B) { b.mode = 'search'; b.wait = 1; continue; }
       if (dist(b.x, b.y, B.x, B.y) > 80) steer(b, B.x, B.y, D.back, dt);
       else { const want = Math.atan2(B.y - b.y, B.x - b.x); b.a += clamp(Math.atan2(Math.sin(want - b.a), Math.cos(want - b.a)), -6 * dt, 6 * dt); }
     }
   }
 }
+// a bot caught a bear. Playing alone, every bot goes home; online, only the bots chasing that bear
+// do, and the bear's own game beams it back to its ship
+function zap(e) {
+  if (!shared()) return caught();
+  for (const b of R.bots) if (b.mode === 'chase' && b.target === e.id) { b.mode = 'return'; b.leg = nearestLeg(b); b.target = ''; }
+  NET.zappedAt.set(e.id, Date.now());
+  if (e.me) caught(); else netZap(e.uid);
+}
 function alarm(msg) {
-  for (const b of R.bots) if (dist(b.x, b.y, S.x, S.y) < 650) { b.mode = 'chase'; b.lastX = S.x; b.lastY = S.y; b.lost = 0; }
+  if (shared() && !simHost()) netAlarm();   // ask the game that moves the bots to send them
+  else for (const b of R.bots) if (dist(b.x, b.y, S.x, S.y) < 650) { b.mode = 'chase'; b.target = myId(); b.lastX = S.x; b.lastY = S.y; b.lost = 0; }
   if (disguised()) { R.disguise = false; R.disguiseBlownUntil = R.t + 15; msg += ' Your disguise fell off!'; }
   toast(msg, 3);
 }
 function caught() {
   const lost = S.pouch.length;
   S.pouch = []; S.x = P.spawn.x; S.y = P.spawn.y; R.fishing = null;
-  R.bots.forEach(b => { b.mode = 'patrol'; b.x = b.route[0][0]; b.y = b.route[0][1]; b.leg = 1; });
+  if (!shared()) R.bots.forEach(b => { b.mode = 'patrol'; b.x = b.route[0][0]; b.y = b.route[0][1]; b.leg = 1; });
   R.caughtFlash = 1.2;
   toast('Zap! A Zap-bot beamed you back to your ship' + (lost ? ' and your pouch spilled.' : '.'), 4);
   save();
@@ -878,6 +902,7 @@ function caught() {
 
 // ---- aliens: picnickers, stall keepers and village walkers ----
 function aliens() { return [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien), ...R.walkers]; }
+const lookers = () => [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien)];
 // aliens look one way at a time (see the soft cone in front of them); picnickers nap at night
 function alienSees(a, range) {
   if (hidden() || a.sleep) return false;
@@ -885,22 +910,25 @@ function alienSees(a, range) {
   let diff = Math.atan2(S.y - a.y, S.x - a.x) - a.a;
   return Math.abs(Math.atan2(Math.sin(diff), Math.cos(diff))) < P.diff.alienCone;
 }
-// a decoy balloon close by gets everyone's attention
-const staring = a => R.decoy && dist(a.x, a.y, R.decoy.x, R.decoy.y) < 450;
+// a decoy balloon close by (anyone's) gets everyone's attention
+const staring = a => decoys().find(d => dist(a.x, a.y, d.x, d.y) < 450);
 function updateAliens(dt) {
-  for (const w of R.walkers) {
-    if (staring(w)) { w.a = Math.atan2(R.decoy.y - w.y, R.decoy.x - w.x); continue; }
-    const [tx, ty] = w.route[w.leg];
-    if (steer(w, tx, ty, P.diff.walk, dt)) w.leg = (w.leg + 1) % w.route.length;
-  }
-  const lookers = [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien)];
-  for (const a of lookers) {
-    a.turn -= dt;
-    if (staring(a)) a.want = Math.atan2(R.decoy.y - a.y, R.decoy.x - a.x);
-    else if (a.turn <= 0) { a.want = Math.random() * Math.PI * 2; a.turn = 2.5 + Math.random() * 3.5; }
-    const diff = Math.atan2(Math.sin(a.want - a.a), Math.cos(a.want - a.a));
-    a.a += clamp(diff, -2 * dt, 2 * dt);
-  }
+  if (simHost()) {
+    for (const w of R.walkers) {
+      const d = staring(w);
+      if (d) { w.a = Math.atan2(d.y - w.y, d.x - w.x); continue; }
+      const [tx, ty] = w.route[w.leg];
+      if (steer(w, tx, ty, P.diff.walk, dt)) w.leg = (w.leg + 1) % w.route.length;
+    }
+    for (const a of lookers()) {
+      a.turn -= dt;
+      const d = staring(a);
+      if (d) a.want = Math.atan2(d.y - a.y, d.x - a.x);
+      else if (a.turn <= 0) { a.want = Math.random() * Math.PI * 2; a.turn = 2.5 + Math.random() * 3.5; }
+      const diff = Math.atan2(Math.sin(a.want - a.a), Math.cos(a.want - a.a));
+      a.a += clamp(diff, -2 * dt, 2 * dt);
+    }
+  } else followAliens(dt);
   R.picnics.forEach(p => p.alien.sleep = P.diff.sleep && isNight());
   for (const a of aliens()) {
     if (a.shout > 0) { a.shout -= dt; continue; }
@@ -955,7 +983,7 @@ function addItem(k) {
 }
 function grab(slot, wait) {
   if (!addItem(slot.k)) return;
-  slot.back = R.t + wait;
+  slot.back = R.t + wait; netTaken(slot, wait);   // gone for everyone online too
   const seen = witnessed();
   if (seen) alarm(`You grabbed ${ITEMS[slot.k].name}, but someone saw you!`);
   else toast(`Got ${ITEMS[slot.k].name}! (${pouchUsed()}/${capacity()})`, 2);
@@ -964,7 +992,7 @@ function grab(slot, wait) {
 }
 function mine(c) {
   if (!addItem(P.mine)) return;
-  c.back = R.t + 90;
+  c.back = R.t + 90; netTaken(c, 90);
   toast(P.mine === 'ember' ? 'You dug up a warm ember stone. Pobble pays well for these.' : 'You chipped off a sky crystal. Glorp pays well for these.', 2.5); save();
 }
 function findPart(k) {
@@ -1811,10 +1839,10 @@ function tutArrow() {
 }
 
 // Playing together through Firebase: you see the other bears on your planet, with their names,
-// fur colours and quick-chat bubbles, and you can trade snacks. Everyone online shares one clock,
-// so day and night come at the same time for all. Each player keeps their own progress, gadgets
-// and guards; only where your bear is, how it looks and what's in its pouch is shared.
-// The database rules are in database.rules.json.
+// fur colours and quick-chat bubbles, and you can trade snacks. Everyone on a planet shares one
+// world: the same Zap-bots and aliens, and a snack one bear grabs is gone for everybody. Everyone
+// online shares one clock too, so day and night come at the same time for all. Star-bits, gadgets
+// and ship parts stay each player's own. The database rules are in database.rules.json.
 const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyAx7mSUNxBn97bIktN8NZ8gremJ1POmgZE',
   authDomain: 'devious-bear.firebaseapp.com',
@@ -1836,8 +1864,11 @@ const NET = {
   others: new Map(),      // player id -> { name, x, y, tx, ty, look, pose, pouch, say, sayUntil, heard }
   incoming: new Map(),    // trade offers other bears sent you: player id -> { from, id, name, give, want, t }
   tradeOn: false,         // the database lets us trade (false with the first, older rules)
-  noPouch: false,         // the database won't take your pouch yet (older rules)
+  oldRules: false,        // the database has the first rules: share only your bear, nothing newer
   busy: false, cancelling: false, tradeKey: '',
+  // the shared world (see "one shared world" below)
+  worldOn: false, hosting: false, simAt: 0, simFrom: '', simSent: 0, worldUnsubs: [], joinedAt: 0, lastTick: 0,
+  slots: new Map(), zappedAt: new Map(), alarmSeen: new Map(), lastZap: 0,
 };
 const netNow = () => Date.now() + NET.offset;
 const netOnline = () => S.online && NET.status === 'on' && NET.connected;
@@ -1877,10 +1908,12 @@ function netJoin() {
   NET.me = D.ref(NET.db, `players/${P.id}/${NET.uid}`);
   D.onDisconnect(NET.me).remove();          // Firebase removes your bear if you close the game
   NET.lastKey = ''; netSend(true);
+  worldJoin();
   NET.unsub = D.onValue(D.ref(NET.db, `players/${P.id}`), s => netRead(s.val() || {}),
     e => { NET.status = 'error'; console.warn('Could not see the other bears.', e); });
 }
 function netLeave() {
+  worldLeave();
   if (NET.unsub) { NET.unsub(); NET.unsub = null; }
   if (NET.me) { NET.api.remove(NET.me).catch(() => {}); NET.me = null; }
   NET.others.clear(); NET.planet = -1;
@@ -1896,21 +1929,26 @@ function netStop() {
 function lookOf() {
   const p = myPose();
   return (p.dir < 0 ? 'l' : 'r') + p.fur + (p.moving ? 'm' : '') + (p.sneak ? 's' : '') + (p.disguise ? 'd' : '') +
-    (p.boots ? 'b' : '') + (p.jet ? 'j' : '') + (p.flying ? 'f' : '') + (p.shielded ? 'h' : '') + (hidden() ? 'c' : '');
+    (p.boots ? 'b' : '') + (p.jet ? 'j' : '') + (p.flying ? 'f' : '') + (p.shielded ? 'h' : '') + (hidden() ? 'c' : '') +
+    (R.playing ? '' : 'z') + 'n';   // z: on the title screen, so the bots leave you alone. n: shares the world
 }
 // send your bear about 6 times a second while it changes, and every 10 seconds to say you're still here
 function netSend(force) {
   const D = NET.api;
   if (!D || !NET.me || !NET.connected) return;
   const x = Math.round(S.x), y = Math.round(S.y), look = lookOf(), pouch = S.pouch.join(',');
-  const key = [x, y, look, NET.sayAt, myName(), pouch].join('|'), now = performance.now();
+  const decoy = R.decoy ? Math.round(R.decoy.x) + ',' + Math.round(R.decoy.y) : '';
+  const key = [x, y, look, NET.sayAt, myName(), pouch, decoy].join('|'), now = performance.now();
   if (!force && now - NET.lastSent < (key === NET.lastKey ? 10000 : 150)) return;
   NET.lastKey = key; NET.lastSent = now;
   const data = { name: myName(), x, y, look, say: NET.say, sayAt: NET.sayAt, t: D.serverTimestamp() };
-  if (!NET.noPouch) data.pouch = pouch;   // so other bears can see what you could trade
+  if (!NET.oldRules) {
+    data.pouch = pouch;                // so other bears can see what you could trade
+    if (decoy) data.decoy = decoy;     // so the Zap-bots stare at your balloon on every screen
+  }
   D.set(NET.me, data).catch(e => {
-    // the first database rules don't know about pouches: keep playing without sharing it
-    if (e.code === 'PERMISSION_DENIED' && !NET.noPouch) { NET.noPouch = true; NET.lastKey = ''; return netSend(true); }
+    // the first database rules only know about bears: keep playing without the newer things
+    if (e.code === 'PERMISSION_DENIED' && !NET.oldRules) { NET.oldRules = true; NET.lastKey = ''; return netSend(true); }
     NET.status = 'error'; console.warn('Could not send your bear online.', e);
   });
 }
@@ -1928,6 +1966,8 @@ function netRead(all) {
     o.name = String(d.name || 'Bear').slice(0, 16);
     o.look = String(d.look || 'r0');
     o.pouch = typeof d.pouch === 'string' ? d.pouch.split(',').filter(k => ITEMS[k]).slice(0, 8) : [];
+    const dc = typeof d.decoy === 'string' ? d.decoy.split(',').map(Number) : [];
+    o.decoy = dc.length === 2 && dc.every(Number.isFinite) ? { x: dc[0], y: dc[1] } : null;
     if (CHAT.includes(d.say) && d.sayAt !== o.sayAt) {
       o.sayAt = d.sayAt;
       const age = (now - d.sayAt) / 1000;
@@ -1939,7 +1979,8 @@ function netRead(all) {
 // every frame: send your bear, and glide the other bears smoothly to where they are
 function netTick(dt) {
   if (netOnline()) S.time = netNow() / 1000;   // one clock for everyone online, so day and night match
-  if (R.playing) netSend(false);
+  netSend(false);   // while you're in the menu too, so the bots know to leave your bear alone
+  simTick();
   tradeTick();
   const k = 1 - Math.exp(-dt * 12);
   for (const [uid, o] of NET.others) {
@@ -1962,6 +2003,168 @@ function sayChat(i) {
   if (!CHAT[i]) return;
   NET.say = CHAT[i]; NET.sayAt = netNow(); NET.sayUntil = R.t + 5;
   chatMenu(false); netSend(true);
+}
+
+// ---- one shared world ----
+// Everyone on a planet sees the same Zap-bots, aliens and snacks. One player's game, the host, moves
+// the bots and aliens and sends where they are a few times a second; everyone else's game just shows
+// them. If the host stops sending (they left, went to the menu or switched tabs), another game takes
+// over within 2 seconds. Taking a snack or a crystal tells everyone it's gone until it grows back.
+// When a bot catches a bear, the host tells that bear's game to beam it home. Playing alone or
+// offline, your own game does all of this, as before.
+const SIM_STALE = 2000;   // ms without news from the host before another game takes over
+const MODE_CODE = { patrol: 'p', chase: 'c', search: 's', return: 'r', decoy: 'd' };
+const MODE_NAME = { p: 'patrol', c: 'chase', s: 'search', r: 'return', d: 'decoy' };
+const shared = () => netOnline() && NET.worldOn;
+const simHost = () => !shared() || NET.hosting;
+const myId = () => NET.uid ? NET.uid.slice(0, 8) : 'me';   // the short name bots use for your bear
+const worldRef = path => NET.api.ref(NET.db, `world/${P.id}/${path}`);
+
+// the bears the bots can go after: yours, and everyone else's on this planet who is playing
+function simBears() {
+  const now = Date.now(), list = [], fresh = id => now - (NET.zappedAt.get(id) || 0) > 2500;   // just zapped: give them a moment
+  if (R.playing && fresh(myId())) list.push({ id: myId(), me: true, x: S.x, y: S.y, sneak: R.sneak, dis: disguised(), hid: hidden() });
+  if (shared()) for (const [uid, o] of NET.others) {
+    const L = (o.look || '').slice(2), id = uid.slice(0, 8);
+    if (!L.includes('n') || L.includes('z') || o.tx == null || !fresh(id)) continue;
+    list.push({ id, uid, x: o.tx, y: o.ty, sneak: L.includes('s'), dis: L.includes('d'), hid: L.includes('c') });
+  }
+  return list;
+}
+// every decoy balloon out on this planet, yours and other players'
+function decoys() {
+  const list = [];
+  if (R.decoy) list.push({ key: myId() + '@' + Math.round(R.decoy.x) + ',' + Math.round(R.decoy.y), x: R.decoy.x, y: R.decoy.y });
+  if (shared()) for (const [uid, o] of NET.others) if (o.decoy) list.push({ key: uid.slice(0, 8) + '@' + o.decoy.x + ',' + o.decoy.y, x: o.decoy.x, y: o.decoy.y });
+  return list;
+}
+
+function worldJoin() {
+  const D = NET.api;
+  worldLeave();
+  NET.simAt = 0; NET.simFrom = ''; NET.lastZap = netNow(); NET.alarmSeen.clear(); NET.joinedAt = Date.now();
+  NET.slots = new Map();
+  R.picnics.forEach(p => p.slots.forEach(s => NET.slots.set(s.key, s)));
+  R.stalls.forEach(st => st.slots.forEach(s => NET.slots.set(s.key, s)));
+  R.crystals.forEach(c => NET.slots.set(c.key, c));
+  const on = (path, fn) => NET.worldUnsubs.push(D.onValue(worldRef(path), s => fn(s.val()),
+    e => { NET.worldOn = false; console.warn('The shared world needs the newer database rules (database.rules.json).', e); }));
+  on('snacks', v => { NET.worldOn = true; snacksRead(v || {}); });
+  on('sim', simRead);
+  on('alarms', v => alarmsRead(v || {}));
+  on(`zaps/${NET.uid}`, zapRead);
+}
+function worldLeave() {
+  NET.worldUnsubs.forEach(u => u()); NET.worldUnsubs = [];
+  NET.hosting = false;
+}
+
+// snacks and crystals: the time each one grows back
+function netTaken(spot, secs) {
+  if (shared() && spot.key) NET.api.set(worldRef('snacks/' + spot.key), Math.round(netNow() + secs * 1000)).catch(() => {});
+}
+function snacksRead(all) {
+  const now = netNow();
+  for (const k in all) {
+    const s = NET.slots.get(k);
+    if (s && typeof all[k] === 'number' && all[k] > now) s.back = R.t + (all[k] - now) / 1000;
+  }
+}
+
+// every frame: take over the bots if nobody is moving them, and send them out while you do
+function simTick() {
+  // the game stopped for a while (hidden tab, sleeping computer): someone else has the bots now
+  const gap = Date.now() - NET.lastTick;
+  NET.lastTick = Date.now();
+  if (NET.hosting && gap > 1000) NET.hosting = false;
+  if (!shared()) { NET.hosting = false; return; }
+  const fresh = NET.simFrom && netNow() - NET.simAt < SIM_STALE;
+  // just arrived: first listen for a host, so your fresh bots don't replace everyone else's
+  const settled = Date.now() - NET.joinedAt > SIM_STALE;
+  if (NET.hosting && !R.playing) NET.hosting = false;        // in the menu: let someone else take over
+  else if (!NET.hosting && !fresh && settled && R.playing && !document.hidden) simTakeOver();
+  if (NET.hosting) simSend();
+}
+function simTakeOver() {
+  NET.hosting = true;
+  // carry on from where the last host left everyone
+  for (const o of [...R.bots, ...R.walkers]) {
+    if (o.tx != null) { o.x = o.tx; o.y = o.ty; o.a = o.ta; }
+    o.tx = null; o.leg = nearestLeg(o);
+  }
+  for (const b of R.bots) {
+    b.lost = 0; b.lastX = b.x; b.lastY = b.y;
+    if (b.mode === 'search' || b.mode === 'decoy') { b.mode = 'search'; b.wait = 1.5; }
+  }
+  for (const a of lookers()) { if (a.ta != null) a.a = a.ta; a.want = a.a; a.turn = 1 + Math.random() * 2; a.ta = null; }
+}
+const angle = a => Math.atan2(Math.sin(a), Math.cos(a)).toFixed(2);
+function simSend() {
+  const now = performance.now();
+  if (now - NET.simSent < (NET.others.size ? 150 : 600)) return;   // nobody else here: just enough for someone arriving
+  NET.simSent = now;
+  const D = NET.api, r = Math.round;
+  D.set(worldRef('sim'), {
+    h: NET.uid, t: D.serverTimestamp(),
+    b: R.bots.map(b => [r(b.x), r(b.y), angle(b.a), MODE_CODE[b.mode] || 'p', b.mode === 'chase' ? b.target : ''].join(',')).join(';'),
+    w: R.walkers.map(w => [r(w.x), r(w.y), angle(w.a)].join(',')).join(';'),
+    l: lookers().map(a => angle(a.a)).join(';'),
+  }).catch(e => console.warn('Could not send the Zap-bots.', e));
+}
+function simRead(v) {
+  if (!v || typeof v.h !== 'string' || v.h === NET.uid || typeof v.t !== 'number') return;
+  if (netNow() - v.t > SIM_STALE) return;                     // left over from a game that has gone
+  NET.simAt = v.t; NET.simFrom = v.h;                          // someone else is moving the bots right now
+  if (NET.hosting) { if (v.h < NET.uid) NET.hosting = false; else return; }   // two hosts at once: the smaller id keeps it
+  const rows = s => String(s || '').split(';').map(x => x.split(','));
+  rows(v.b).forEach((p, i) => {
+    const b = R.bots[i];
+    if (!b || p.length < 4) return;
+    b.tx = +p[0]; b.ty = +p[1]; b.ta = +p[2];
+    const mode = MODE_NAME[p[3]] || 'patrol', target = p[4] || '';
+    if (mode === 'chase' && target === myId() && !(b.mode === 'chase' && b.target === target)) spotted();
+    b.mode = mode; b.target = target;
+  });
+  rows(v.w).forEach((p, i) => { const w = R.walkers[i]; if (w && p.length >= 3) { w.tx = +p[0]; w.ty = +p[1]; w.ta = +p[2]; } });
+  const ls = lookers();
+  String(v.l || '').split(';').forEach((a, i) => { if (ls[i] && a !== '') ls[i].ta = +a; });
+}
+// not the host: glide the bots and aliens smoothly to where the host says they are
+function glide(o, k) {
+  if (o.tx == null || !Number.isFinite(o.tx)) return;
+  if (dist(o.x, o.y, o.tx, o.ty) > 300) { o.x = o.tx; o.y = o.ty; }
+  else { o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; }
+  if (Number.isFinite(o.ta)) o.a += Math.atan2(Math.sin(o.ta - o.a), Math.cos(o.ta - o.a)) * k;
+}
+function followBots(dt) { const k = 1 - Math.exp(-dt * 12); R.bots.forEach(b => glide(b, k)); }
+function followAliens(dt) {
+  const k = 1 - Math.exp(-dt * 8);
+  R.walkers.forEach(w => glide(w, k));
+  lookers().forEach(a => { if (Number.isFinite(a.ta)) a.a += Math.atan2(Math.sin(a.ta - a.a), Math.cos(a.ta - a.a)) * k; });
+}
+
+// an alien saw you: ask the host to send the bots near you
+function netAlarm() {
+  const D = NET.api;
+  D.set(worldRef('alarms/' + NET.uid), { x: Math.round(S.x), y: Math.round(S.y), t: D.serverTimestamp() }).catch(() => {});
+}
+function alarmsRead(all) {
+  for (const uid in all) {
+    const a = all[uid];
+    if (!a || typeof a.t !== 'number' || (NET.alarmSeen.get(uid) || 0) >= a.t) continue;
+    NET.alarmSeen.set(uid, a.t);
+    if (!NET.hosting || uid === NET.uid || netNow() - a.t > 3000) continue;
+    for (const b of R.bots) if (dist(b.x, b.y, a.x, a.y) < 650) { b.mode = 'chase'; b.target = uid.slice(0, 8); b.lastX = a.x; b.lastY = a.y; b.lost = 0; }
+  }
+}
+// a bot caught another player's bear: tell their game
+function netZap(uid) {
+  if (uid) NET.api.set(worldRef('zaps/' + uid), Math.round(netNow())).catch(() => {});
+}
+function zapRead(v) {
+  if (typeof v !== 'number' || v <= NET.lastZap) return;
+  NET.lastZap = v;
+  if (netNow() - v < 5000 && R.playing) caught();
 }
 
 // ---- trading snacks ----
@@ -2180,7 +2383,10 @@ function tradeUI(force) {
 
 // ---- drawing ----
 function netAddBears(add) {
-  for (const o of NET.others.values()) if (o.pose) add(o.y, o.x, () => drawBear(ctx, o.x, o.y, { pose: o.pose, alpha: o.pose.ghost ? 0.35 : 1 }));
+  for (const o of NET.others.values()) {
+    if (o.pose) add(o.y, o.x, () => drawBear(ctx, o.x, o.y, { pose: o.pose, alpha: o.pose.ghost ? 0.35 : 1 }));
+    if (o.decoy && shared()) { const D = { x: o.decoy.x, y: o.decoy.y, until: R.t + 5 }; add(D.y, D.x, () => drawDecoy(D)); }
+  }
 }
 // names and chat bubbles over the bears, drawn after the night so you can read them
 function netLabels() {

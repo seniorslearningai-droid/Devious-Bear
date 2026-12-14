@@ -20,11 +20,13 @@ Press T (or the Chat button) to say something. Chat is a set of friendly phrases
 
 To trade, walk up to another bear and press E (or Grab / Talk). Pick a snack from your pouch, then pick what you'd like from theirs, or give it as a present. They answer with Trade or No thanks (Y or N on a keyboard). Your snack is set aside until they answer, and comes back if they say no or don't answer within 30 seconds.
 
+Everyone on the same planet shares one world. The Zap-bots and aliens move the same way on every screen, and a Zap-bot chases whichever bear it sees: when one turns red, everyone sees it, and it can zap any of you. A snack or crystal one bear takes disappears for everybody until it grows back. Decoy balloons fool the bots for everyone, and an alien who spots you calls the bots on you, wherever they are.
+
 Everyone online shares one clock, so day and night come at the same time for all players.
 
 Each player keeps their own star-bits, gadgets and ship parts. To play alone, untick "Play online" on the title screen.
 
-Online play uses the Firebase project `devious-bear` (Anonymous sign-in and a Realtime Database). Only where each bear is, how it looks and what's in its pouch is shared, under `players/<planet>/<player>`, and a bear disappears when its player closes the game. Trade offers and answers go under `offers/` and `answers/`. The database rules are in `database.rules.json`: paste them into Firebase console → Realtime Database → Rules whenever they change. Trading stays hidden until the database has the rules that allow it.
+Online play uses the Firebase project `devious-bear` (Anonymous sign-in and a Realtime Database). Only where each bear is, how it looks and what's in its pouch is shared, under `players/<planet>/<player>`, and a bear disappears when its player closes the game. Trade offers and answers go under `offers/` and `answers/`. The shared world lives under `world/<planet>/`: one player's game (whoever got there first) moves the bots and aliens and writes them to `sim` a few times a second, and the others follow it; if that game stops (closed, in the menu or a hidden tab), another takes over within 2 seconds. Taken snacks go in `snacks`, alien alarms in `alarms` and Zap-bot catches in `zaps`. The database rules are in `database.rules.json`: paste them into Firebase console → Realtime Database → Rules whenever they change. Until the database has the rules that allow them, trading stays hidden and each player sees their own Zap-bots and snacks.
 
 ## Friends
 
@@ -57,7 +59,7 @@ On Frozzle:
 | `src/js/06-draw-world.js` | drawing the ground, river, lake, buildings, trees, the Star Lantern, night |
 | `src/js/07-draw-chars.js` | drawing the bear, aliens, Zap-bots, friends, snacks, shards, the decoy |
 | `src/js/08-tutorial.js` | the step-by-step tutorial and its arrow |
-| `src/js/09-online.js` | playing together: the Firebase connection, other bears, names, fur colours, quick chat, trading, the shared clock |
+| `src/js/09-online.js` | playing together: the Firebase connection, other bears, names, fur colours, quick chat, the shared world (bots, aliens, snacks), trading, the shared clock |
 | `src/js/10-main.js` | each frame, the top bar, the title screen, the game loop, starting up |
 
 The script files share one scope and load in name order, so keep the number prefixes.

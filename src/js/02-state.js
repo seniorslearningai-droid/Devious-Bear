@@ -105,14 +105,16 @@ function near(x, y, d) {
 function makeActors() {
   R.bots = BOT_ROUTES.map(({ r: route, seek }, i) => ({
     route, seek: !!seek, leg: 1, x: route[0][0], y: route[0][1], a: 0, mode: 'patrol',
-    lastX: 0, lastY: 0, lost: 0, wait: 0, id: i,
+    lastX: 0, lastY: 0, lost: 0, wait: 0, id: i, target: '',
   }));
+  R.pulled = new Set();   // decoy balloons the bots have already turned to
   const guard = P.diff.guards;
   R.walkers = WALKERS.map(w => ({ route: w.r, leg: 1, x: w.r[0][0], y: w.r[0][1], a: 0, shout: 0, color: w.color, eyes: w.eyes, guard, big: !!w.big, carries: w.carries }));
   const look = i => ({ a: i * 1.7, want: i * 1.7, turn: 1 + i % 3, shout: 0, sleep: false, guard });
-  R.picnics = PICNICS.map((p, i) => ({ ...p, slots: p.menu.map(k => ({ k, back: 0 })), alien: { x: p.x + 50, y: p.y - 4, color: P.alienColors[i % P.alienColors.length], eyes: 1 + (i % 3), ...look(i) } }));
-  R.stalls = STALLS.map((s, i) => ({ ...s, slots: s.menu.map(k => ({ k, back: 0 })), alien: { x: s.x, y: s.y - 46, color: s.keeper || '#b6a3ff', eyes: 2, ...look(i + 3) } }));
-  R.crystals = CRYSTALS.map(c => ({ ...c, back: 0 }));
+  // every snack spot and crystal has a name, so online players can tell each other when one is taken
+  R.picnics = PICNICS.map((p, i) => ({ ...p, slots: p.menu.map((k, j) => ({ k, back: 0, key: `p${i}-${j}` })), alien: { x: p.x + 50, y: p.y - 4, color: P.alienColors[i % P.alienColors.length], eyes: 1 + (i % 3), ...look(i) } }));
+  R.stalls = STALLS.map((s, i) => ({ ...s, slots: s.menu.map((k, j) => ({ k, back: 0, key: `s${i}-${j}` })), alien: { x: s.x, y: s.y - 46, color: s.keeper || '#b6a3ff', eyes: 2, ...look(i + 3) } }));
+  R.crystals = CRYSTALS.map((c, i) => ({ ...c, back: 0, key: `c${i}` }));
 }
 
 // short message at the top of the screen
