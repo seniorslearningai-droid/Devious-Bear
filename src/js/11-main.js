@@ -166,7 +166,7 @@ function start(data) {
   let sure = false;
   $('bNew').addEventListener('click', () => {
     if (!sure) { sure = true; $('bNew').textContent = 'Click again to erase your save'; return; }
-    const keep = { name: S.name, fur: S.fur, online: S.online };   // a new game keeps your name and fur
+    const keep = { name: S.name, fur: S.fur, online: S.online, costumes: S.costumes, costume: S.costume };   // a new game keeps your name, fur and costumes
     S = Object.assign(fresh(), keep); save(); enterPlanet(0); sure = false; $('bNew').textContent = 'New game'; titleButtons(true);
   });
   $('bMenu').addEventListener('click', () => {

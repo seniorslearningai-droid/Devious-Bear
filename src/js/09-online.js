@@ -90,6 +90,7 @@ function lookOf() {
   const p = myPose();
   return (p.dir < 0 ? 'l' : 'r') + p.fur + (p.moving ? 'm' : '') + (p.sneak ? 's' : '') + (p.disguise ? 'd' : '') +
     (p.boots ? 'b' : '') + (p.jet ? 'j' : '') + (p.flying ? 'f' : '') + (p.shielded ? 'h' : '') + (hidden() ? 'c' : '') +
+    (COSTUMES.find(k => k.id === S.costume)?.flag || '') +   // the costume you're wearing
     (R.playing ? '' : 'z') + 'n' +   // z: on the title screen, so the bots leave you alone. n: shares the world
     (R.tase && R.t < R.tase.until ? 'T' + R.tase.i + '.' + R.tase.n : '');   // T: you just tased bot i (n: when)
 }
@@ -153,7 +154,8 @@ function netTick(dt) {
     const L = o.look, has = f => L.slice(2).includes(f), moving = has('m') || d > 2;
     if (moving) o.walk += dt * (has('s') ? 6 : 11);
     o.pose = { dir: L[0] === 'l' ? -1 : 1, fur: +L[1] || 0, moving, walk: o.walk, sneak: has('s'), disguise: has('d'),
-      boots: has('b'), jet: has('j'), flying: has('f'), shielded: has('h'), ghost: has('c') };
+      boots: has('b'), jet: has('j'), flying: has('f'), shielded: has('h'), ghost: has('c'),
+      costume: (COSTUMES.find(k => has(k.flag)) || {}).id || '' };
   }
 }
 
@@ -612,9 +614,32 @@ function whoSetup() {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'fur'; b.style.background = f.body; b.title = f.name;
     b.setAttribute('aria-label', f.name + ' fur'); b.setAttribute('aria-pressed', String((S.fur || 0) === i));
-    b.addEventListener('click', () => { S.fur = i; [...box.children].forEach((c, j) => c.setAttribute('aria-pressed', String(j === i))); });
+    b.addEventListener('click', () => { S.fur = i; [...box.children].forEach((c, j) => c.setAttribute('aria-pressed', String(j === i))); whoBear(); });
     box.append(b);
   });
+  // costumes: the ones you've earned can be put on; the others say how to earn them
+  const cbox = $('costumes'); cbox.innerHTML = '';
+  [{ id: '', name: 'No costume' }, ...COSTUMES].forEach(k => {
+    const b = document.createElement('button'), got = !k.id || S.costumes[k.id];
+    b.type = 'button'; b.className = 'cos'; b.disabled = !got;
+    b.textContent = k.name;
+    if (!got) { const s = document.createElement('small'); s.textContent = 'Locked'; b.append(s); b.title = k.how; b.setAttribute('aria-label', k.name + ', locked. ' + k.how); }
+    b.setAttribute('aria-pressed', String((S.costume || '') === k.id));
+    b.addEventListener('click', () => { S.costume = k.id; [...cbox.children].forEach(c => c.setAttribute('aria-pressed', String(c === b))); whoBear(); });
+    cbox.append(b);
+  });
+  const locked = COSTUMES.filter(k => !S.costumes[k.id]);
+  $('cosHow').textContent = locked.length ? locked.map(k => k.name + ': ' + k.how).join(' ') : 'You have every costume!';
+  whoBear();
+}
+// your bear on the title card, so you can see the fur and costume you picked
+function whoBear() {
+  const c = $('whoBear').getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 120, 120);
+  c.save(); c.translate(56, 104); c.scale(1.35, 1.35);
+  drawBear(c, 0, 0, { pose: { dir: 1, moving: false, walk: 0, sneak: false, disguise: false, fur: S.fur || 0, costume: S.costume || '',
+    boots: false, jet: false, flying: false, shielded: false } });
+  c.restore();
 }
 function whoRead() {
   S.name = $('iName').value.replace(/[^\p{L}\p{N} '-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16);

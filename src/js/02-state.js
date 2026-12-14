@@ -10,11 +10,13 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 // name, fur and online: what other players see, and whether you play online at all.
 // offer: a snack you've offered another bear, set aside until they answer
 // stars: portal stars ('have' or 'placed'). starway: each Starway level you've crossed, and your best time
+// costumes: the costumes you've earned. costume: the one you're wearing ('' for none)
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
   parts: Object.fromEntries(Object.keys(PARTS).map(k => [k, 'lost'])),   // lost, found, fixed
   x: 470, y: 1880, time: 60, shipFixed: false, talked: {}, tut: null,
   planet: 0, seen2: false, won: false, name: '', fur: 0, online: true, offer: null, stars: {}, starway: {},
+  costumes: {}, costume: '',
 });
 let S = fresh();
 
@@ -25,6 +27,8 @@ function restore(data) {
   if (!PLANETS[S.planet]) S.planet = 0;
   if (!FURS[S.fur]) S.fur = 0;
   if (S.offer && !ITEMS[S.offer.give]) S.offer = null;
+  if (S.starway[1] && S.starway[1].done) S.costumes = { ...S.costumes, star: true };   // crossed it before costumes existed
+  if (!S.costumes[S.costume]) S.costume = '';
 }
 function load() {
   try {

@@ -185,16 +185,19 @@ function swFinish() {
   const rec = S.starway[SW.n] || (S.starway[SW.n] = {}), first = !rec.done, beat = rec.done && SW.clock < rec.best;
   rec.done = true; rec.best = Math.min(rec.best || 1e9, SW.clock);
   if (first) S.coins += 100;
-  SW.result = { first, beat };
+  const cape = SW.n === 1 && !S.costumes.star;   // the Starway cape: only from crossing the Starway
+  if (cape) S.costumes.star = true;
+  SW.result = { first, beat, cape };
   save();
 }
 function swEnded() {
-  const { first, beat } = SW.result, rec = S.starway[SW.n];
+  const { first, beat, cape } = SW.result, rec = S.starway[SW.n];
   const got = SW.got ? `You picked up ${SW.got} star-bits on the way` : 'You crossed without picking up any star-bits';
   const times = beat ? ` That's a new best time!` : first ? '' : ` Your best is ${swTime(rec.best)}.`;
   swLeave(true);
   showCard('You crossed the Starway!',
     `You ran and jumped all the way to the far side in ${swTime(SW.clock)}.${times} ${got}${first ? ', and the portal gave you 100 more for crossing it the first time' : ''}. ` +
+    (cape ? 'You also earned the Starway cape, a starry costume you can only get here! Put it on from the Menu, under Costume. ' : '') +
     'The portal sets you down in the Glowshroom Ring. Step through again any time and try to beat your best time!', 'Back to Frozzle');
 }
 const swTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -572,7 +575,7 @@ function swBear() {
   if (!p.ground) ctx.scale(p.vy > 0 ? 0.93 : 1.03, p.vy > 0 ? 1.08 : 0.97);
   ctx.scale(k, k);
   drawBear(ctx, 0, 0, { noShadow: true, pose: { dir: p.dir, moving: p.ground && Math.abs(p.vx) > 0.5, walk: p.walk, sneak: false, disguise: false,
-    fur: S.fur || 0, boots: false, jet: false, flying: false, shielded: false } });
+    fur: S.fur || 0, costume: S.costume || '', boots: false, jet: false, flying: false, shielded: false } });
   ctx.restore(); ctx.globalAlpha = 1;
 }
 function swBot(b) {

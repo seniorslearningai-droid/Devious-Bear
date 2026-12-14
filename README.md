@@ -13,6 +13,7 @@ When the Star Lantern is lit, Nimbo gives you Portal star 1. Set it down in the 
 - Lanterns are checkpoints. If you fall or get hurt, you start again from the last lantern you passed.
 - Star-bits you pick up go straight into your purse, and crossing the Starway the first time gives you 100 more. Your best time is saved.
 - Press Esc (or Leave on a phone) to step back out into the Glowshroom Ring.
+- Crossing the Starway also earns the **Starway cape**, a starry cape with a gold tiara that you can only get here. Put it on from the Menu, under Costume. Other players see it too, and starting a new game keeps it.
 
 Levels are text maps in `src/js/10-starway.js` (`STARWAYS`), one letter per block, so a new level is mostly a new map.
 

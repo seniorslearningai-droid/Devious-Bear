@@ -1,7 +1,7 @@
 // Drawing characters and things: the bear, aliens, Zap-bots, friends, snacks, ship parts, shards and the decoy.
 // pose: how a bear looks right now. Your own comes from the game; other players' come over the network.
 function myPose() {
-  return { dir: R.dir, moving: R.moving, walk: R.walk, sneak: R.sneak, disguise: disguised(), fur: S.fur || 0,
+  return { dir: R.dir, moving: R.moving, walk: R.walk, sneak: R.sneak, disguise: disguised(), fur: S.fur || 0, costume: S.costume || '',
     boots: !!S.owned.boots, jet: !!S.owned.jet, flying: R.flying, shielded: R.shielded };
 }
 function drawBear(c, x, y, opts = {}) {
@@ -22,9 +22,11 @@ function drawBear(c, x, y, opts = {}) {
   c.beginPath(); c.ellipse(-8 + step, -2, 7, 5, 0, 0, 7); c.ellipse(8 - step, -2, 7, 5, 0, 0, 7); c.fill();
   c.translate(0, -bob);
   if (p.jet) { c.fillStyle = '#8f9bb0'; rrect(c, -22, -40, 12, 24, 4); c.fill(); }
+  if (p.costume === 'star') starCape(c, p, t);
   // body
   c.fillStyle = F.body; c.beginPath(); c.ellipse(0, -20, 18, 18, 0, 0, 7); c.fill();
   c.fillStyle = F.belly; c.beginPath(); c.ellipse(3, -16, 10, 11, 0, 0, 7); c.fill();
+  if (p.costume === 'star') starCollar(c);
   // head
   c.fillStyle = F.body; c.beginPath(); c.arc(6, -44, 15, 0, 7); c.fill();
   c.beginPath(); c.arc(-4, -57, 6, 0, 7); c.arc(15, -57, 6, 0, 7); c.fill();
@@ -32,6 +34,7 @@ function drawBear(c, x, y, opts = {}) {
   c.fillStyle = F.muzzle; c.beginPath(); c.ellipse(15, -40, 8, 6, 0, 0, 7); c.fill();
   c.fillStyle = '#2a1a12'; c.beginPath(); c.arc(20, -42, 2.6, 0, 7); c.fill();
   c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(0, -52, 7, 4, -0.4, 0, 7); c.fill();
+  if (p.costume === 'star') starTiara(c, t);
   if (p.disguise) {
     c.fillStyle = '#d8f26a'; rrect(c, -2, -52, 22, 9, 4); c.fill();
     c.fillStyle = '#123f3e'; c.beginPath(); c.arc(5, -47.5, 2.5, 0, 7); c.arc(14, -47.5, 2.5, 0, 7); c.fill();
@@ -46,6 +49,35 @@ function drawBear(c, x, y, opts = {}) {
     c.beginPath(); c.ellipse(2, -30, 34, 40, 0, 0, 7); c.fill(); c.stroke();
   }
   c.restore();
+}
+
+// the Starway cape: midnight blue with twinkling gold stars, swishing out behind you as you walk,
+// a collar round your neck, a gold star clasp and a little tiara. Only earned by crossing the Starway.
+function starCape(c, p, t) {
+  const sw = p.moving ? Math.sin(p.walk * 1.2) * 4 : Math.sin(t * 2) * 1.5;   // how far the hem swishes
+  c.fillStyle = '#262a78';
+  c.beginPath(); c.moveTo(6, -38);
+  c.bezierCurveTo(-16, -44, -30, -28, -38 + sw, 0);
+  c.quadraticCurveTo(-30, 5, -22 + sw * 0.5, 0); c.quadraticCurveTo(-14, 5, -6, 0);   // a wavy hem
+  c.lineTo(6, -20); c.closePath(); c.fill();
+  c.strokeStyle = '#7b6cff'; c.lineWidth = 2.5; c.lineJoin = 'round';   // the lilac lining along the edge
+  c.beginPath(); c.moveTo(-6, -38); c.bezierCurveTo(-22, -38, -30, -26, -38 + sw, 0); c.stroke();
+  [[-31, -6, 2.2], [-26, -17, 1.7], [-22, -6, 1.5], [-21, -28, 1.4]].forEach(([x, y, r], i) => {
+    c.save(); c.globalAlpha *= 0.6 + 0.4 * Math.sin(t * 3 + i * 1.7);   // the stars twinkle
+    starShape(c, x + sw * (y + 38) / 38, y, r * 2, '#ffe36b');
+    c.restore();
+  });
+}
+function starCollar(c) {
+  c.fillStyle = '#262a78';
+  c.beginPath(); c.moveTo(-13, -37); c.quadraticCurveTo(3, -25, 20, -31);
+  c.lineTo(19, -37); c.quadraticCurveTo(3, -31, -10, -41); c.closePath(); c.fill();
+}
+function starTiara(c, t) {
+  starShape(c, 15, -29, 4.5, '#ffe36b', '#b8860b');   // the clasp holding the cape on
+  c.strokeStyle = '#ffd34a'; c.lineWidth = 3; c.lineCap = 'round';
+  c.beginPath(); c.arc(6, -44, 14.5, -2.45, -0.75); c.stroke();
+  starShape(c, 5, -64 + Math.sin(t * 2.5) * 0.8, 7, '#ffe36b', '#b8860b');
 }
 
 function drawAlien(a, sitting) {
