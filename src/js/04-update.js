@@ -223,6 +223,7 @@ function targets() {
   // Captain Grumm carries a shard: sneak up from behind
   R.walkers.forEach(w => { if (w.carries && S.parts[w.carries] === 'lost') list.push({ x: w.x, y: w.y, r: 50, label: 'Swipe ' + PARTS[w.carries].name, go: () => findPart(w.carries) }); });
   list.push({ x: FISH_SPOT.x, y: FISH_SPOT.y, r: 60, label: 'Fish', go: fish });
+  portalTargets(list);  // Portal star 1 and its portal in the Glowshroom Ring
   tradeTargets(list);   // other players' bears, to trade with
   return list;
 }

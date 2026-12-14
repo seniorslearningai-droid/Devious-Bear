@@ -78,6 +78,11 @@ kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(
 .big{font-size:20px;padding:0 28px;min-height:52px}
 .small{font-size:13px;color:var(--mute)}
 #touch{display:none}
+#tJump,#tLeave{display:none}
+body.sw #gadgets{display:none}
+body.sw #tbtns>button{display:none}
+body.sw #tbtns>#tJump,body.sw #tbtns>#tLeave{display:block}
+body.sw #tbtns>#tJump{grid-column:span 2;min-height:78px;font-size:19px;background:var(--accent);border-color:var(--accent)}
 @media (pointer:coarse){
  #touch{display:block}
  #stick{position:absolute;left:18px;bottom:22px;width:128px;height:128px;border-radius:50%;background:rgba(15,59,58,.45);border:3px solid rgba(255,247,234,.35);touch-action:none}

@@ -162,10 +162,11 @@ function nimboDialog(extra) {
   const fixed = ks.filter(k => S.parts[k] === 'fixed');
   const opts = [];
   if (found.length) opts.push({ label: `Give Nimbo the ${found.map(k => PARTS[k].name).join(' and ')}`, buy: true, fn: giveShards });
+  if (S.won && !S.stars[1]) opts.push({ label: 'Take Portal star 1', sub: 'A magical star made by the Star Lantern', buy: true, fn: takeStar });
   opts.push({ label: 'Any tips?', fn: () => renderDialog(TIPS2[(S.talked.nimbo + R.t | 0) % TIPS2.length]) });
   opts.push({ label: 'What happened to the lantern?', fn: () => renderDialog('The Star Lantern keeps Frozzle warm. Boss Blorb thought it was too bright for napping, so Blorb\'s guards smashed it and hid the five shards all over the planet. Every night since has been colder than the last.') });
   const first = S.talked.nimbo === 1 && !fixed.length;
-  say(extra || (S.won ? 'The Star Lantern is shining and Frozzle is cosy again. Thank you, little bear!'
+  say(extra || (S.won ? nimboStarText()
     : first ? 'Oh! A bear! I\'m Nimbo. I look after the Star Lantern that keeps Frozzle warm, but it was smashed and its five shards were hidden all over the planet. Could you find them? ' + hint2()
     : `The Star Lantern has ${fixed.length} of 5 shards. ${hint2()}`), opts);
 }
@@ -175,7 +176,7 @@ function giveShards() {
   const left = ks.filter(k => S.parts[k] !== 'fixed').length;
   if (!left && !S.won) {
     S.won = true; save(); closeDialog();
-    showCard('You won!', 'Nimbo clicks the last shard into place and the Star Lantern blazes. Warm light spreads across Frozzle, the frost melts off every roof, and even Boss Blorb comes out to warm up. You beat Devious Bear! Keep exploring, or fly between Zibbo and Frozzle in your ship any time.');
+    showCard('You won!', 'Nimbo clicks the last shard into place and the Star Lantern blazes. Warm light spreads across Frozzle, the frost melts off every roof, and even Boss Blorb comes out to warm up. You beat Devious Bear! Talk to Nimbo again: the lantern has made something magical for you.');
     return;
   }
   save();

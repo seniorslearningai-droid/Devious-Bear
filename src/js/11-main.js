@@ -28,6 +28,7 @@ function render() {
   spots.forEach(k => add(PARTS[k].y, PARTS[k].x, () => drawPart(k)));
   add(SHIP.y + 20, SHIP.x, drawShip);
   if (P.lantern) add(P.lantern.y, P.lantern.x, drawLantern);
+  portalAdd(add);
   if (R.decoy) add(R.decoy.y, R.decoy.x, () => drawDecoy(R.decoy));
   FRIENDS.forEach(f => add(f.y, f.x, () => { shadow(f.x, f.y, 18, 6); drawFriend(ctx, f.id, f.x, f.y); }));
   R.bots.forEach(b => add(b.y + 1, b.x, () => drawBot(b)));
@@ -65,6 +66,7 @@ function render() {
       else if (lit) glows.push([P.lantern.x, P.lantern.y - 110, 50 + lit * 25, 'rgba(255,227,107,.5)']);
     }
     FRIENDS.forEach(f => glows.push([f.x, f.y - 20, 70, 'rgba(255,240,200,.3)']));
+    portalGlows(glows);
     R.bots.forEach(b => glows.push([b.x, b.y - 30, 60, b.mode === 'chase' ? 'rgba(255,80,80,.5)' : 'rgba(255,230,90,.45)']));
     spots.forEach(k => glows.push([PARTS[k].x, PARTS[k].y - 20, 90, 'rgba(216,242,106,.5)']));
   }
@@ -104,7 +106,7 @@ function hud() {
     if (g.id === 'taser') return `<span class="gad${R.t < R.taserReady ? ' wait' : ''}">Taser ${R.t < R.taserReady ? Math.ceil(R.taserReady - R.t) + 's' : 'ready'} (R)</span>`;
     if (g.id === 'decoy') return `<span class="gad${R.decoy ? ' on' : R.t < R.decoyReady ? ' wait' : ''}">Decoy ${R.decoy ? 'out' : R.t < R.decoyReady ? Math.ceil(R.decoyReady - R.t) + 's' : 'ready'} (F)</span>`;
     return '';
-  }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '');
+  }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '') + (S.stars[1] === 'have' ? '<span class="gad on">Portal star 1</span>' : '');
   const online = !S.online || NET.status === 'off' ? '' : NET.status === 'error' ? 'off' : netOnline() ? String(NET.others.size + 1) : '...';
   const key = [S.coins, pouchUsed(), capacity(), P.id, parts, time, gad, online].join('|');
   if (key === lastHud) return;
@@ -127,12 +129,13 @@ function hud() {
 let last = performance.now(), saveTick = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (R.playing) {
+  if (SW.on) swUpdate(dt);   // through the portal, on the Starway
+  else if (R.playing) {
     update(dt);
     saveTick += dt; if (saveTick > 10) { saveTick = 0; save(); }
   } else R.t += dt;
   netTick(dt);
-  if (cam.w) render();
+  if (cam.w) SW.on ? swRender() : render();
   hud();
   requestAnimationFrame(frame);
 }
@@ -141,6 +144,7 @@ function play() {
   $('title').hidden = true; R.playing = true;
   if (S.tut == null && P.id === 0 && !S.talked.mossa) toast('Walk over to Mossa the snail and press E to say hello.', 5);
   if (P.id === 1 && !S.talked.nimbo) toast('Find Nimbo the cloud-whale in Glim Camp, just north of the ship.', 5);
+  else if (P.id === 1 && S.won && !S.stars[1]) toast('Nimbo has something magical for you in Glim Camp.', 5);
 }
 // title card buttons: a new player picks tutorial or not; a returning player can continue or replay it
 let newPlayer = true;
@@ -166,6 +170,7 @@ function start(data) {
     S = Object.assign(fresh(), keep); save(); enterPlanet(0); sure = false; $('bNew').textContent = 'New game'; titleButtons(true);
   });
   $('bMenu').addEventListener('click', () => {
+    swLeave(true);
     if (R.dialog) closeDialog();
     chatMenu(false);
     R.playing = false; titleButtons(false); whoSetup(); $('title').hidden = false; save();

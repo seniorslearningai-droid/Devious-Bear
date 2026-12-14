@@ -9,11 +9,12 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 // what gets saved. planet: 0 is Zibbo, 1 is Frozzle. seen2: been to Frozzle. won: the Star Lantern is lit.
 // name, fur and online: what other players see, and whether you play online at all.
 // offer: a snack you've offered another bear, set aside until they answer
+// stars: portal stars ('have' or 'placed'). starway: each Starway level you've crossed, and your best time
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
   parts: Object.fromEntries(Object.keys(PARTS).map(k => [k, 'lost'])),   // lost, found, fixed
   x: 470, y: 1880, time: 60, shipFixed: false, talked: {}, tut: null,
-  planet: 0, seen2: false, won: false, name: '', fur: 0, online: true, offer: null,
+  planet: 0, seen2: false, won: false, name: '', fur: 0, online: true, offer: null, stars: {}, starway: {},
 });
 let S = fresh();
 

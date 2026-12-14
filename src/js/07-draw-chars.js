@@ -10,7 +10,7 @@ function drawBear(c, x, y, opts = {}) {
   const step = p.moving ? Math.sin(p.walk) * 4 : 0, sq = p.sneak ? 0.85 : 1;
   c.save(); c.translate(x, y);
   if (opts.alpha) c.globalAlpha = opts.alpha;
-  c.fillStyle = 'rgba(20,40,50,.25)'; c.beginPath(); c.ellipse(4, 2, 20, 8, 0, 0, 7); c.fill();
+  if (!opts.noShadow) { c.fillStyle = 'rgba(20,40,50,.25)'; c.beginPath(); c.ellipse(4, 2, 20, 8, 0, 0, 7); c.fill(); }
   if (p.boots) { c.fillStyle = 'rgba(111,245,232,.55)'; c.beginPath(); c.ellipse(0, 2, 16, 5, 0, 0, 7); c.fill(); c.translate(0, -5); }
   if (p.flying) {
     c.translate(0, -14);

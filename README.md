@@ -4,6 +4,18 @@ A cozy sneaking game in one web page. You are a bear whose spaceship crashed on 
 
 Once the ship is fixed, fly to the icy planet Frozzle. It is harder: the Zap-bots fly faster than you can walk, purple ones see through your disguise, and the aliens never sleep. Find the five lost shards of Nimbo's Star Lantern to win.
 
+## The Starway
+
+When the Star Lantern is lit, Nimbo gives you Portal star 1. Set it down in the middle of the Glowshroom Ring (north-east Frozzle) and a portal opens. Step through it to reach the Starway: a 3D side-scrolling platformer among the stars. Run and jump across floating islands to the portal on the far side.
+
+- Run with the arrow keys or A and D, and jump with Space (or W, up arrow or Z). Hold jump to jump higher. On a phone, use the stick and the Jump button.
+- Jump on Zap-bots to bonk them. Glowing mushrooms bounce you up high. Golden platforms carry you. Cracked ice breaks soon after you step on it. Crystal spikes hurt.
+- Lanterns are checkpoints. If you fall or get hurt, you start again from the last lantern you passed.
+- Star-bits you pick up go straight into your purse, and crossing the Starway the first time gives you 100 more. Your best time is saved.
+- Press Esc (or Leave on a phone) to step back out into the Glowshroom Ring.
+
+Levels are text maps in `src/js/10-starway.js` (`STARWAYS`), one letter per block, so a new level is mostly a new map.
+
 ## Play
 
 Play it online at https://seniorslearningai-droid.github.io/Devious-Bear/ or double-click `index.html`. Nothing to install. Your game saves itself in the browser.
@@ -60,7 +72,8 @@ On Frozzle:
 | `src/js/07-draw-chars.js` | drawing the bear, aliens, Zap-bots, friends, snacks, shards, the decoy |
 | `src/js/08-tutorial.js` | the step-by-step tutorial and its arrow |
 | `src/js/09-online.js` | playing together: the Firebase connection, other bears, names, fur colours, quick chat, the shared world (bots, aliens, snacks), trading, the shared clock |
-| `src/js/10-main.js` | each frame, the top bar, the title screen, the game loop, starting up |
+| `src/js/10-starway.js` | Portal star 1, the portal in the Glowshroom Ring, and the Starway: its 3D renderer, the bear's running and jumping, the level map |
+| `src/js/11-main.js` | each frame, the top bar, the title screen, the game loop, starting up |
 
 The script files share one scope and load in name order, so keep the number prefixes.
 

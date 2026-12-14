@@ -7,6 +7,7 @@ addEventListener('keydown', e => {
   if (e.target.matches && e.target.matches('input')) return;   // typing your name
   const k = e.key.toLowerCase();
   keys[k] = true;
+  if (SW.on) return swKey(k, e);   // on the Starway, through the portal
   if (!R.playing) return;
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (e.repeat) return;
