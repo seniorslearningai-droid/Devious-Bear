@@ -55,10 +55,10 @@ const GADGETS = [
     about: 'Fluffy frost socks. Sneak almost as fast as you walk.' },
   { id: 'decoy',    shop: 'bix', name: 'Decoy balloon',  cost: 180, key: 'F',
     about: 'A bear-shaped balloon. Every Zap-bot and alien nearby stares at it for 7 seconds. Refills in 25 seconds.' },
-  { id: 'taser',    shop: 'bix', name: 'Bot taser',      cost: 200, key: 'R',
-    about: 'Sneak up behind a Zap-bot and tase it. It freezes for 5 seconds. Only works from behind! Recharges in 20 seconds.' },
   { id: 'shield',   shop: 'bix', name: 'Heat shield',    cost: 220, key: '',
     about: 'A frosty bubble that keeps you cool. Walk right across the lava river to the Fire Fields.' },
+  { id: 'taser',    shop: 'bix', name: 'Bot taser',      cost: 300, key: 'R',
+    about: 'Sneak up behind a Zap-bot and tase it. It freezes for 5 seconds. Only works from behind! Recharges in 20 seconds.' },
 ];
 
 // what you hunt for: three ship parts on Zibbo, then five Star Lantern shards on Frozzle.
