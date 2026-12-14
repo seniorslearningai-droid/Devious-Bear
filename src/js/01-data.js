@@ -25,6 +25,16 @@ const ITEMS = {
   ember:   { name: 'Ember stone',   value: 26, color: '#ff8a3d' },
 };
 
+// fur colours you can pick for your bear (other players see it too)
+const FURS = [
+  { name: 'Brown',    body: '#8a5a3b', belly: '#c99a6b', feet: '#6b4329', ear: '#e3a98a', muzzle: '#d9ad7c' },
+  { name: 'Honey',    body: '#c98a3e', belly: '#f0c987', feet: '#9a6528', ear: '#f3c39a', muzzle: '#f2d3a0' },
+  { name: 'Cinnamon', body: '#a9532f', belly: '#d98e64', feet: '#7a3a20', ear: '#f0a586', muzzle: '#e2a27c' },
+  { name: 'Black',    body: '#3b3036', belly: '#6f6068', feet: '#2a2226', ear: '#b88a9a', muzzle: '#9c8a7f' },
+  { name: 'Polar',    body: '#f2f0ea', belly: '#ffffff', feet: '#cfcac0', ear: '#f3c4c4', muzzle: '#e6e0d4' },
+  { name: 'Moon',     body: '#6f7fa8', belly: '#a9b6d6', feet: '#525f85', ear: '#e3b0c8', muzzle: '#b9c4e0' },
+];
+
 // gadgets: Zip sells the first seven on Zibbo, Bix sells the last three on Frozzle
 const GADGETS = [
   { id: 'disguise', shop: 'zip', name: 'Alien disguise', cost: 30,  key: 'Q',

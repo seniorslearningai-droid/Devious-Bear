@@ -1,33 +1,38 @@
 // Drawing characters and things: the bear, aliens, Zap-bots, friends, snacks, ship parts, shards and the decoy.
+// pose: how a bear looks right now. Your own comes from the game; other players' come over the network.
+function myPose() {
+  return { dir: R.dir, moving: R.moving, walk: R.walk, sneak: R.sneak, disguise: disguised(), fur: S.fur || 0,
+    boots: !!S.owned.boots, jet: !!S.owned.jet, flying: R.flying, shielded: R.shielded };
+}
 function drawBear(c, x, y, opts = {}) {
-  const t = R.t, bob = R.moving ? Math.abs(Math.sin(R.walk)) * 3 : Math.sin(t * 2) * 0.8;
-  const step = R.moving ? Math.sin(R.walk) * 4 : 0, sq = R.sneak ? 0.85 : 1;
+  const p = opts.pose || myPose(), F = FURS[p.fur] || FURS[0], dir = p.dir;
+  const t = R.t, bob = p.moving ? Math.abs(Math.sin(p.walk)) * 3 : Math.sin(t * 2 + x) * 0.8;
+  const step = p.moving ? Math.sin(p.walk) * 4 : 0, sq = p.sneak ? 0.85 : 1;
   c.save(); c.translate(x, y);
   if (opts.alpha) c.globalAlpha = opts.alpha;
-  if (!opts.face) { c.fillStyle = 'rgba(20,40,50,.25)'; c.beginPath(); c.ellipse(4, 2, 20, 8, 0, 0, 7); c.fill(); }
-  if (S.owned.boots && !opts.face) { c.fillStyle = 'rgba(111,245,232,.55)'; c.beginPath(); c.ellipse(0, 2, 16, 5, 0, 0, 7); c.fill(); c.translate(0, -5); }
-  if (R.flying && !opts.face) {
+  c.fillStyle = 'rgba(20,40,50,.25)'; c.beginPath(); c.ellipse(4, 2, 20, 8, 0, 0, 7); c.fill();
+  if (p.boots) { c.fillStyle = 'rgba(111,245,232,.55)'; c.beginPath(); c.ellipse(0, 2, 16, 5, 0, 0, 7); c.fill(); c.translate(0, -5); }
+  if (p.flying) {
     c.translate(0, -14);
-    c.fillStyle = '#ffb347'; c.beginPath(); c.moveTo(-14 * R.dir, 0); c.lineTo(-10 * R.dir, 18 + Math.random() * 8); c.lineTo(-6 * R.dir, 0); c.fill();
+    c.fillStyle = '#ffb347'; c.beginPath(); c.moveTo(-14 * dir, 0); c.lineTo(-10 * dir, 18 + Math.random() * 8); c.lineTo(-6 * dir, 0); c.fill();
   }
-  c.scale(R.dir, sq);
+  c.scale(dir, sq);
   // feet
-  c.fillStyle = '#6b4329';
+  c.fillStyle = F.feet;
   c.beginPath(); c.ellipse(-8 + step, -2, 7, 5, 0, 0, 7); c.ellipse(8 - step, -2, 7, 5, 0, 0, 7); c.fill();
   c.translate(0, -bob);
-  if (S.owned.jet && !opts.face) { c.fillStyle = '#8f9bb0'; rrect(c, -22, -40, 12, 24, 4); c.fill(); }
+  if (p.jet) { c.fillStyle = '#8f9bb0'; rrect(c, -22, -40, 12, 24, 4); c.fill(); }
   // body
-  c.fillStyle = '#8a5a3b'; c.beginPath(); c.ellipse(0, -20, 18, 18, 0, 0, 7); c.fill();
-  c.fillStyle = '#c99a6b'; c.beginPath(); c.ellipse(3, -16, 10, 11, 0, 0, 7); c.fill();
+  c.fillStyle = F.body; c.beginPath(); c.ellipse(0, -20, 18, 18, 0, 0, 7); c.fill();
+  c.fillStyle = F.belly; c.beginPath(); c.ellipse(3, -16, 10, 11, 0, 0, 7); c.fill();
   // head
-  c.fillStyle = '#8a5a3b'; c.beginPath(); c.arc(6, -44, 15, 0, 7); c.fill();
+  c.fillStyle = F.body; c.beginPath(); c.arc(6, -44, 15, 0, 7); c.fill();
   c.beginPath(); c.arc(-4, -57, 6, 0, 7); c.arc(15, -57, 6, 0, 7); c.fill();
-  c.fillStyle = '#e3a98a'; c.beginPath(); c.arc(-4, -57, 3, 0, 7); c.arc(15, -57, 3, 0, 7); c.fill();
-  c.fillStyle = '#d9ad7c'; c.beginPath(); c.ellipse(15, -40, 8, 6, 0, 0, 7); c.fill();
+  c.fillStyle = F.ear; c.beginPath(); c.arc(-4, -57, 3, 0, 7); c.arc(15, -57, 3, 0, 7); c.fill();
+  c.fillStyle = F.muzzle; c.beginPath(); c.ellipse(15, -40, 8, 6, 0, 0, 7); c.fill();
   c.fillStyle = '#2a1a12'; c.beginPath(); c.arc(20, -42, 2.6, 0, 7); c.fill();
   c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(0, -52, 7, 4, -0.4, 0, 7); c.fill();
-  const dis = opts.face ? false : disguised();
-  if (dis) {
+  if (p.disguise) {
     c.fillStyle = '#d8f26a'; rrect(c, -2, -52, 22, 9, 4); c.fill();
     c.fillStyle = '#123f3e'; c.beginPath(); c.arc(5, -47.5, 2.5, 0, 7); c.arc(14, -47.5, 2.5, 0, 7); c.fill();
     c.strokeStyle = '#d8f26a'; c.lineWidth = 2.5;
@@ -36,7 +41,7 @@ function drawBear(c, x, y, opts = {}) {
   } else {
     c.fillStyle = '#2a1a12'; c.beginPath(); c.arc(10, -47, 2.4, 0, 7); c.fill();
   }
-  if (R.shielded && !opts.face) { // heat shield bubble over the lava
+  if (p.shielded) { // heat shield bubble over the lava
     c.fillStyle = 'rgba(170,230,255,.28)'; c.strokeStyle = 'rgba(220,245,255,.9)'; c.lineWidth = 2.5;
     c.beginPath(); c.ellipse(2, -30, 34, 40, 0, 0, 7); c.fill(); c.stroke();
   }

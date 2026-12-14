@@ -25,7 +25,7 @@ h1{font-size:26px;color:var(--lime)}
 #stats{display:flex;gap:8px;flex-wrap:wrap;flex:1}
 .stat{background:var(--bar2);border-radius:999px;padding:4px 12px;font-weight:800;font-size:15px;white-space:nowrap}
 .stat::before{display:inline-block;margin-right:6px;font-size:13px;color:var(--mute);font-weight:700}
-#sCoins::before{content:"Star-bits"}#sPouch::before{content:"Pouch"}#sParts::before{content:attr(data-label)}#sTime::before{content:"Time"}
+#sOnline::before{content:"Online"}#sCoins::before{content:"Star-bits"}#sPouch::before{content:"Pouch"}#sParts::before{content:attr(data-label)}#sTime::before{content:"Time"}
 #stage{position:relative;flex:1;overflow:hidden;background:#3e9e8f}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #gadgets{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
@@ -39,6 +39,21 @@ h1{font-size:26px;color:var(--lime)}
 #tutStep{width:100%;color:var(--lime);font-weight:800;font-size:13px}
 #tutText{flex:1 1 260px;margin:0;font-weight:700}
 #tutSkip{flex:none;min-height:40px;font-size:14px}
+#chat{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));background:rgba(18,63,62,.96);border:3px solid var(--accent);border-radius:18px;padding:10px 12px;z-index:6}
+#chat[hidden]{display:none}
+#chat small{display:block;color:var(--mute);font-weight:800;font-size:13px;margin-bottom:6px}
+#chatOpts{display:flex;flex-wrap:wrap;gap:6px}
+#chatOpts button{min-height:40px;font-size:15px;padding:0 12px;background:var(--bar2);border:2px solid var(--line)}
+#chatOpts kbd{margin-right:6px}
+.who{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin:12px 0 4px;padding:12px;border-radius:14px;background:var(--bar2)}
+.who label[for]{font-weight:800}
+#iName{font:inherit;font-weight:700;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:10px;min-height:40px;padding:0 10px;width:100%}
+#iName:focus-visible{outline:3px solid var(--lime);outline-offset:1px;border-color:var(--lime)}
+#furs{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.fur{width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;border:3px solid var(--line)}
+.fur[aria-pressed=true]{border-color:var(--lime);box-shadow:inset 0 0 0 3px var(--panel)}
+.chk{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer}
+.chk input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
 #dlg{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(640px,calc(100% - 24px));background:var(--panel);border:3px solid var(--accent);border-radius:18px;padding:12px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 10px 0 rgba(0,0,0,.25);max-height:70%;overflow:auto;z-index:5}
 #dlg[hidden]{display:none}
 #face{width:72px;height:72px;border-radius:14px;background:#1d5a57;flex:none}
@@ -73,10 +88,11 @@ kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(
  .keys{display:none}
  #dlg{bottom:auto;top:56px}
  #tut{bottom:auto;top:48px}
+ #chat{bottom:auto;top:48px}
  #toast{top:auto;bottom:170px}
 }
 @media (max-width:600px){h1{font-size:22px;flex:1}#stats{order:3;flex-basis:100%}.stat{font-size:13px;padding:3px 9px}.stat::before{display:none}
- #sCoins::after{content:" bits"}#sPouch::after{content:" pouch"}#sParts::after{content:attr(data-short)}}
+ #sCoins::after{content:" bits"}#sPouch::after{content:" pouch"}#sParts::after{content:attr(data-short)}#sOnline::after{content:" online"}}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 
 </style></head>
@@ -88,6 +104,7 @@ kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(
     <span class="stat" id="sPouch" title="Snack pouch">0/3</span>
     <span class="stat" id="sParts" title="Ship parts" data-label="Ship parts" data-short=" parts">0/3</span>
     <span class="stat" id="sTime" title="Time of day">Day</span>
+    <span class="stat" id="sOnline" title="Bears playing on this planet, you included" hidden></span>
   </div>
   <button id="bMenu" class="ghost" type="button">Menu</button>
 </header>
@@ -101,6 +118,11 @@ kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(
     <small id="tutStep"></small>
     <p id="tutText"></p>
     <button type="button" id="tutSkip" class="ghost">Skip tutorial</button>
+  </div>
+
+  <div id="chat" hidden>
+    <small>Quick chat: pick something to say</small>
+    <div id="chatOpts"></div>
   </div>
 
   <div id="dlg" hidden>
@@ -120,6 +142,7 @@ kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(
       <button type="button" id="tDis">Disguise</button>
       <button type="button" id="tCloak">Cloak</button>
       <button type="button" id="tDecoy">Decoy</button>
+      <button type="button" id="tChat" hidden>Chat</button>
     </div>
   </div>
 
@@ -134,6 +157,13 @@ kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(
         <span><kbd>Q</kbd>: disguise</span>
         <span><kbd>Space</kbd>: cloak</span>
         <span><kbd>F</kbd>: decoy</span>
+        <span><kbd>T</kbd>: chat</span>
+      </div>
+      <div class="who">
+        <label for="iName">Your bear's name</label>
+        <input id="iName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Bear">
+        <div id="furs" role="group" aria-label="Fur colour"></div>
+        <label class="chk"><input type="checkbox" id="iOnline" checked> Play online and see other bears</label>
       </div>
       <div class="row">
         <button type="button" id="bPlay" class="big">Play with tutorial</button>
@@ -181,6 +211,16 @@ const ITEMS = {
   pudding: { name: 'Royal pudding', value: 30, color: '#fff1a8' },
   ember:   { name: 'Ember stone',   value: 26, color: '#ff8a3d' },
 };
+
+// fur colours you can pick for your bear (other players see it too)
+const FURS = [
+  { name: 'Brown',    body: '#8a5a3b', belly: '#c99a6b', feet: '#6b4329', ear: '#e3a98a', muzzle: '#d9ad7c' },
+  { name: 'Honey',    body: '#c98a3e', belly: '#f0c987', feet: '#9a6528', ear: '#f3c39a', muzzle: '#f2d3a0' },
+  { name: 'Cinnamon', body: '#a9532f', belly: '#d98e64', feet: '#7a3a20', ear: '#f0a586', muzzle: '#e2a27c' },
+  { name: 'Black',    body: '#3b3036', belly: '#6f6068', feet: '#2a2226', ear: '#b88a9a', muzzle: '#9c8a7f' },
+  { name: 'Polar',    body: '#f2f0ea', belly: '#ffffff', feet: '#cfcac0', ear: '#f3c4c4', muzzle: '#e6e0d4' },
+  { name: 'Moon',     body: '#6f7fa8', belly: '#a9b6d6', feet: '#525f85', ear: '#e3b0c8', muzzle: '#b9c4e0' },
+];
 
 // gadgets: Zip sells the first seven on Zibbo, Bix sells the last three on Frozzle
 const GADGETS = [
@@ -487,12 +527,13 @@ const $ = id => document.getElementById(id);
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-// what gets saved. planet: 0 is Zibbo, 1 is Frozzle. seen2: been to Frozzle. won: the Star Lantern is lit
+// what gets saved. planet: 0 is Zibbo, 1 is Frozzle. seen2: been to Frozzle. won: the Star Lantern is lit.
+// name, fur and online: what other players see, and whether you play online at all
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
   parts: Object.fromEntries(Object.keys(PARTS).map(k => [k, 'lost'])),   // lost, found, fixed
   x: 470, y: 1880, time: 60, shipFixed: false, talked: {}, tut: null,
-  planet: 0, seen2: false, won: false,
+  planet: 0, seen2: false, won: false, name: '', fur: 0, online: true,
 });
 let S = fresh();
 
@@ -501,6 +542,7 @@ function restore(data) {
   S = Object.assign(fresh(), data);
   S.parts = Object.assign(fresh().parts, data.parts);
   if (!PLANETS[S.planet]) S.planet = 0;
+  if (!FURS[S.fur]) S.fur = 0;
 }
 function load() {
   try {
@@ -519,7 +561,7 @@ const R = {
   t: 0, dir: 1, walk: 0, moving: false, sneak: false, sneakToggle: false,
   disguise: false, disguiseBlownUntil: 0, cloakUntil: 0, cloakReady: 0,
   fishing: null, dialog: null, caughtFlash: 0, flying: false, shielded: false, playing: false,
-  decoy: null, decoyReady: 0, riverHintAt: 0,
+  decoy: null, decoyReady: 0, riverHintAt: 0, chatOpen: false,
   bots: [], walkers: [], picnics: [], stalls: [], crystals: [], trees: [], rocks: [],
 };
 const capacity = () => S.owned.pouch ? 8 : 3;
@@ -533,6 +575,7 @@ function enterPlanet(n) {
   S.planet = n; usePlanet(n);
   makeWorld(); makeArt(); makeActors();
   R.fishing = null; R.decoy = null;
+  netJoin();   // online: move your bear to this planet
 }
 
 function makeWorld() {
@@ -601,11 +644,16 @@ const joy = { x: 0, y: 0, id: null };
 
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
+  if (e.target.matches && e.target.matches('input')) return;   // typing your name
   const k = e.key.toLowerCase();
   keys[k] = true;
   if (!R.playing) return;
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (e.repeat) return;
+  if (R.chatOpen) {
+    if (/^[1-9]$/.test(k)) return sayChat(+k - 1);
+    if (k === 'escape' || k === 't') return chatMenu(false);
+  }
   if (R.dialog) {
     if (k === 'escape' || k === 'e') closeDialog();
     else if (/^[1-9]$/.test(k)) { const b = $('dlgOpts').children[+k - 1]; if (b && !b.disabled) b.click(); }
@@ -615,6 +663,7 @@ addEventListener('keydown', e => {
   if (k === 'q') toggleDisguise();
   if (k === ' ') useCloak();
   if (k === 'f') useDecoy();
+  if (k === 't') chatMenu();
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -651,6 +700,7 @@ function inputDir() {
   $('tDis').addEventListener('click', toggleDisguise);
   $('tCloak').addEventListener('click', useCloak);
   $('tDecoy').addEventListener('click', useDecoy);
+  $('tChat').addEventListener('click', () => chatMenu());
 }
 
 function toggleDisguise() {
@@ -1391,35 +1441,40 @@ function drawNight(list) {
 }
 
 // Drawing characters and things: the bear, aliens, Zap-bots, friends, snacks, ship parts, shards and the decoy.
+// pose: how a bear looks right now. Your own comes from the game; other players' come over the network.
+function myPose() {
+  return { dir: R.dir, moving: R.moving, walk: R.walk, sneak: R.sneak, disguise: disguised(), fur: S.fur || 0,
+    boots: !!S.owned.boots, jet: !!S.owned.jet, flying: R.flying, shielded: R.shielded };
+}
 function drawBear(c, x, y, opts = {}) {
-  const t = R.t, bob = R.moving ? Math.abs(Math.sin(R.walk)) * 3 : Math.sin(t * 2) * 0.8;
-  const step = R.moving ? Math.sin(R.walk) * 4 : 0, sq = R.sneak ? 0.85 : 1;
+  const p = opts.pose || myPose(), F = FURS[p.fur] || FURS[0], dir = p.dir;
+  const t = R.t, bob = p.moving ? Math.abs(Math.sin(p.walk)) * 3 : Math.sin(t * 2 + x) * 0.8;
+  const step = p.moving ? Math.sin(p.walk) * 4 : 0, sq = p.sneak ? 0.85 : 1;
   c.save(); c.translate(x, y);
   if (opts.alpha) c.globalAlpha = opts.alpha;
-  if (!opts.face) { c.fillStyle = 'rgba(20,40,50,.25)'; c.beginPath(); c.ellipse(4, 2, 20, 8, 0, 0, 7); c.fill(); }
-  if (S.owned.boots && !opts.face) { c.fillStyle = 'rgba(111,245,232,.55)'; c.beginPath(); c.ellipse(0, 2, 16, 5, 0, 0, 7); c.fill(); c.translate(0, -5); }
-  if (R.flying && !opts.face) {
+  c.fillStyle = 'rgba(20,40,50,.25)'; c.beginPath(); c.ellipse(4, 2, 20, 8, 0, 0, 7); c.fill();
+  if (p.boots) { c.fillStyle = 'rgba(111,245,232,.55)'; c.beginPath(); c.ellipse(0, 2, 16, 5, 0, 0, 7); c.fill(); c.translate(0, -5); }
+  if (p.flying) {
     c.translate(0, -14);
-    c.fillStyle = '#ffb347'; c.beginPath(); c.moveTo(-14 * R.dir, 0); c.lineTo(-10 * R.dir, 18 + Math.random() * 8); c.lineTo(-6 * R.dir, 0); c.fill();
+    c.fillStyle = '#ffb347'; c.beginPath(); c.moveTo(-14 * dir, 0); c.lineTo(-10 * dir, 18 + Math.random() * 8); c.lineTo(-6 * dir, 0); c.fill();
   }
-  c.scale(R.dir, sq);
+  c.scale(dir, sq);
   // feet
-  c.fillStyle = '#6b4329';
+  c.fillStyle = F.feet;
   c.beginPath(); c.ellipse(-8 + step, -2, 7, 5, 0, 0, 7); c.ellipse(8 - step, -2, 7, 5, 0, 0, 7); c.fill();
   c.translate(0, -bob);
-  if (S.owned.jet && !opts.face) { c.fillStyle = '#8f9bb0'; rrect(c, -22, -40, 12, 24, 4); c.fill(); }
+  if (p.jet) { c.fillStyle = '#8f9bb0'; rrect(c, -22, -40, 12, 24, 4); c.fill(); }
   // body
-  c.fillStyle = '#8a5a3b'; c.beginPath(); c.ellipse(0, -20, 18, 18, 0, 0, 7); c.fill();
-  c.fillStyle = '#c99a6b'; c.beginPath(); c.ellipse(3, -16, 10, 11, 0, 0, 7); c.fill();
+  c.fillStyle = F.body; c.beginPath(); c.ellipse(0, -20, 18, 18, 0, 0, 7); c.fill();
+  c.fillStyle = F.belly; c.beginPath(); c.ellipse(3, -16, 10, 11, 0, 0, 7); c.fill();
   // head
-  c.fillStyle = '#8a5a3b'; c.beginPath(); c.arc(6, -44, 15, 0, 7); c.fill();
+  c.fillStyle = F.body; c.beginPath(); c.arc(6, -44, 15, 0, 7); c.fill();
   c.beginPath(); c.arc(-4, -57, 6, 0, 7); c.arc(15, -57, 6, 0, 7); c.fill();
-  c.fillStyle = '#e3a98a'; c.beginPath(); c.arc(-4, -57, 3, 0, 7); c.arc(15, -57, 3, 0, 7); c.fill();
-  c.fillStyle = '#d9ad7c'; c.beginPath(); c.ellipse(15, -40, 8, 6, 0, 0, 7); c.fill();
+  c.fillStyle = F.ear; c.beginPath(); c.arc(-4, -57, 3, 0, 7); c.arc(15, -57, 3, 0, 7); c.fill();
+  c.fillStyle = F.muzzle; c.beginPath(); c.ellipse(15, -40, 8, 6, 0, 0, 7); c.fill();
   c.fillStyle = '#2a1a12'; c.beginPath(); c.arc(20, -42, 2.6, 0, 7); c.fill();
   c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(0, -52, 7, 4, -0.4, 0, 7); c.fill();
-  const dis = opts.face ? false : disguised();
-  if (dis) {
+  if (p.disguise) {
     c.fillStyle = '#d8f26a'; rrect(c, -2, -52, 22, 9, 4); c.fill();
     c.fillStyle = '#123f3e'; c.beginPath(); c.arc(5, -47.5, 2.5, 0, 7); c.arc(14, -47.5, 2.5, 0, 7); c.fill();
     c.strokeStyle = '#d8f26a'; c.lineWidth = 2.5;
@@ -1428,7 +1483,7 @@ function drawBear(c, x, y, opts = {}) {
   } else {
     c.fillStyle = '#2a1a12'; c.beginPath(); c.arc(10, -47, 2.4, 0, 7); c.fill();
   }
-  if (R.shielded && !opts.face) { // heat shield bubble over the lava
+  if (p.shielded) { // heat shield bubble over the lava
     c.fillStyle = 'rgba(170,230,255,.28)'; c.strokeStyle = 'rgba(220,245,255,.9)'; c.lineWidth = 2.5;
     c.beginPath(); c.ellipse(2, -30, 34, 40, 0, 0, 7); c.fill(); c.stroke();
   }
@@ -1734,6 +1789,220 @@ function tutArrow() {
   ctx.restore();
 }
 
+// Playing together through Firebase: you see the other bears on your planet, with their names,
+// fur colours and quick-chat bubbles. Each player keeps their own progress, gadgets and guards;
+// only where your bear is and how it looks is shared. The database rules are in database.rules.json.
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyAx7mSUNxBn97bIktN8NZ8gremJ1POmgZE',
+  authDomain: 'devious-bear.firebaseapp.com',
+  databaseURL: 'https://devious-bear-default-rtdb.firebaseio.com',
+  projectId: 'devious-bear',
+  storageBucket: 'devious-bear.firebasestorage.app',
+  messagingSenderId: '50253622525',
+  appId: '1:50253622525:web:7ba66e75dd5cde9e16e294',
+};
+const FB_SDK = 'https://www.gstatic.com/firebasejs/12.19.0/';
+// chat is only these phrases, so nobody can type anything unkind
+const CHAT = ['Hi!', 'Over here!', 'Follow me!', 'Watch out!', 'Help!', 'Nice one!', 'Let\'s go!', 'Bye!'];
+
+const NET = {
+  status: 'off',          // off, connecting, on or error
+  api: null, db: null, uid: null, me: null, unsub: null, connected: false, planet: -1,
+  offset: 0,              // how far this computer's clock is from Firebase's
+  lastSent: 0, lastKey: '', say: '', sayAt: 0, sayUntil: 0,
+  others: new Map(),      // player id -> { name, x, y, tx, ty, look, pose, say, sayUntil, heard }
+};
+const netNow = () => Date.now() + NET.offset;
+const netOnline = () => S.online && NET.status === 'on' && NET.connected;
+const myName = () => (S.name || '').trim() || 'Bear';
+
+async function netStart() {
+  if (!S.online) return;
+  if (NET.api) { NET.api.goOnline(NET.db); return; }   // set up before: just reconnect
+  if (NET.status === 'connecting') return;
+  NET.status = 'connecting';
+  try {
+    const [A, U, D] = await Promise.all(['app', 'auth', 'database'].map(m => import(FB_SDK + `firebase-${m}.js`)));
+    const app = A.initializeApp(FIREBASE_CONFIG);
+    // every browser tab plays as its own anonymous bear
+    const auth = U.initializeAuth(app, { persistence: U.browserSessionPersistence });
+    NET.uid = (await U.signInAnonymously(auth)).user.uid;
+    NET.db = D.getDatabase(app); NET.api = D;
+    D.onValue(D.ref(NET.db, '.info/serverTimeOffset'), s => { NET.offset = s.val() || 0; });
+    D.onValue(D.ref(NET.db, '.info/connected'), s => {
+      NET.connected = !!s.val();
+      if (NET.connected && S.online) { NET.planet = -1; netJoin(); }
+    });
+    NET.status = 'on';
+    if (!S.online) netStop();
+  } catch (e) {
+    NET.status = 'error';
+    console.warn('Online play is not available right now.', e);
+  }
+}
+// show up on the current planet and watch who else is there (called again after flying)
+function netJoin() {
+  const D = NET.api;
+  if (!D || !NET.connected || !S.online || NET.planet === P.id) return;
+  netLeave();
+  NET.planet = P.id;
+  NET.me = D.ref(NET.db, `players/${P.id}/${NET.uid}`);
+  D.onDisconnect(NET.me).remove();          // Firebase removes your bear if you close the game
+  NET.lastKey = ''; netSend(true);
+  NET.unsub = D.onValue(D.ref(NET.db, `players/${P.id}`), s => netRead(s.val() || {}),
+    e => { NET.status = 'error'; console.warn('Could not see the other bears.', e); });
+}
+function netLeave() {
+  if (NET.unsub) { NET.unsub(); NET.unsub = null; }
+  if (NET.me) { NET.api.remove(NET.me).catch(() => {}); NET.me = null; }
+  NET.others.clear(); NET.planet = -1;
+}
+function netStop() {
+  if (!NET.api) return;
+  netLeave();
+  NET.api.goOffline(NET.db);
+  NET.connected = false;
+}
+
+// what other players need to draw your bear: facing, fur and a letter for each thing that shows
+function lookOf() {
+  const p = myPose();
+  return (p.dir < 0 ? 'l' : 'r') + p.fur + (p.moving ? 'm' : '') + (p.sneak ? 's' : '') + (p.disguise ? 'd' : '') +
+    (p.boots ? 'b' : '') + (p.jet ? 'j' : '') + (p.flying ? 'f' : '') + (p.shielded ? 'h' : '') + (hidden() ? 'c' : '');
+}
+// send your bear about 6 times a second while it changes, and every 10 seconds to say you're still here
+function netSend(force) {
+  const D = NET.api;
+  if (!D || !NET.me || !NET.connected) return;
+  const x = Math.round(S.x), y = Math.round(S.y), look = lookOf(), key = [x, y, look, NET.sayAt, myName(), S.fur].join(',');
+  const now = performance.now();
+  if (!force && now - NET.lastSent < (key === NET.lastKey ? 10000 : 150)) return;
+  NET.lastKey = key; NET.lastSent = now;
+  D.set(NET.me, { name: myName(), x, y, look, say: NET.say, sayAt: NET.sayAt, t: D.serverTimestamp() })
+    .catch(e => { NET.status = 'error'; console.warn('Could not send your bear online.', e); });
+}
+function netRead(all) {
+  const now = netNow(), seen = new Set();
+  for (const uid in all) {
+    const d = all[uid];
+    if (uid === NET.uid || !d || typeof d.x !== 'number' || typeof d.y !== 'number') continue;
+    if (typeof d.t === 'number' && now - d.t > 30000) continue;   // left without saying goodbye
+    seen.add(uid);
+    let o = NET.others.get(uid);
+    if (!o) NET.others.set(uid, o = { x: d.x, y: d.y, walk: 0, sayAt: 0, sayUntil: 0, heard: R.t });
+    if (o.t !== d.t) o.heard = R.t;
+    o.t = d.t; o.tx = d.x; o.ty = d.y;
+    o.name = String(d.name || 'Bear').slice(0, 16);
+    o.look = String(d.look || 'r0');
+    if (CHAT.includes(d.say) && d.sayAt !== o.sayAt) {
+      o.sayAt = d.sayAt;
+      const age = (now - d.sayAt) / 1000;
+      if (age < 5) { o.say = d.say; o.sayUntil = R.t + 5 - Math.max(0, age); }
+    }
+  }
+  for (const uid of [...NET.others.keys()]) if (!seen.has(uid)) NET.others.delete(uid);
+}
+// every frame: send your bear, and glide the other bears smoothly to where they are
+function netTick(dt) {
+  if (R.playing) netSend(false);
+  const k = 1 - Math.exp(-dt * 12);
+  for (const [uid, o] of NET.others) {
+    if (R.t - o.heard > 30) { NET.others.delete(uid); continue; }
+    const d = dist(o.x, o.y, o.tx, o.ty);
+    if (d > 400) { o.x = o.tx; o.y = o.ty; } else { o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; }
+    const L = o.look, has = f => L.slice(2).includes(f), moving = has('m') || d > 2;
+    if (moving) o.walk += dt * (has('s') ? 6 : 11);
+    o.pose = { dir: L[0] === 'l' ? -1 : 1, fur: +L[1] || 0, moving, walk: o.walk, sneak: has('s'), disguise: has('d'),
+      boots: has('b'), jet: has('j'), flying: has('f'), shielded: has('h'), ghost: has('c') };
+  }
+}
+
+// ---- quick chat ----
+function chatMenu(open = $('chat').hidden) {
+  if (open && !netOnline()) return toast('Quick chat works when you play online.');
+  $('chat').hidden = !open; R.chatOpen = open;
+}
+function sayChat(i) {
+  if (!CHAT[i]) return;
+  NET.say = CHAT[i]; NET.sayAt = netNow(); NET.sayUntil = R.t + 5;
+  chatMenu(false); netSend(true);
+}
+
+// ---- drawing ----
+function netAddBears(add) {
+  for (const o of NET.others.values()) if (o.pose) add(o.y, o.x, () => drawBear(ctx, o.x, o.y, { pose: o.pose, alpha: o.pose.ghost ? 0.35 : 1 }));
+}
+// names and chat bubbles over the bears, drawn after the night so you can read them
+function netLabels() {
+  if (!netOnline()) return;
+  netLabel(S.x, S.y, myName(), true, R.t < NET.sayUntil ? NET.say : '');
+  for (const o of NET.others.values()) netLabel(o.x, o.y, o.name, false, R.t < o.sayUntil ? o.say : '');
+}
+function netLabel(x, y, name, me, say) {
+  if (!visible(x, y)) return;
+  ctx.font = '800 13px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(15,59,58,.85)'; ctx.strokeText(name, x, y - 90);
+  ctx.fillStyle = me ? '#d8f26a' : '#fff7ea'; ctx.fillText(name, x, y - 90);
+  if (!say) return;
+  ctx.font = '800 15px Nunito, sans-serif';
+  const w = ctx.measureText(say).width + 24, by = y - 124;
+  ctx.fillStyle = '#fff7ea'; rrect(ctx, x - w / 2, by - 18, w, 30, 12); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - 7, by + 11); ctx.lineTo(x, by + 20); ctx.lineTo(x + 7, by + 11); ctx.fill();
+  ctx.fillStyle = '#123f3e'; ctx.fillText(say, x, by + 2);
+}
+// a small marker at the edge of the screen for each bear you can't see, pointing the way
+function netEdgeMarkers() {
+  if (!netOnline()) return;
+  const cx = cam.w / 2, cy = cam.h / 2, m = 34;
+  for (const o of NET.others.values()) {
+    let sx = (o.x - cam.x) * cam.z, sy = (o.y - 40 - cam.y) * cam.z;
+    if (sx > 0 && sx < cam.w && sy > 0 && sy < cam.h) continue;
+    const ang = Math.atan2(sy - cy, sx - cx);
+    const k = Math.min((cx - m) / Math.abs(Math.cos(ang) || 1e-6), (cy - m) / Math.abs(Math.sin(ang) || 1e-6));
+    sx = cx + Math.cos(ang) * k; sy = cy + Math.sin(ang) * k;
+    ctx.save(); ctx.translate(sx, sy);
+    ctx.fillStyle = (FURS[o.pose && o.pose.fur] || FURS[0]).body; ctx.strokeStyle = '#fff7ea'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.rotate(ang); ctx.fillStyle = '#fff7ea'; ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(12, -7); ctx.lineTo(12, 7); ctx.fill();
+    ctx.restore();
+    const ty = sy > cy ? sy - 18 : sy + 28;
+    ctx.font = '800 12px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    const half = ctx.measureText(o.name).width / 2 + 4, tx = clamp(sx, half, cam.w - half);   // keep the name on screen
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15,59,58,.9)'; ctx.strokeText(o.name, tx, ty);
+    ctx.fillStyle = '#fff7ea'; ctx.fillText(o.name, tx, ty);
+  }
+}
+
+// ---- the name, fur and online choices on the title card ----
+function whoSetup() {
+  $('iName').value = S.name || '';
+  $('iOnline').checked = S.online !== false;
+  const box = $('furs'); box.innerHTML = '';
+  FURS.forEach((f, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'fur'; b.style.background = f.body; b.title = f.name;
+    b.setAttribute('aria-label', f.name + ' fur'); b.setAttribute('aria-pressed', String((S.fur || 0) === i));
+    b.addEventListener('click', () => { S.fur = i; [...box.children].forEach((c, j) => c.setAttribute('aria-pressed', String(j === i))); });
+    box.append(b);
+  });
+}
+function whoRead() {
+  S.name = $('iName').value.replace(/[^\p{L}\p{N} '-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+  S.online = $('iOnline').checked;
+  save();
+  if (S.online) netStart(); else netStop();
+}
+{
+  const box = $('chatOpts');
+  CHAT.forEach((text, i) => {
+    const b = document.createElement('button'); b.type = 'button';
+    const n = document.createElement('kbd'); n.textContent = i + 1;
+    b.append(n, text);
+    b.addEventListener('click', () => sayChat(i));
+    box.append(b);
+  });
+}
+
 // Drawing each frame, the top bar, the game loop and starting up.
 function render() {
   const vw = cam.w / cam.z, vh = cam.h / cam.z;
@@ -1767,6 +2036,7 @@ function render() {
   if (R.decoy) add(R.decoy.y, R.decoy.x, () => drawDecoy(R.decoy));
   FRIENDS.forEach(f => add(f.y, f.x, () => { shadow(f.x, f.y, 18, 6); drawFriend(ctx, f.id, f.x, f.y); }));
   R.bots.forEach(b => add(b.y + 1, b.x, () => drawBot(b)));
+  netAddBears(add);
   const alpha = cloaked() ? 0.28 + Math.sin(R.t * 12) * 0.06 : hidden() ? 0.55 : 1;
   add(S.y, S.x, () => drawBear(ctx, S.x, S.y, { alpha }));
   list.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
@@ -1807,6 +2077,8 @@ function render() {
     ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
     ctx.globalAlpha = 0.6; R.bots.forEach(drawBotCone); ctx.globalAlpha = 1;
   }
+  ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
+  netLabels();
 
   // what E will do here
   ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
@@ -1819,7 +2091,7 @@ function render() {
     ctx.fillStyle = '#ff7b5c'; ctx.beginPath(); ctx.arc(sx - tw / 2 + 15, sy - 1, 10, 0, 7); ctx.fill();
     ctx.fillStyle = '#fff7ea'; ctx.fillText('E', sx - tw / 2 + 15, sy + 4); ctx.fillText(t.label, sx + 10, sy + 4);
   }
-  if (R.playing) tutArrow();
+  if (R.playing) { tutArrow(); netEdgeMarkers(); }
   if (R.caughtFlash > 0) { ctx.fillStyle = `rgba(255,255,255,${R.caughtFlash / 1.2})`; ctx.fillRect(0, 0, cam.w, cam.h); }
 }
 
@@ -1836,7 +2108,8 @@ function hud() {
     if (g.id === 'decoy') return `<span class="gad${R.decoy ? ' on' : R.t < R.decoyReady ? ' wait' : ''}">Decoy ${R.decoy ? 'out' : R.t < R.decoyReady ? Math.ceil(R.decoyReady - R.t) + 's' : 'ready'} (F)</span>`;
     return '';
   }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '');
-  const key = [S.coins, S.pouch.length, capacity(), P.id, parts, time, gad].join('|');
+  const online = !S.online || NET.status === 'off' ? '' : NET.status === 'error' ? 'off' : netOnline() ? String(NET.others.size + 1) : '...';
+  const key = [S.coins, S.pouch.length, capacity(), P.id, parts, time, gad, online].join('|');
   if (key === lastHud) return;
   lastHud = key;
   $('sCoins').textContent = S.coins;
@@ -1848,6 +2121,9 @@ function hud() {
   $('sTime').textContent = time;
   $('gadgets').innerHTML = gad;
   $('tDis').hidden = !S.owned.disguise; $('tCloak').hidden = !S.owned.cloak; $('tDecoy').hidden = !S.owned.decoy;
+  $('sOnline').hidden = !online; $('sOnline').textContent = online;
+  $('sOnline').title = online === 'off' ? 'Online play isn\'t working right now' : 'Bears playing on this planet, you included';
+  $('tChat').hidden = !netOnline();
   $('tDis').classList.toggle('on', disguised());
 }
 
@@ -1858,6 +2134,7 @@ function frame(now) {
     update(dt);
     saveTick += dt; if (saveTick > 10) { saveTick = 0; save(); }
   } else R.t += dt;
+  netTick(dt);
   if (cam.w) render();
   hud();
   requestAnimationFrame(frame);
@@ -1881,17 +2158,20 @@ function start(data) {
   const had = data && data.parts ? (restore(data), true) : load();
   enterPlanet(S.planet); resize();
   titleButtons(!had);
-  $('bPlay').addEventListener('click', () => { if (newPlayer) tutStart(); play(); });
-  $('bTut').addEventListener('click', () => { if (newPlayer) S.tut = null; else tutStart(); play(); });
+  whoSetup();
+  $('bPlay').addEventListener('click', () => { whoRead(); if (newPlayer) tutStart(); play(); });
+  $('bTut').addEventListener('click', () => { whoRead(); if (newPlayer) S.tut = null; else tutStart(); play(); });
   $('tutSkip').addEventListener('click', tutEnd);
   let sure = false;
   $('bNew').addEventListener('click', () => {
     if (!sure) { sure = true; $('bNew').textContent = 'Click again to erase your save'; return; }
-    S = fresh(); save(); enterPlanet(0); sure = false; $('bNew').textContent = 'New game'; titleButtons(true);
+    const keep = { name: S.name, fur: S.fur, online: S.online };   // a new game keeps your name and fur
+    S = Object.assign(fresh(), keep); save(); enterPlanet(0); sure = false; $('bNew').textContent = 'New game'; titleButtons(true);
   });
   $('bMenu').addEventListener('click', () => {
     if (R.dialog) closeDialog();
-    R.playing = false; titleButtons(false); $('title').hidden = false; save();
+    chatMenu(false);
+    R.playing = false; titleButtons(false); whoSetup(); $('title').hidden = false; save();
   });
   $('bStay').addEventListener('click', () => { $('ending').hidden = true; R.playing = true; });
   addEventListener('pagehide', save);

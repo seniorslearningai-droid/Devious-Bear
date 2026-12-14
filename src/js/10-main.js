@@ -31,6 +31,7 @@ function render() {
   if (R.decoy) add(R.decoy.y, R.decoy.x, () => drawDecoy(R.decoy));
   FRIENDS.forEach(f => add(f.y, f.x, () => { shadow(f.x, f.y, 18, 6); drawFriend(ctx, f.id, f.x, f.y); }));
   R.bots.forEach(b => add(b.y + 1, b.x, () => drawBot(b)));
+  netAddBears(add);
   const alpha = cloaked() ? 0.28 + Math.sin(R.t * 12) * 0.06 : hidden() ? 0.55 : 1;
   add(S.y, S.x, () => drawBear(ctx, S.x, S.y, { alpha }));
   list.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
@@ -71,6 +72,8 @@ function render() {
     ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
     ctx.globalAlpha = 0.6; R.bots.forEach(drawBotCone); ctx.globalAlpha = 1;
   }
+  ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
+  netLabels();
 
   // what E will do here
   ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
@@ -83,7 +86,7 @@ function render() {
     ctx.fillStyle = '#ff7b5c'; ctx.beginPath(); ctx.arc(sx - tw / 2 + 15, sy - 1, 10, 0, 7); ctx.fill();
     ctx.fillStyle = '#fff7ea'; ctx.fillText('E', sx - tw / 2 + 15, sy + 4); ctx.fillText(t.label, sx + 10, sy + 4);
   }
-  if (R.playing) tutArrow();
+  if (R.playing) { tutArrow(); netEdgeMarkers(); }
   if (R.caughtFlash > 0) { ctx.fillStyle = `rgba(255,255,255,${R.caughtFlash / 1.2})`; ctx.fillRect(0, 0, cam.w, cam.h); }
 }
 
@@ -100,7 +103,8 @@ function hud() {
     if (g.id === 'decoy') return `<span class="gad${R.decoy ? ' on' : R.t < R.decoyReady ? ' wait' : ''}">Decoy ${R.decoy ? 'out' : R.t < R.decoyReady ? Math.ceil(R.decoyReady - R.t) + 's' : 'ready'} (F)</span>`;
     return '';
   }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '');
-  const key = [S.coins, S.pouch.length, capacity(), P.id, parts, time, gad].join('|');
+  const online = !S.online || NET.status === 'off' ? '' : NET.status === 'error' ? 'off' : netOnline() ? String(NET.others.size + 1) : '...';
+  const key = [S.coins, S.pouch.length, capacity(), P.id, parts, time, gad, online].join('|');
   if (key === lastHud) return;
   lastHud = key;
   $('sCoins').textContent = S.coins;
@@ -112,6 +116,9 @@ function hud() {
   $('sTime').textContent = time;
   $('gadgets').innerHTML = gad;
   $('tDis').hidden = !S.owned.disguise; $('tCloak').hidden = !S.owned.cloak; $('tDecoy').hidden = !S.owned.decoy;
+  $('sOnline').hidden = !online; $('sOnline').textContent = online;
+  $('sOnline').title = online === 'off' ? 'Online play isn\'t working right now' : 'Bears playing on this planet, you included';
+  $('tChat').hidden = !netOnline();
   $('tDis').classList.toggle('on', disguised());
 }
 
@@ -122,6 +129,7 @@ function frame(now) {
     update(dt);
     saveTick += dt; if (saveTick > 10) { saveTick = 0; save(); }
   } else R.t += dt;
+  netTick(dt);
   if (cam.w) render();
   hud();
   requestAnimationFrame(frame);
@@ -145,17 +153,20 @@ function start(data) {
   const had = data && data.parts ? (restore(data), true) : load();
   enterPlanet(S.planet); resize();
   titleButtons(!had);
-  $('bPlay').addEventListener('click', () => { if (newPlayer) tutStart(); play(); });
-  $('bTut').addEventListener('click', () => { if (newPlayer) S.tut = null; else tutStart(); play(); });
+  whoSetup();
+  $('bPlay').addEventListener('click', () => { whoRead(); if (newPlayer) tutStart(); play(); });
+  $('bTut').addEventListener('click', () => { whoRead(); if (newPlayer) S.tut = null; else tutStart(); play(); });
   $('tutSkip').addEventListener('click', tutEnd);
   let sure = false;
   $('bNew').addEventListener('click', () => {
     if (!sure) { sure = true; $('bNew').textContent = 'Click again to erase your save'; return; }
-    S = fresh(); save(); enterPlanet(0); sure = false; $('bNew').textContent = 'New game'; titleButtons(true);
+    const keep = { name: S.name, fur: S.fur, online: S.online };   // a new game keeps your name and fur
+    S = Object.assign(fresh(), keep); save(); enterPlanet(0); sure = false; $('bNew').textContent = 'New game'; titleButtons(true);
   });
   $('bMenu').addEventListener('click', () => {
     if (R.dialog) closeDialog();
-    R.playing = false; titleButtons(false); $('title').hidden = false; save();
+    chatMenu(false);
+    R.playing = false; titleButtons(false); whoSetup(); $('title').hidden = false; save();
   });
   $('bStay').addEventListener('click', () => { $('ending').hidden = true; R.playing = true; });
   addEventListener('pagehide', save);

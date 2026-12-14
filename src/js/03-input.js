@@ -4,11 +4,16 @@ const joy = { x: 0, y: 0, id: null };
 
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
+  if (e.target.matches && e.target.matches('input')) return;   // typing your name
   const k = e.key.toLowerCase();
   keys[k] = true;
   if (!R.playing) return;
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (e.repeat) return;
+  if (R.chatOpen) {
+    if (/^[1-9]$/.test(k)) return sayChat(+k - 1);
+    if (k === 'escape' || k === 't') return chatMenu(false);
+  }
   if (R.dialog) {
     if (k === 'escape' || k === 'e') closeDialog();
     else if (/^[1-9]$/.test(k)) { const b = $('dlgOpts').children[+k - 1]; if (b && !b.disabled) b.click(); }
@@ -18,6 +23,7 @@ addEventListener('keydown', e => {
   if (k === 'q') toggleDisguise();
   if (k === ' ') useCloak();
   if (k === 'f') useDecoy();
+  if (k === 't') chatMenu();
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -54,6 +60,7 @@ function inputDir() {
   $('tDis').addEventListener('click', toggleDisguise);
   $('tCloak').addEventListener('click', useCloak);
   $('tDecoy').addEventListener('click', useDecoy);
+  $('tChat').addEventListener('click', () => chatMenu());
 }
 
 function toggleDisguise() {

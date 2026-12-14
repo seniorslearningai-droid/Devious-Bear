@@ -6,12 +6,13 @@ const $ = id => document.getElementById(id);
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-// what gets saved. planet: 0 is Zibbo, 1 is Frozzle. seen2: been to Frozzle. won: the Star Lantern is lit
+// what gets saved. planet: 0 is Zibbo, 1 is Frozzle. seen2: been to Frozzle. won: the Star Lantern is lit.
+// name, fur and online: what other players see, and whether you play online at all
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
   parts: Object.fromEntries(Object.keys(PARTS).map(k => [k, 'lost'])),   // lost, found, fixed
   x: 470, y: 1880, time: 60, shipFixed: false, talked: {}, tut: null,
-  planet: 0, seen2: false, won: false,
+  planet: 0, seen2: false, won: false, name: '', fur: 0, online: true,
 });
 let S = fresh();
 
@@ -20,6 +21,7 @@ function restore(data) {
   S = Object.assign(fresh(), data);
   S.parts = Object.assign(fresh().parts, data.parts);
   if (!PLANETS[S.planet]) S.planet = 0;
+  if (!FURS[S.fur]) S.fur = 0;
 }
 function load() {
   try {
@@ -38,7 +40,7 @@ const R = {
   t: 0, dir: 1, walk: 0, moving: false, sneak: false, sneakToggle: false,
   disguise: false, disguiseBlownUntil: 0, cloakUntil: 0, cloakReady: 0,
   fishing: null, dialog: null, caughtFlash: 0, flying: false, shielded: false, playing: false,
-  decoy: null, decoyReady: 0, riverHintAt: 0,
+  decoy: null, decoyReady: 0, riverHintAt: 0, chatOpen: false,
   bots: [], walkers: [], picnics: [], stalls: [], crystals: [], trees: [], rocks: [],
 };
 const capacity = () => S.owned.pouch ? 8 : 3;
@@ -52,6 +54,7 @@ function enterPlanet(n) {
   S.planet = n; usePlanet(n);
   makeWorld(); makeArt(); makeActors();
   R.fishing = null; R.decoy = null;
+  netJoin();   // online: move your bear to this planet
 }
 
 function makeWorld() {

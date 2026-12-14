@@ -10,7 +10,17 @@ Play it online at https://seniorslearningai-droid.github.io/Devious-Bear/ or dou
 
 New players can start with a short tutorial or skip it. You can replay the tutorial any time from the Menu.
 
-Keys: WASD or arrows to walk, Shift to sneak, E to grab, talk or fish, Q for the disguise, Space for the cloak, F for the decoy balloon. On a phone or tablet, use the on-screen stick and buttons.
+Keys: WASD or arrows to walk, Shift to sneak, E to grab, talk or fish, Q for the disguise, Space for the cloak, F for the decoy balloon, T for quick chat. On a phone or tablet, use the on-screen stick and buttons.
+
+## Playing together
+
+Everyone playing at the same time on the same planet sees each other's bears, with their names and fur colours. Pick a name and a fur colour on the title screen. The top bar shows how many bears are on your planet, and an arrow at the edge of the screen points to each friend you can't see.
+
+Press T (or the Chat button) to say something. Chat is a set of friendly phrases, so nobody can type anything unkind.
+
+Each player keeps their own snacks, star-bits, gadgets and ship parts, and the guards chase only you. To play alone, untick "Play online" on the title screen.
+
+Online play uses the Firebase project `devious-bear` (Anonymous sign-in and a Realtime Database). Only where each bear is and how it looks is shared, under `players/<planet>/<player>`, and a bear disappears when its player closes the game. The database rules are in `database.rules.json`: paste them into Firebase console → Realtime Database → Rules if you ever change them.
 
 ## Friends
 
@@ -43,7 +53,8 @@ On Frozzle:
 | `src/js/06-draw-world.js` | drawing the ground, river, lake, buildings, trees, the Star Lantern, night |
 | `src/js/07-draw-chars.js` | drawing the bear, aliens, Zap-bots, friends, snacks, shards, the decoy |
 | `src/js/08-tutorial.js` | the step-by-step tutorial and its arrow |
-| `src/js/09-main.js` | each frame, the top bar, the title screen, the game loop, starting up |
+| `src/js/09-online.js` | playing together: the Firebase connection, other bears, names, fur colours, quick chat |
+| `src/js/10-main.js` | each frame, the top bar, the title screen, the game loop, starting up |
 
 The script files share one scope and load in name order, so keep the number prefixes.
 

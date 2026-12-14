@@ -16,6 +16,7 @@
     <span class="stat" id="sPouch" title="Snack pouch">0/3</span>
     <span class="stat" id="sParts" title="Ship parts" data-label="Ship parts" data-short=" parts">0/3</span>
     <span class="stat" id="sTime" title="Time of day">Day</span>
+    <span class="stat" id="sOnline" title="Bears playing on this planet, you included" hidden></span>
   </div>
   <button id="bMenu" class="ghost" type="button">Menu</button>
 </header>
@@ -29,6 +30,11 @@
     <small id="tutStep"></small>
     <p id="tutText"></p>
     <button type="button" id="tutSkip" class="ghost">Skip tutorial</button>
+  </div>
+
+  <div id="chat" hidden>
+    <small>Quick chat: pick something to say</small>
+    <div id="chatOpts"></div>
   </div>
 
   <div id="dlg" hidden>
@@ -48,6 +54,7 @@
       <button type="button" id="tDis">Disguise</button>
       <button type="button" id="tCloak">Cloak</button>
       <button type="button" id="tDecoy">Decoy</button>
+      <button type="button" id="tChat" hidden>Chat</button>
     </div>
   </div>
 
@@ -62,6 +69,13 @@
         <span><kbd>Q</kbd>: disguise</span>
         <span><kbd>Space</kbd>: cloak</span>
         <span><kbd>F</kbd>: decoy</span>
+        <span><kbd>T</kbd>: chat</span>
+      </div>
+      <div class="who">
+        <label for="iName">Your bear's name</label>
+        <input id="iName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Bear">
+        <div id="furs" role="group" aria-label="Fur colour"></div>
+        <label class="chk"><input type="checkbox" id="iOnline" checked> Play online and see other bears</label>
       </div>
       <div class="row">
         <button type="button" id="bPlay" class="big">Play with tutorial</button>
