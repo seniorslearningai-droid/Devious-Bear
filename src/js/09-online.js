@@ -93,7 +93,8 @@ function lookOf() {
     (COSTUMES.find(k => k.id === S.costume)?.flag || '') + (mechFixing() ? 'x' : '') +   // the costume you're wearing (x: mech suit repairing)
     (P.id === 2 && S.stars[2] === 'placed' ? 'p' : '') +      // p: your portal to the Sky Forge is open, so friends can use it
     (R.playing ? '' : 'z') + 'n' +   // z: on the title screen, so the bots leave you alone. n: shares the world
-    (R.tase && R.t < R.tase.until ? 'T' + R.tase.i + '.' + R.tase.n : '');   // T: you just tased bot i (n: when)
+    (R.tase && R.t < R.tase.until ? 'T' + R.tase.i + '.' + R.tase.n : '') +   // T: you just tased bot i (n: when)
+    (P.id === 3 ? ';' + BM_IDS.indexOf(B.room) : '');   // on Bimble: which room you're in
 }
 // send your bear about 6 times a second while it changes, and every 10 seconds to say you're still here
 function netSend(force) {
@@ -567,10 +568,10 @@ function netAddBears(add) {
   }
 }
 // names and chat bubbles over the bears, drawn after the night so you can read them
-function netLabels() {
+function netLabels(list = NET.others.values()) {
   if (!netOnline()) return;
   netLabel(S.x, S.y, myName(), true, R.t < NET.sayUntil ? NET.say : '');
-  for (const o of NET.others.values()) netLabel(o.x, o.y, o.name, false, R.t < o.sayUntil ? o.say : '');
+  for (const o of list) netLabel(o.x, o.y, o.name, false, R.t < o.sayUntil ? o.say : '');
 }
 function netLabel(x, y, name, me, say) {
   if (!visible(x, y)) return;
@@ -585,10 +586,10 @@ function netLabel(x, y, name, me, say) {
   ctx.fillStyle = '#123f3e'; ctx.fillText(say, x, by + 2);
 }
 // a small marker at the edge of the screen for each bear you can't see, pointing the way
-function netEdgeMarkers() {
+function netEdgeMarkers(list = NET.others.values()) {
   if (!netOnline()) return;
   const cx = cam.w / 2, cy = cam.h / 2, m = 34;
-  for (const o of NET.others.values()) {
+  for (const o of list) {
     let sx = (o.x - cam.x) * cam.z, sy = (o.y - 40 - cam.y) * cam.z;
     if (sx > 0 && sx < cam.w && sy > 0 && sy < cam.h) continue;
     const ang = Math.atan2(sy - cy, sx - cx);

@@ -22,6 +22,7 @@ addEventListener('keydown', e => {
     else if (/^[1-9]$/.test(k)) { const b = $('dlgOpts').children[+k - 1]; if (b && !b.disabled) b.click(); }
     return;
   }
+  if (onBimble() && bmKey(k)) return;   // Bimble: Space jumps, and there are no gadgets
   if (k === 'e' || k === 'enter') act();
   if (k === 'q') toggleDisguise();
   if (k === ' ') useCloak();

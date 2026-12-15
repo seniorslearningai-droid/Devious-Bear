@@ -6,15 +6,15 @@ Once the ship is fixed, fly to the icy planet Frozzle. It is harder: the Zap-bot
 
 ## Bimble, the peaceful planet
 
-Once your ship is fixed, you can also fly to Bimble: a sunny meadow planet with blossom trees, hedges and a lily pond. There are no Zap-bots and no aliens here, so nobody can catch you. Instead, five friendly animals each teach you a trick and then give you a challenge. Pass a challenge to win its badge and 50 star-bits. Slip up and you just go back to the start for another go.
+Once your ship is fixed, you can also fly to Bimble. Bimble is different from the other planets: you see it from the side, like a picture book, and you run left and right and jump (Space, W or the up arrow; on a phone, the Jump button). Hold jump for a big jump, tap it for a little hop. There are no Zap-bots and no aliens here, so nobody can catch you. You land in **Bimble Meadow**, where five portals lead to five places. In each one a friendly animal teaches you a trick and then gives you a challenge. Pass a challenge to win its badge and 50 star-bits. Slip up and you just go back to the start for another go. Every place has a portal back to the meadow at each end.
 
-- **Hoot** the owl (Hoot's Field, west): the statue game. Creep up on her while she counts with her back turned. When she turns around, freeze! She only sees what's in her light, and tall grass hides you if you sneak in it.
-- **Tortle** the tortoise (the Duckling Nursery, north-west): tiptoe along the hedge maze past eight napping ducklings and tuck in Dot, the littlest one. Walking wakes them, so sneak the whole way.
-- **Splash** the frog (the Sprinkler Garden, north): get from the gate to the golden bell without the sprinklers soaking you. Each sprinkler dribbles just before it sprays.
-- **Waddles** the penguin (the dock on the Lily Pond, east): a fishing lesson with a borrowed rod. Catch 3 fish for her chicks.
-- **Pip** the bunny (the Bunny Hills, north-east): run through the 8 flower hoops in order and back to the finish within 35 seconds. Your best time is saved.
+- **Hoot** the owl (Hoot's Field, the 1st portal): the statue game. Run towards her while she counts with her back turned. When she turns around, freeze! If she sees you move, even a jump, it's back to the start. She can't see through hay bales, so crouch (sneak) behind one, in the dark patch. Sneaking in the tall grass hides you too.
+- **Tortle** the tortoise (the Duckling Nursery, the 2nd portal): tiptoe past eight napping ducklings, over hedges, a hill and a log, and tuck in Dot, the littlest one. Walking wakes them, and so does landing from a jump, unless you sneak.
+- **Splash** the frog (the Sprinkler Garden, the 3rd portal): get to the golden bell without the tall sprinklers soaking you. Each one dribbles just before it sprays. The little fountains never stop, so hop over them.
+- **Waddles** the penguin (the Lily Pond, the 4th portal): a fishing lesson with a borrowed rod, from the end of the dock. Catch 3 fish for her chicks. Don't fall in the pond! You can hop across the lily pads.
+- **Pip** the bunny (the Bunny Hills, the 5th portal): a race. Jump through the 8 flower hoops in order (up hills, across clouds and a log) and reach the finish flag before Pip does, in 28 seconds. Your best time is saved.
 
-**Bumble** the bee, next to your ship, welcomes you and tells you where everyone is, and the badge board beside the path shows the badges you've won. Win all five and Bumble gives you the **Flower crown** costume and 100 more star-bits. The challenges are in `src/js/10-bimble.js`; the places (start spots, ducklings, sprinklers, hoops) are in Bimble's entry in `src/js/01-data.js`.
+**Bumble** the bee, next to your ship in Bimble Meadow, welcomes you and tells you where everyone is, and the badge board beside her shows the badges you've won. Win all five and Bumble gives you the **Flower crown** costume and 100 more star-bits. Online, you see other bears that are in the same place as you. Everything about Bimble (its places, the running and jumping, the challenges and the drawing) is in `src/js/10-bimble.js`.
 
 ## Klank, the robot planet
 
@@ -122,7 +122,7 @@ On Klank:
 |---|---|
 | `src/page.html` | the page: top bar, dialog box, title and ending screens, touch buttons |
 | `src/style.css` | how the page looks |
-| `src/js/01-data.js` | all four planets: maps, colours, friends, picnics, Zap-bot routes and how tough the guards are, plus Klank's walls, lasers and cameras; snacks, gadgets, ship parts and shards |
+| `src/js/01-data.js` | all four planets (Bimble's side-on places are in `10-bimble.js`): maps, colours, friends, picnics, Zap-bot routes and how tough the guards are, plus Klank's walls, lasers and cameras; snacks, gadgets, ship parts and shards |
 | `src/js/02-state.js` | saving and loading, switching planets, trees and rocks, helpers |
 | `src/js/03-input.js` | keyboard and touch controls, disguise, cloak, decoy and taser |
 | `src/js/04-update.js` | walking, Zap-bots, aliens, grabbing, fishing, mining |
@@ -131,7 +131,7 @@ On Klank:
 | `src/js/07-draw-chars.js` | drawing the bear, aliens, Zap-bots, friends, snacks, shards, the decoy |
 | `src/js/08-tutorial.js` | the step-by-step tutorial and its arrow |
 | `src/js/09-online.js` | playing together: the Firebase connection, other bears, names, fur colours, quick chat, the shared world (bots, aliens, snacks), trading, the shared clock |
-| `src/js/10-bimble.js` | Bimble: the five friendly animals' lessons and challenges, the badges, Bumble's prize, and drawing the ducklings, sprinklers, bell and hoops |
+| `src/js/10-bimble.js` | Bimble, the side-on planet: its places (Bimble Meadow and the five rooms behind its portals), running and jumping, the five friendly animals' lessons and challenges, the badges, Bumble's prize, and drawing it all |
 | `src/js/10-klank.js` | Klank: laser beams, security cameras, bots that hear you, hacking the Overbot, the lockdown escape, Sprocket |
 | `src/js/10-skyforge.js` | Portal star 2, its portal in the Rust Ruins, and the Sky Forge: its 3D renderer, running and jumping in 3D, the level, buttons and gates, and seeing other bears there |
 | `src/js/10-starway.js` | Portal star 1, the portal in the Glowshroom Ring, and the Starway: its 3D renderer, the bear's running and jumping, the level map |

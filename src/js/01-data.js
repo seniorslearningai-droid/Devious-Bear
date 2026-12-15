@@ -1,4 +1,4 @@
-// All four planets: layout, snacks, gadgets, friends, the things you hunt for and how tough the guards are.
+// All four planets (Bimble's side-on rooms are in 10-bimble.js): layout, snacks, gadgets, friends, the things you hunt for and how tough the guards are.
 // All positions are in world units. usePlanet() swaps the current planet's data into the names below.
 const W = 3200, H = 2400;
 const DAY_LEN = 240;            // seconds for a full day and night
@@ -463,86 +463,32 @@ const PLANETS = [
     },
   },
 
-  // ---------------- Bimble: a peaceful meadow planet. No Zap-bots and no aliens at all ----------------
-  // Friendly animals each teach you a trick, then set you a challenge (see 10-bimble.js). The places
-  // below are where those challenges happen: Hoot's Field, the Duckling Nursery, the Sprinkler Garden,
-  // the Lily Pond and the Bunny Hills.
+  // ---------------- Bimble: a peaceful planet seen from the side. No Zap-bots and no aliens at all ----------------
+  // Bimble doesn't use a top-down map: its places (Bimble Meadow and the five rooms you reach through its
+  // portals) are in BM_ROOMS in 10-bimble.js, where the ground is at y = 0. This is only what the shared code
+  // needs: the friends' names, the ship, and empty lists.
   {
     id: 3, name: 'Bimble', seed: 31,
-    spawn: { x: 1600, y: 2000 },
-    zones: [
-      { name: 'Landing Meadow',   x: 1250, y: 1700, w: 780,  h: 640,  ground: '#b8e8a6' },
-      { name: 'Hoot\'s Field',    x: 130,  y: 1180, w: 1000, h: 1120, ground: '#d3eb9e' },
-      { name: 'Duckling Nursery', x: 40,   y: 40,   w: 1150, h: 1040,  ground: '#a9dfb0' },
-      { name: 'Sprinkler Garden', x: 1300, y: 80,   w: 660,  h: 920,  ground: '#c2ead0' },
-      { name: 'Bunny Hills',      x: 2150, y: 100,  w: 960,  h: 1350, ground: '#b0e098' },
-      { name: 'Lily Pond',        x: 2080, y: 1500, w: 1040, h: 830,  ground: '#bde8b0', ly: 2300 },
-    ],
+    spawn: { x: 340, y: 0 },
+    zones: [],
     rocky: { x: 0, y: 0, w: 0, h: 0 },
-    // a shallow brook: you just paddle across it
-    river: [{ x: 2000, y: 0, w: 70, h: 1460 }],
-    riverNeeds: '',
-    lake: { x: 2640, y: 1880, rx: 380, ry: 250, name: '' },
-    dock: { x: 2190, y: 1857, w: 150, h: 46 },
-    fishSpot: { x: 2315, y: 1880, bob: 60 },
-    pads: [[2760, 1760], [2880, 1990], [2500, 2020], [2700, 1700], [2950, 1830]],
-    // tall flower-grass: sneak in it and nobody can see you (handy in Hoot's statue game)
-    grass: [
-      { x: 260, y: 1960, w: 160, h: 110 }, { x: 760, y: 1880, w: 170, h: 110 }, { x: 470, y: 1690, w: 170, h: 110 },
-      { x: 820, y: 1520, w: 150, h: 100 }, { x: 290, y: 1460, w: 140, h: 110 }, { x: 1860, y: 2190, w: 120, h: 90 },
-    ],
-    houses: [
-      // the Duckling Nursery's hedges make a zig-zag path, so you have to pass every sleeping duckling
-      { kind: 'hedge', x: 30, y: 1040, w: 1000, h: 40 },
-      { kind: 'hedge', x: 300, y: 730, w: 890, h: 40 },
-      { kind: 'hedge', x: 30, y: 450, w: 960, h: 40 },
-      ...[60, 160, 260, 360, 460, 560, 660].map(y => ({ kind: 'hedge', x: 1150, y, w: 40, h: 100 })),
-      { kind: 'dome', x: 150,  y: 130,  w: 110, h: 90,  color: '#c9e8a0' },   // Tortle's house, at the far end of the nursery
-      { kind: 'dome', x: 1290, y: 1740, w: 110, h: 90,  color: '#ffd6a5' },   // Bumble's hive
-      { kind: 'dome', x: 2190, y: 1190, w: 110, h: 90,  color: '#ffe5ec' },   // Pip's burrow
-      { kind: 'dome', x: 2920, y: 2180, w: 120, h: 100, color: '#cfe8ff' },   // Waddles' igloo
-    ],
-    // Splash's Sprinkler Garden: the gate is at the bottom, the golden bell at the top
-    garden: { x: 1360, y: 140, w: 540, h: 720, gate: 110, label: '' },
-    ship: { x: 1430, y: 2140, r: 78 },
+    river: [], riverNeeds: '',
+    lake: { x: -9999, y: -9999, rx: 1, ry: 1, name: '' },
+    dock: { x: -9999, y: -9999, w: 1, h: 1 },
+    fishSpot: { x: 1000, y: 0, bob: 110 },
+    pads: [], grass: [], houses: [],
+    garden: { x: -9999, y: -9999, w: 10, h: 10, gate: 4, label: '' },
+    ship: { x: 230, y: -40, r: 78 },   // sitting on the ground in Bimble Meadow
     friends: [
-      { id: 'bumble',  name: 'Bumble',  x: 1800, y: 1990 },   // a fuzzy bee who welcomes you and keeps the badge board
-      { id: 'hoot',    name: 'Hoot',    x: 630,  y: 1300 },   // an owl who loves playing statues
-      { id: 'tortle',  name: 'Tortle',  x: 1240, y: 900 },    // an old tortoise who looks after the ducklings
-      { id: 'splash',  name: 'Splash',  x: 1780, y: 950 },    // a frog with a garden full of sprinklers
-      { id: 'waddles', name: 'Waddles', x: 2140, y: 1990 },   // a penguin who fishes from the dock
-      { id: 'pip',     name: 'Pip',     x: 2320, y: 1380 },   // the fastest bunny on Bimble
+      { id: 'bumble',  name: 'Bumble',  x: 0, y: 0 },   // a fuzzy bee who welcomes you and keeps the badge board
+      { id: 'hoot',    name: 'Hoot',    x: 0, y: 0 },   // an owl who loves playing statues
+      { id: 'tortle',  name: 'Tortle',  x: 0, y: 0 },   // an old tortoise who looks after the ducklings
+      { id: 'splash',  name: 'Splash',  x: 0, y: 0 },   // a frog with a garden full of sprinklers
+      { id: 'waddles', name: 'Waddles', x: 0, y: 0 },   // a penguin who fishes from the dock
+      { id: 'pip',     name: 'Pip',     x: 0, y: 0 },   // the fastest bunny on Bimble
     ],
     picnics: [], stalls: [], crystals: [], bots: [], walkers: [],
-    // the challenges: where each one starts, Hoot's start line, the ducklings (and Dot's basket at the end),
-    // the sprinkler rows (on for "on" seconds of every "per", shifted by "ph"), the bell, and Pip's hoops
-    starts: { hoot: { x: 630, y: 2240 }, tortle: { x: 1100, y: 960 }, splash: { x: 1630, y: 925 }, pip: { x: 2400, y: 1395 } },
-    startLine: { x0: 200, x1: 1060, y: 2200 },
-    ducklings: [[820, 905], [460, 905], [260, 610], [620, 610], [930, 610], [930, 330], [760, 170], [560, 330]],
-    basket: { x: 320, y: 265 },
-    sign: { x: 1215, y: 1010 },
-    sprinklers: [
-      { x0: 1370, x1: 1890, y: 770, per: 3.4, on: 1.7, ph: 0 },
-      { x0: 1370, x1: 1630, y: 660, per: 3.0, on: 1.6, ph: 0.8 }, { x0: 1630, x1: 1890, y: 660, per: 3.0, on: 1.6, ph: 2.3 },
-      { x0: 1370, x1: 1890, y: 550, per: 4.0, on: 2.0, ph: 1.5 },
-      { x0: 1370, x1: 1630, y: 440, per: 3.6, on: 1.8, ph: 2.6 }, { x0: 1630, x1: 1890, y: 440, per: 3.6, on: 1.8, ph: 0.8 },
-      { x0: 1370, x1: 1890, y: 330, per: 3.2, on: 1.5, ph: 0.4 },
-    ],
-    bell: { x: 1630, y: 225 },
-    hoops: [[2600, 1250], [2900, 1180], [3020, 960], [2720, 720], [3000, 420], [2640, 250], [2300, 420], [2520, 820], [2420, 1290]],
-    board: { x: 1690, y: 1840 },
-    paths: [
-      [[1600, 2000], [1800, 1990]],
-      [[1560, 1960], [1300, 1850], [1140, 1720]],
-      [[1640, 1720], [1640, 1300], [1630, 960]],
-      [[1600, 1700], [1250, 1300], [1110, 1100], [1110, 980]],
-      [[1880, 1940], [2100, 1900], [2190, 1880]],
-      [[1760, 1720], [2050, 1520], [2320, 1430]],
-    ],
-    pave: [[1630, 960, 70], [2390, 1400, 80]],
-    glints: [{ x: 2180, y: 130, w: 900, h: 1250, n: 16, seed: 4 }],
-    cosy: [[1290, 2290], [1990, 2290], [1990, 1730]],
-    alienColors: [],
+    paths: [], pave: [], glints: [], cosy: [], alienColors: [],
     diff: {   // nobody here is guarding anything; these only keep the shared code happy
       see: 180, seeNight: 125, cone: 0.62, chaseSee: 280, patrol: 62, back: 90, chase: 168, chaseNight: 158, lose: 2.5,
       alien: 115, alienCone: 0.8, witness: 190, walk: 40, sleep: true, guards: false, stealthParts: false,

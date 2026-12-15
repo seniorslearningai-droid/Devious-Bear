@@ -93,6 +93,8 @@ body.sw #tbtns>button{display:none}
 body.sw #tbtns>#tJump,body.sw #tbtns>#tLeave{display:block}
 body.sf #tbtns>#tChat:not([hidden]){display:block}
 body.sw #tbtns>#tJump{grid-column:span 2;min-height:78px;font-size:19px;background:var(--accent);border-color:var(--accent)}
+body.bm #tbtns>#tDis,body.bm #tbtns>#tCloak,body.bm #tbtns>#tDecoy,body.bm #tbtns>#tTaser{display:none}
+body.bm #tbtns>#tJump{display:block;grid-column:span 2;min-height:70px;font-size:18px;background:#4aa8de;border-color:#4aa8de}
 @media (pointer:coarse){
  #touch{display:block}
  #stick{position:absolute;left:18px;bottom:22px;width:128px;height:128px;border-radius:50%;background:rgba(15,59,58,.45);border:3px solid rgba(255,247,234,.35);touch-action:none}

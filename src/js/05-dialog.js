@@ -161,8 +161,9 @@ function travel(to) {
       'Find Sprocket, a little runaway cleaning robot, just north of your ship.', 'Let\'s go');
   } else if (to === 3 && !S.seen4) {
     S.seen4 = true;
-    showCard('Planet Bimble', 'Bzzz! You land in a sunny meadow full of flowers, ponds and blossom trees. There are no Zap-bots here, and no aliens: just friendly animals who love to teach. ' +
-      'Each one will teach you a trick and then give you a challenge. Pass a challenge to win a badge. Bumble the bee is waiting for you, just east of your ship.', 'Let\'s go');
+    showCard('Planet Bimble', 'Bzzz! You land in Bimble Meadow, a sunny picture-book world where you see everything from the side. There are no Zap-bots here, and no aliens: just friendly animals who love to teach. ' +
+      `Run left and right, and ${touch() ? 'tap Jump' : 'press Space (or W)'} to jump. Five portals lead to five places, each with a friend who will teach you a trick and give you a challenge. ` +
+      'Pass a challenge to win a badge. Bumble the bee is waiting for you, just to the right of your ship.', 'Let\'s go');
   } else toast(['Whoosh! Back on cosy Zibbo.', 'Whoosh! Back on chilly Frozzle.', 'Whoosh! Back on clanky Klank. Sneak carefully!', 'Whoosh! Back on peaceful Bimble.'][to], 3);
   save();
 }

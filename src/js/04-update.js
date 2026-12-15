@@ -6,7 +6,7 @@ const inGoo = (x, y) => GOO.some(g => inRect(x, y, g));
 const inGrass = (x, y) => GRASS.some(g => inRect(x, y, g));
 const hidden = () => cloaked() || (R.sneak && inGrass(S.x, S.y));
 const stallRect = s => ({ x: s.x - 60, y: s.y - 22, w: 120, h: 44 });
-// Bimble's brook is shallow: you just paddle across. The other rivers need a gadget
+// a river needs a gadget to cross (P.riverNeeds), unless the planet has none
 const riverStops = () => P.riverNeeds && !S.owned[P.riverNeeds];
 const hitRect = (x, y, r, b) => x > b.x - r && x < b.x + b.w + r && y > b.y - r && y < b.y + b.h + r;
 
@@ -53,7 +53,6 @@ function update(dt) {
   updateBots(dt);
   updateAliens(dt);
   klankTick(dt);   // Klank: lasers, cameras, hacking the Overbot and the lockdown
-  bimbleTick(dt);  // Bimble: the friendly animals' challenges
   updateFishing(dt);
   tutTick(dt);
 }
@@ -274,7 +273,6 @@ function targets() {
   portal2Targets(list); // Portal star 2 and its portal in the Rust Ruins
   coreTargets(list);    // the Overbot's console on Klank
   tradeTargets(list);   // other players' bears, to trade with
-  bimbleTargets(list);  // Bimble's badge board
   return list;
 }
 function nearestTarget() {
@@ -284,7 +282,7 @@ function nearestTarget() {
 }
 function act() {
   if (R.fishing) return reel();
-  const t = nearestTarget();
+  const t = onBimble() ? bmNearest() : nearestTarget();   // Bimble is side-on, with its own things to do
   if (t) t.go();
 }
 function addItem(k) {
@@ -323,7 +321,6 @@ function findPart(k) {
 // fishing: wait for the bobber to glow, then press E
 function fish() {
   if (bimFishing()) {
-    if (dist(S.x, S.y, FISH_SPOT.x, FISH_SPOT.y) > 60) return;
     R.fishing = { phase: 'wait', t: 1.5 + Math.random() * 2.5 };
     return toast(`You cast your line. ${grabKey()[0].toUpperCase() + grabKey().slice(1)} when the bobber flashes green!`, 2.5);
   }
