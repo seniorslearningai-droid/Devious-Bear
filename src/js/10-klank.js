@@ -56,11 +56,11 @@ function camTick() {
 // ---- Zap-bots that hear you ----
 // called from updateBots: a bot close to a bear that walks (instead of sneaking) turns to look
 function botHears(b, bears) {
-  if (!P.diff.hear || (b.mode !== 'patrol' && b.mode !== 'return')) return;
+  if (!P.diff.hear || (b.mode !== 'patrol' && b.mode !== 'return') || botOff(b)) return;
   const e = bears.find(e => e.loud && dist(b.x, b.y, e.x, e.y) < P.diff.hear);
   if (!e) return;
   b.mode = 'search'; b.wait = 1.8; b.face = Math.atan2(e.y - b.y, e.x - b.x); b.faceT = 1.2;
-  if (e.me && R.t > K.heardAt) { K.heardAt = R.t + 8; toast('A Zap-bot heard your paws! On Klank, sneak (Shift) when a bot is close.', 3); }
+  if (e.me && R.t > K.heardAt) { K.heardAt = R.t + 8; toast(onEarth() ? 'A rebel robot heard your paws! Sneak (Shift) when a robot is close.' : 'A Zap-bot heard your paws! On Klank, sneak (Shift) when a bot is close.', 3); }
 }
 
 // ---- the Overbot's core ----
@@ -169,6 +169,8 @@ function sprocketDialog(extra) {
     { label: klankDone() ? 'Where does Portal star 2 go?' : 'How do I switch off the Overbot?', fn: () => renderDialog(klankHint(K.hintN++)) },
     { label: 'Any tips?', fn: () => renderDialog(TIPS3[(S.talked.sprocket + R.t | 0) % TIPS3.length]) },
     { label: 'Who is the Overbot?', fn: () => renderDialog('The Overbot is a giant computer with one big red eye. It builds Zap-bots and sends them to every planet to guard the snacks. It never sleeps, it never blinks, and it HATES bears. Squeak!') },
+    ...(klankDone() ? [{ label: 'Did any other robots get away?', fn: () => renderDialog('Some did! Before you came, a gang of robots ran away from the Bolt Works. They call themselves the rebels. ' +
+      'I heard they flew all the way to a blue planet called Earth, and they\'re hiding there still. Nobody has told them the Overbot is asleep! Your ship can fly there now. But be careful: Earth is full of humans, and they must never see you.') }] : []),
   ]);
 }
 // what to do next. Once you're ready, asking again goes through the plan: get in, hack, get out

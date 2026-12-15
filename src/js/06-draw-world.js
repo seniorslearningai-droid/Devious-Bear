@@ -116,6 +116,7 @@ function drawWater() {
 }
 
 function drawGrass() {
+  if (onEarth()) return drawBushes();   // Earth: bushes and cornfields
   GRASS.forEach((gr, gi) => {
     if (!visible(gr.x + gr.w / 2, gr.y + gr.h / 2, 300)) return;
     const [bed, blade, tip] = P.look.grass;
@@ -132,6 +133,7 @@ function drawGrass() {
 function drawTree(t) {
   if (P.look.tree === 'gear') return drawGearTree(t);
   if (P.look.tree === 'blossom') return drawBlossomTree(t);
+  if (P.look.tree === 'oak') return drawOakTree(t);   // Earth's oaks are in 10-earth.js
   const s = t.s;
   shadow(t.x, t.y, 36 * s, 14 * s);
   ctx.fillStyle = '#f4e6c8'; rrect(ctx, t.x - 8 * s, t.y - 46 * s, 16 * s, 48 * s, 6 * s); ctx.fill();
@@ -184,6 +186,8 @@ function drawRock(k) {
   if (k.cave) { ctx.fillStyle = spike; ctx.beginPath(); ctx.moveTo(k.x + 8 * k.s, k.y - 10 * k.s); ctx.lineTo(k.x + 14 * k.s, k.y - 34 * k.s); ctx.lineTo(k.x + 20 * k.s, k.y - 8 * k.s); ctx.fill(); }
 }
 function drawHouse(h) {
+  if (h.kind === 'cottage') return drawCottage(h);   // Earth's cottages and barn are in 10-earth.js
+  if (h.kind === 'barn') return drawBarn(h);
   shadow(h.x + h.w / 2, h.y + h.h - 4, h.w * 0.55, 16);
   if (h.kind === 'dome') {
     const cx = h.x + h.w / 2, by = h.y + h.h;

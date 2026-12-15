@@ -30,7 +30,7 @@ New dangers on Klank:
 - **Security cameras** sweep back and forth. They see through disguises, but not through cloak fur or cable tangles, and a decoy balloon makes them stare at it.
 - Faster bots, more purple bots, and fewer hiding spots.
 
-Hover boots are a must for the escape (Zip sells them on Zibbo), and cloak fur, the decoy balloon or the bot taser get you through the hack. Beating Klank pays 400 star-bits and switches off the lasers and cameras for you.
+Hover boots are a must for the escape (Zip sells them on Zibbo), and cloak fur, the decoy balloon or the bot taser get you through the hack. Beating Klank pays 400 star-bits, switches off the lasers and cameras for you, and lets your ship fly to Earth.
 
 ## The Sky Forge
 
@@ -57,6 +57,29 @@ While you wear the mech suit, you have an **extra life**. The next time somethin
 - On the Starway or in the Sky Forge, you don't go back to the last lantern. If you fell, the suit's rockets fly you back to where you last stood.
 
 Then the suit is in **repair mode** for 2 minutes of play: the core blinks red, the helmet glass is cracked, sparks fizz at the shoulder and the backpack smokes. The top of the screen counts down ("Mech repairing 1:24"), and when it reaches zero you have your extra life again. While it repairs, getting caught works as usual. Other players see your suit in repair mode too.
+
+## Earth, the blue planet
+
+Once the Overbot is asleep, your ship can also fly to Earth. You land in the countryside near the village of Willowbrook. There are a few cottages, a farm, a meadow with a pond, a wood and an old quarry. It's not a city: not many people live here, and there are lots of places to hide.
+
+Some robots ran away from Klank before you switched the Overbot off. These **rebel robots** hid on Earth, and they've been "borrowing" things from the village. Find the five lost things and take each one back home:
+
+- the **Teapot**, in the Rebel Camp in the old quarry, goes back to Rose Cottage
+- the **Garden gnome**, carried round Bluebell Wood by a slow rebel robot, goes back to Ivy Cottage
+- the **Farm lantern**, which only comes out at night, goes back to the barn
+- the **Kite**, by a picnic near the pond, goes back to Willow House
+- the **Scarecrow hat**, worn by a rebel robot standing in the corn, goes back on the scarecrow
+
+It's about as hard as Klank, and it works differently from Frozzle:
+
+- You carry one thing at a time, in your paws, and an arrow points to where it belongs. Nobody may see you take it or put it back. If you're caught while carrying it, you drop it and the robots take it back.
+- Humans don't catch you straight away. While one can see you, a **?** fills up over their head (faster when you're close). Get out of sight before it turns into **!**, or you'll run all the way back to your ship.
+- Humans have never seen an alien, so the disguise doesn't work here. Hide instead: sneak inside a bush, a cornfield or under a willow tree, and nobody can see you. But when you reach out to grab something, anyone looking your way sees your paw.
+- Rebel robots have blue lights and hear your footsteps, so sneak near them. To take something a robot is carrying, creep up behind it. Some robots only come out at night and sleep at their dock by day.
+- A brook runs round the quarry. Cross it on one of the two bridges, or fly over it with a jet pack.
+- By day there are picnickers, stall keepers, Farmer Hobb, the postie, a dog walker and a hiker. At night the picnickers doze off and a night watchman walks the village with a torch.
+
+Put all five back and you win 500 star-bits and the **Leafy hat** costume: humans take longer to notice you while you wear it. Everything about Earth (the humans, the rebel robots, the lost things, Bramble, and drawing it all) is in `src/js/10-earth.js`, and its map is in `src/js/01-data.js`.
 
 ## The Starway
 
@@ -116,6 +139,10 @@ On Klank:
 
 - **Sprocket** (a runaway cleaning robot, Sprocket's Den, north of the ship): explains the mission step by step, buys snacks and gold bolts from the Scrap Heaps, and gives you Portal star 2 once the Overbot is asleep.
 
+On Earth:
+
+- **Bramble** (badger, Bramble's Sett, just north of your ship): tells you where the lost things are and where they belong, gives tips, and buys snacks, fish and fossils (dig them up in the old quarry).
+
 ## Changing the game
 
 `index.html` is built from the pieces in `src/`. Edit those, never `index.html` itself:
@@ -124,7 +151,7 @@ On Klank:
 |---|---|
 | `src/page.html` | the page: top bar, dialog box, title and ending screens, touch buttons |
 | `src/style.css` | how the page looks |
-| `src/js/01-data.js` | all four planets (Bimble's side-on places are in `10-bimble.js`): maps, colours, friends, picnics, Zap-bot routes and how tough the guards are, plus Klank's walls, lasers and cameras; snacks, gadgets, ship parts and shards |
+| `src/js/01-data.js` | all five planets (Bimble's side-on places are in `10-bimble.js`): maps, colours, friends, picnics, Zap-bot routes and how tough the guards are, plus Klank's walls, lasers and cameras; snacks, gadgets, ship parts and shards |
 | `src/js/02-state.js` | saving and loading, switching planets, trees and rocks, helpers |
 | `src/js/03-input.js` | keyboard and touch controls, disguise, cloak, decoy and taser |
 | `src/js/04-update.js` | walking, Zap-bots, aliens, grabbing, fishing, mining |
@@ -134,6 +161,7 @@ On Klank:
 | `src/js/08-tutorial.js` | the step-by-step tutorial and its arrow |
 | `src/js/09-online.js` | playing together: the Firebase connection, other bears, names, fur colours, quick chat, the shared world (bots, aliens, snacks), trading, the shared clock |
 | `src/js/10-bimble.js` | Bimble, the side-on planet: its places (Bimble Meadow and the five rooms behind its portals), running and jumping, the five friendly animals' lessons and challenges, the badges, Bumble's prize, and drawing it all |
+| `src/js/10-earth.js` | Earth: humans and their ? meter, rebel robots, hiding in bushes, corn and willows, carrying the five lost things home, Bramble, and drawing the cottages, barn, scarecrow, bridges, humans and rebel robots |
 | `src/js/10-klank.js` | Klank: laser beams, security cameras, bots that hear you, hacking the Overbot, the lockdown escape, Sprocket |
 | `src/js/10-skyforge.js` | Portal star 2, its portal in the Rust Ruins, and the Sky Forge: its 3D renderer, running and jumping in 3D, the level, buttons and gates, and seeing other bears there |
 | `src/js/10-starway.js` | Portal star 1, the portal in the Glowshroom Ring, and the Starway: its 3D renderer, the bear's running and jumping, the level map |

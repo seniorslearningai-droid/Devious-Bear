@@ -39,6 +39,7 @@ function drawBear(c, x, y, opts = {}) {
   c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(0, -52, 7, 4, -0.4, 0, 7); c.fill();
   if (p.costume === 'star') starTiara(c, t);
   if (p.costume === 'crown') flowerCrown(c, t);
+  if (p.costume === 'leafy') leafyHat(c, t);
   if (p.disguise) {
     c.fillStyle = '#d8f26a'; rrect(c, -2, -52, 22, 9, 4); c.fill();
     c.fillStyle = '#123f3e'; c.beginPath(); c.arc(5, -47.5, 2.5, 0, 7); c.arc(14, -47.5, 2.5, 0, 7); c.fill();
@@ -169,6 +170,18 @@ function flowerCrown(c, t) {
     c.fillStyle = '#ffd34a'; c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill();
   }
 }
+// Earth's prize: a wide hat woven from willow leaves
+function leafyHat(c, t) {
+  c.fillStyle = '#5c9c3f'; c.beginPath(); c.ellipse(6, -57, 22, 5.5, -0.08, 0, 7); c.fill();
+  c.fillStyle = '#6fae4a'; c.beginPath(); c.ellipse(5, -62, 12, 9, -0.08, Math.PI, 0); c.fill(); c.fillRect(-7, -62, 24, 4);
+  for (let i = 0; i < 7; i++) {
+    const x = -13 + i * 6.3, y = -56 + Math.sin(i * 1.7) * 1.5, sw = Math.sin(t * 2 + i) * 0.15;
+    c.fillStyle = i % 2 ? '#8fc25a' : '#4f8c34';
+    c.beginPath(); c.ellipse(x, y + 3, 2.6, 6, 0.3 + sw + (i - 3) * 0.12, 0, 7); c.fill();
+  }
+  c.fillStyle = '#ff8fb8'; c.beginPath(); c.arc(13, -63, 2.6, 0, 7); c.fill();
+  c.fillStyle = '#ffe36b'; c.beginPath(); c.arc(13, -63, 1.1, 0, 7); c.fill();
+}
 function starTiara(c, t) {
   starShape(c, 15, -29, 4.5, '#ffe36b', '#b8860b');   // the clasp holding the cape on
   c.strokeStyle = '#ffd34a'; c.lineWidth = 3; c.lineCap = 'round';
@@ -177,6 +190,7 @@ function starTiara(c, t) {
 }
 
 function drawAlien(a, sitting) {
+  if (onEarth()) return drawHuman(a, sitting);   // Earth has humans instead (10-earth.js)
   const { x, y } = a, bob = Math.sin(R.t * 3 + x) * 1.5;
   if (!a.sleep && !sitting) shadow(x, y, 14, 5);
   // looking cone, so you can tell where they are watching
@@ -209,16 +223,18 @@ function drawAlien(a, sitting) {
 }
 
 // yellow light: a normal Zap-bot. Purple light: a seeker that sees through your disguise
+// Earth's rebel robots shine blue, and the ones asleep at their dock see nothing
 function drawBotCone(b) {
-  if (b.mode === 'stun' || !visible(b.x, b.y, 300)) return;
+  if (b.mode === 'stun' || botOff(b) || !visible(b.x, b.y, 300)) return;
   const r = botRange(b), chase = b.mode === 'chase', cone = P.diff.cone;
   ctx.fillStyle = chase ? 'rgba(255,80,80,.22)' : b.mode === 'decoy' ? 'rgba(255,158,199,.16)'
-    : b.seek ? 'rgba(190,120,255,.3)' : disguised() ? 'rgba(160,255,200,.12)' : 'rgba(255,230,90,.28)';
+    : b.seek ? 'rgba(190,120,255,.3)' : onEarth() ? 'rgba(110,215,255,.26)' : disguised() ? 'rgba(160,255,200,.12)' : 'rgba(255,230,90,.28)';
   ctx.beginPath(); ctx.moveTo(b.x, b.y);
   if (chase) ctx.arc(b.x, b.y, r, 0, 7); else ctx.arc(b.x, b.y, r, b.a - cone, b.a + cone);
   ctx.fill();
 }
 function drawBot(b) {
+  if (onEarth()) return drawRebel(b);   // a rebel robot (10-earth.js)
   const stunned = b.mode === 'stun', hov = stunned ? 7 : Math.sin(R.t * 3 + b.id) * 3, y = b.y - 26 + hov;
   shadow(b.x - 4, b.y, 18, 6);
   ctx.fillStyle = b.seek ? '#6a52a0' : '#7d8aa0'; ctx.beginPath(); ctx.ellipse(b.x, y + 4, 24, 9, 0, 0, 7); ctx.fill();
@@ -316,6 +332,21 @@ function drawFriend(c, id, x, y) {
     c.fillStyle = '#ffb0d0'; c.beginPath(); c.arc(14, -21, 3, 0, 7); c.fill();
     c.fillStyle = '#bfe8ff'; for (let i = 0; i < 3; i++) { const k = (t * 0.8 + i / 3) % 1; c.globalAlpha = 1 - k; c.beginPath(); c.arc(2 + Math.sin(i * 2) * 4, -46 - k * 16, 2.5, 0, 7); c.fill(); }
     c.globalAlpha = 1;
+  } else if (id === 'bramble') { // a badger with a striped face and a red scarf (Earth)
+    c.fillStyle = '#3a3634'; c.beginPath(); c.ellipse(-12, -3, 5, 4, 0, 0, 7); c.ellipse(10, -3, 5, 4, 0, 0, 7); c.fill();
+    c.fillStyle = '#76706b'; c.beginPath(); c.ellipse(-2, -15, 21, 14, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(-8, -22, 9, 4, -0.2, 0, 7); c.fill();
+    c.strokeStyle = '#76706b'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(-21, -16); c.lineTo(-27, -20 + Math.sin(t * 3) * 2); c.stroke();
+    c.fillStyle = '#e8434b'; rrect(c, 6, -27, 16, 6, 3); c.fill();   // scarf
+    c.beginPath(); c.moveTo(8, -24); c.lineTo(4, -12); c.lineTo(10, -14); c.fill();
+    // a long pointed white face, with a black stripe from the nose over the eye to the ear
+    c.fillStyle = '#f4f1ea'; c.beginPath(); c.moveTo(4, -40); c.quadraticCurveTo(12, -50, 22, -38); c.lineTo(31, -27); c.quadraticCurveTo(18, -20, 6, -27); c.closePath(); c.fill();
+    c.fillStyle = '#2a2624'; c.beginPath(); c.moveTo(6, -42); c.quadraticCurveTo(16, -43, 29, -29); c.lineTo(26, -27); c.quadraticCurveTo(15, -35, 5, -35); c.closePath(); c.fill();
+    c.beginPath(); c.ellipse(6, -40, 4, 5, -0.4, 0, 7); c.fill();   // a small ear
+    c.fillStyle = '#f4f1ea'; c.beginPath(); c.ellipse(5.5, -42.5, 2, 1.4, -0.4, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(17, -35, 2, 0, 7); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(17.6, -35, 1.1, 0, 7); c.fill();
+    c.beginPath(); c.arc(30.5, -27.5, 2.8, 0, 7); c.fill();   // nose
   } else if (id === 'bix') { // frost beetle tinkerer with big goggles
     c.fillStyle = '#2d5f6e'; [-10, 0, 10].forEach(dx => { c.fillRect(dx - 1.5, -8, 3, 8); });
     c.fillStyle = '#4fb3a9'; c.beginPath(); c.ellipse(0, -18, 17, 14, 0, 0, 7); c.fill();
@@ -463,6 +494,14 @@ function drawSnack(k, x, y, s = 1) {
   else if (k === 'soda') { ctx.fillStyle = col; rrect(ctx, -6, -11, 12, 19, 4); ctx.fill(); ctx.fillStyle = '#c9ced8'; ctx.fillRect(-6, -11, 12, 3); ctx.fillStyle = '#ffd34a'; ctx.beginPath(); ctx.moveTo(1, -6); ctx.lineTo(-3, 0); ctx.lineTo(1, 0); ctx.lineTo(-1, 5); ctx.lineTo(4, -2); ctx.lineTo(0, -2); ctx.fill(); }
   else if (k === 'gearpie') { ctx.fillStyle = '#c98b4a'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r = i % 2 ? 5 : 7.5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r - 1); } ctx.fill(); ctx.fillStyle = '#c98b4a'; ctx.beginPath(); ctx.arc(0, -1, 2.2, 0, 7); ctx.fill(); }
   else if (k === 'bolt') { ctx.fillStyle = '#c9a227'; ctx.fillRect(-3, -2, 6, 13); ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; ctx.lineTo(Math.cos(a) * 8, -5 + Math.sin(a) * 5); } ctx.fill(); }
+  // Earth snacks
+  else if (k === 'sandwich') { ctx.fillStyle = '#f2d39a'; ctx.beginPath(); ctx.moveTo(-11, 6); ctx.lineTo(0, -10); ctx.lineTo(11, 6); ctx.fill(); ctx.fillStyle = '#c0392b'; ctx.fillRect(-9, 1, 18, 2.5); ctx.strokeStyle = '#c99a5a'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  else if (k === 'apple') { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(-3, 0, 7, 0, 7); ctx.arc(3, 0, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#6a4630'; ctx.fillRect(-1, -11, 2, 5); ctx.fillStyle = '#5aa04f'; ctx.beginPath(); ctx.ellipse(4, -9, 4, 2, -0.5, 0, 7); ctx.fill(); }
+  else if (k === 'lemonade') { ctx.fillStyle = 'rgba(255,255,255,.7)'; rrect(ctx, -6, -11, 12, 19, 3); ctx.fill(); ctx.fillStyle = col; ctx.fillRect(-5, -5, 10, 12); ctx.strokeStyle = '#ff5c8a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(5, -16); ctx.stroke(); }
+  else if (k === 'cupcake') { ctx.fillStyle = '#7fd6ff'; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-6, 9); ctx.lineTo(6, 9); ctx.lineTo(8, 0); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(-4, -2, 5, 0, 7); ctx.arc(4, -2, 5, 0, 7); ctx.arc(0, -6, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#e8434b'; ctx.beginPath(); ctx.arc(0, -12, 2.6, 0, 7); ctx.fill(); }
+  else if (k === 'applepie') { ctx.fillStyle = '#b5773a'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, -1, 8.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#b5773a'; ctx.lineWidth = 2; ctx.beginPath(); for (const d of [-4, 0, 4]) { ctx.moveTo(d, -9); ctx.lineTo(d, 7); ctx.moveTo(-8, d - 1); ctx.lineTo(8, d - 1); } ctx.stroke(); }
+  else if (k === 'honey') { ctx.fillStyle = col; rrect(ctx, -8, -8, 16, 17, 5); ctx.fill(); ctx.fillStyle = '#e8e0d0'; ctx.fillRect(-7, -12, 14, 5); ctx.fillStyle = '#fff6ec'; rrect(ctx, -5, -2, 10, 7, 2); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(3, -7, 2.5, 0, Math.PI); ctx.fill(); }
+  else if (k === 'trout' || k === 'perch') { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(-1, 0, 10, 5, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(14, -5); ctx.lineTo(14, 5); ctx.fill(); ctx.fillStyle = '#1a1a2e'; ctx.beginPath(); ctx.arc(-6, -1, 1.4, 0, 7); ctx.fill(); }
   else { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 10, 6, 0, 0, 7); ctx.fill(); }
   ctx.restore();
 }
@@ -484,6 +523,7 @@ function drawStall(s) {
   s.slots.forEach((sl, i) => { if (R.t >= sl.back) drawSnack(sl.k, s.x - 28 + i * 56, s.y); });
 }
 function drawCrystal(c) {
+  if (onEarth()) return drawFossil(c);
   shadow(c.x, c.y, 26, 8);
   if (R.t < c.back) { ctx.fillStyle = '#4a7f9a'; ctx.beginPath(); ctx.ellipse(c.x, c.y - 4, 14, 6, 0, 0, 7); ctx.fill(); return; }
   const [c1, c2, c3] = P.look.crystal;
@@ -503,6 +543,7 @@ function drawPart(k) {
   shadow(p.x, p.y, 22, 7);
   ctx.fillStyle = 'rgba(216,242,106,.25)'; ctx.beginPath(); ctx.arc(p.x, p.y - 20, 32 + f, 0, 7); ctx.fill();
   if (p.planet === 1) drawShard(ctx, p.x, p.y - 26 + f, 18);
+  else if (p.planet === 4) drawEarthThing(k, p.x, p.y - 26 + f, 1.1);
   else if (k === 'engine') {
     ctx.fillStyle = '#ff9a4d'; rrect(ctx, p.x - 16, p.y - 36 + f, 32, 30, 8); ctx.fill();
     ctx.fillStyle = '#6ff5e8'; ctx.beginPath(); ctx.arc(p.x, p.y - 21 + f, 8, 0, 7); ctx.fill();

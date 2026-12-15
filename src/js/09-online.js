@@ -323,7 +323,7 @@ function alarmsRead(all) {
     if (!a || typeof a.t !== 'number' || (NET.alarmSeen.get(uid) || 0) >= a.t) continue;
     NET.alarmSeen.set(uid, a.t);
     if (!NET.hosting || uid === NET.uid || netNow() - a.t > 3000) continue;
-    for (const b of R.bots) if (b.mode !== 'stun' && dist(b.x, b.y, a.x, a.y) < 650) { b.mode = 'chase'; b.target = uid.slice(0, 8); b.lastX = a.x; b.lastY = a.y; b.lost = 0; }
+    for (const b of R.bots) if (b.mode !== 'stun' && !botOff(b) && dist(b.x, b.y, a.x, a.y) < 650) { b.mode = 'chase'; b.target = uid.slice(0, 8); b.lastX = a.x; b.lastY = a.y; b.lost = 0; }
   }
 }
 // you tased a bot: your bear's look says so for a few seconds, and the host freezes it

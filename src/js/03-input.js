@@ -71,6 +71,7 @@ function inputDir() {
 
 function toggleDisguise() {
   if (!S.owned.disguise) return toast('Zip sells an alien disguise in Friend Hollow.');
+  if (onEarth()) return toast('Humans have never seen an alien! In goggles and antennae you\'d just look like a bear in silly goggles. Hide in bushes instead.', 4);
   if (R.t < R.disguiseBlownUntil) return toast('Your disguise is still crooked. Give it a moment.');
   R.disguise = !R.disguise;
   toast(R.disguise ? 'Disguise on. You look just like a local!' : 'Disguise off.');
@@ -102,11 +103,11 @@ function useTaser() {
   if (R.t < R.taserReady) return toast(`The taser is still charging. Ready in ${Math.ceil(R.taserReady - R.t)} seconds.`);
   const near = R.bots.filter(b => b.mode !== 'stun' && dist(b.x, b.y, S.x, S.y) < TASE_REACH)
     .sort((p, q) => dist(p.x, p.y, S.x, S.y) - dist(q.x, q.y, S.x, S.y));
-  if (!near.length) return toast('Sneak up close behind a Zap-bot, then use the taser.');
+  if (!near.length) return toast(`Sneak up close behind a ${botWord()}, then use the taser.`);
   const b = near.find(behind);
-  if (!b) return toast('Get behind it! A Zap-bot sees the taser coming from the front.');
+  if (!b) return toast(`Get behind it! A ${botWord()} sees the taser coming from the front.`);
   R.taserReady = R.t + TASE_RECHARGE;
   R.zapFx = { b, until: R.t + 0.35 };
   stun(b);
-  toast(`Bzzt! The Zap-bot is frozen for ${TASE_SECS} seconds. Go!`, 2.5);
+  toast(`Bzzt! The ${botWord()} is frozen for ${TASE_SECS} seconds. Go!`, 2.5);
 }

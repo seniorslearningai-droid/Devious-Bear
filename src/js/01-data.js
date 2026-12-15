@@ -1,4 +1,5 @@
-// All four planets (Bimble's side-on rooms are in 10-bimble.js): layout, snacks, gadgets, friends, the things you hunt for and how tough the guards are.
+// All five planets (Bimble's side-on rooms are in 10-bimble.js, Earth's humans and rebel robots in 10-earth.js):
+// layout, snacks, gadgets, friends, the things you hunt for and how tough the guards are.
 // All positions are in world units. usePlanet() swaps the current planet's data into the names below.
 const W = 3200, H = 2400;
 const DAY_LEN = 240;            // seconds for a full day and night
@@ -28,6 +29,16 @@ const ITEMS = {
   soda:    { name: 'Spark soda',     value: 12, color: '#6ff5e8' },
   gearpie: { name: 'Gear pie',       value: 26, color: '#ffb347' },
   bolt:    { name: 'Gold bolt',      value: 32, color: '#ffd34a' },
+  // Earth snacks: picnic food and village treats
+  sandwich: { name: 'Jam sandwich', value: 8,  color: '#f2d39a' },
+  apple:    { name: 'Red apple',    value: 6,  color: '#e8434b' },
+  lemonade: { name: 'Lemonade',     value: 11, color: '#ffe66b' },
+  cupcake:  { name: 'Cupcake',      value: 15, color: '#ff9ec7' },
+  applepie: { name: 'Apple pie',    value: 22, color: '#d99a4e' },
+  honey:    { name: 'Honey jar',    value: 30, color: '#ffb52e' },
+  fossil:   { name: 'Fossil',       value: 26, color: '#d8cdb4' },
+  trout:    { name: 'River trout',  value: 12, color: '#9ab8a0' },
+  perch:    { name: 'Stripy perch', value: 16, color: '#a8c25a' },
 };
 
 // fur colours you can pick for your bear (other players see it too)
@@ -47,6 +58,8 @@ const COSTUMES = [
     does: 'The Mech suit gives you an extra life: the next time you get caught or hurt, it takes the hit for you. Then it needs 2 minutes to repair.' },
   { id: 'crown', name: 'Flower crown', flag: 'w', how: 'Win all five badges on planet Bimble to earn it.',
     does: 'The Flower crown is a prize for winning every badge on Bimble. It doesn\'t do anything special: it just looks lovely.' },
+  { id: 'leafy', name: 'Leafy hat', flag: 'v', how: 'Put all five lost things back home on Earth to earn it.',
+    does: 'The Leafy hat helps you blend in: humans on Earth take longer to notice you.' },
 ];
 
 // gadgets: Zip sells the first seven on Zibbo, Bix sells the last four on Frozzle. Klank has no shop
@@ -75,8 +88,8 @@ const GADGETS = [
     about: 'Sneak up behind a Zap-bot and tase it. It freezes for 5 seconds. Only works from behind! Recharges in 20 seconds.' },
 ];
 
-// what you hunt for: three ship parts on Zibbo, then five Star Lantern shards on Frozzle.
-// On Frozzle, anyone who sees you reach for a shard stops you (the "seen" message).
+// what you hunt for: three ship parts on Zibbo, five Star Lantern shards on Frozzle, then five lost things on Earth.
+// On Frozzle and Earth, anyone who sees you reach for one stops you (the "seen" message).
 const PARTS = {
   engine:  { planet: 0, name: 'Star engine',  x: 1630, y: 245 },
   crystal: { planet: 0, name: 'Warp crystal', x: 2900, y: 700 },
@@ -91,6 +104,18 @@ const PARTS = {
     seen: 'The vault guards saw you reaching! The shard stays put.' },
   lava:    { planet: 1, name: 'Fire shard', x: 330, y: 640,
     seen: 'The Fire Fields guard saw you reaching! The shard stays put.' },
+  // Earth: things the rebel robots borrowed from the village. You carry one at a time back to its home
+  // (home: where you put it down), and nobody may see you take it or put it back. bot: a robot carries it
+  teapot:  { planet: 4, name: 'Teapot', x: 2790, y: 1700, owner: 'Granny Rose', home: { x: 1280, y: 340, name: 'Rose Cottage' },
+    seen: 'A rebel robot saw you reaching for the teapot!' },
+  gnome:   { planet: 4, name: 'Garden gnome', bot: true, owner: 'the Puddlebys', home: { x: 1290, y: 792, name: 'Ivy Cottage' },
+    seen: 'The robot spun around and saw you reaching for its gnome!' },
+  lantern: { planet: 4, name: 'Farm lantern', x: 640, y: 610, night: true, owner: 'Farmer Hobb', home: { x: 2580, y: 362, name: 'the barn' },
+    seen: 'A rebel robot saw you reaching for the lantern!' },
+  kite:    { planet: 4, name: 'Kite', x: 1120, y: 1850, owner: 'Tilly', home: { x: 1990, y: 340, name: 'Willow House' },
+    seen: 'A rebel robot saw you reaching for the kite!' },
+  hat:     { planet: 4, name: 'Scarecrow hat', bot: true, owner: 'the scarecrow', home: { x: 2980, y: 960, name: 'the scarecrow' },
+    seen: 'The scarecrow robot turned around and saw you!' },
 };
 const partsOn = n => Object.keys(PARTS).filter(k => PARTS[k].planet === n);
 
@@ -504,6 +529,143 @@ const PLANETS = [
       fence: ['#c99a6b', '#f0c987'], bed: '#a8e0a3', flowers: ['#ffe36b', '#ff8fa3', '#b49bff', '#ffffff'],
       blanket: ['#ff8fa3', '#fff6ec'], crystal: ['#ffb7d5', '#ffd6e8', '#fff0f5'], crystalGlow: 'rgba(255,183,213,.5)',
       alienCone: 'rgba(255,255,255,.12)', label: 'rgba(40,90,60,.45)',
+    },
+  },
+
+  // ---------------- Earth: quiet countryside around the village of Willowbrook ----------------
+  // Humans have never seen a bear from space, so none of them may spot you: a human who looks at you
+  // for a moment is sure it's a bear, and you have to run back to your ship. Your alien disguise is no
+  // use here. Rebel robots who ran away from Klank hide in the old quarry and have borrowed five things
+  // from the village: put each one back home without being seen (see 10-earth.js). By day lots of
+  // humans are out; at night most go to bed, but more robots come out.
+  {
+    id: 4, name: 'Earth', seed: 41,
+    spawn: { x: 540, y: 2000 },
+    zones: [
+      { name: 'Hidden Glade',     x: 120,  y: 1820, w: 660,  h: 480, ground: '#7dbb62' },
+      { name: 'Bramble\'s Sett',  x: 120,  y: 1180, w: 660,  h: 520, ground: '#78b25c' },
+      { name: 'Bluebell Wood',    x: 100,  y: 100,  w: 840,  h: 960, ground: '#5f9c4e', wood: true, ink: 'rgba(255,255,255,.5)' },
+      { name: 'Willowbrook',      x: 1100, y: 100,  w: 1080, h: 800, ground: '#9fd17a' },
+      { name: 'Hilltop Farm',     x: 2380, y: 80,   w: 760,  h: 1000, ground: '#bfc56c' },
+      { name: 'Buttercup Meadow', x: 900,  y: 1080, w: 1200, h: 640, ground: '#a8d46a', ly: 1700 },
+      { name: 'Old Quarry',       x: 2340, y: 1370, w: 820,  h: 950, ground: '#a69a88', rocky: true, ink: 'rgba(255,255,255,.55)', ly: 2140 },
+    ],
+    rocky: { x: 2320, y: 1350, w: 880, h: 1050 },     // only rocks in the quarry
+    // Willow Brook wraps around the quarry. Cross at a little bridge, or fly over it with a jet pack
+    river: [{ x: 2200, y: 1250, w: 110, h: 1150 }, { x: 2310, y: 1250, w: 890, h: 90 }],
+    riverNeeds: 'jet',
+    riverHint: 'The brook is too deep for a bear! Cross at one of the little bridges, or fly over it with a jet pack.',
+    bridges: [{ x: 2190, y: 1705, w: 130, h: 80 }, { x: 2695, y: 1240, w: 90, h: 110 }],
+    lake: { x: 1560, y: 2060, rx: 330, ry: 190, name: 'Millpond' },
+    dock: { x: 1110, y: 2040, w: 150, h: 46 },
+    fishSpot: { x: 1240, y: 2063, bob: 60 },
+    pads: [[1650, 1960], [1780, 2120], [1480, 2170], [1700, 1920]],
+    // bushes and cornfields: sneak inside one and nobody can see you
+    grass: [
+      { x: 1420, y: 220, w: 110, h: 80 },  { x: 1760, y: 220, w: 110, h: 80 },  { x: 1430, y: 660, w: 110, h: 80 },   // the village
+      { x: 1140, y: 400, w: 90, h: 90 },   { x: 2070, y: 420, w: 90, h: 90 },
+      { x: 960, y: 1330, w: 120, h: 80 },  { x: 1560, y: 1400, w: 130, h: 80 }, { x: 1960, y: 1220, w: 110, h: 110 }, // the meadow
+      { x: 1360, y: 1650, w: 120, h: 70 },
+      { x: 1030, y: 1760, w: 110, h: 80 },                                                                           // by the pond
+      { x: 2480, y: 560, w: 300, h: 210, corn: true }, { x: 2860, y: 560, w: 240, h: 210, corn: true },            // corn at the farm
+      { x: 2480, y: 830, w: 300, h: 180, corn: true },
+      { x: 320, y: 720, w: 110, h: 80 },   { x: 720, y: 320, w: 110, h: 80 },   { x: 740, y: 840, w: 100, h: 80 },   // the wood
+      { x: 2380, y: 1560, w: 90, h: 80 },
+    ],
+    // weeping willows: their branches hang down to the ground, so you can hide underneath (sneak)
+    willows: [
+      { x: 1500, y: 985, r: 72 }, { x: 2070, y: 995, r: 72 }, { x: 1250, y: 1420, r: 70 }, { x: 1850, y: 1460, r: 70 },
+      { x: 990, y: 1950, r: 72 }, { x: 2290, y: 640, r: 72 }, { x: 2110, y: 1480, r: 66 }, { x: 860, y: 1580, r: 66 },
+    ],
+    houses: [
+      { kind: 'cottage', x: 1180, y: 170, w: 200, h: 140, color: '#d9665e', label: 'Rose Cottage' },
+      { kind: 'cottage', x: 1890, y: 170, w: 200, h: 140, color: '#5f86c9', label: 'Willow House' },
+      { kind: 'cottage', x: 1190, y: 620, w: 200, h: 140, color: '#5c9c5c', label: 'Ivy Cottage' },
+      { kind: 'shop',    x: 1880, y: 640, w: 210, h: 130, color: '#ffd34a', label: 'Village Shop' },
+      { kind: 'barn',    x: 2460, y: 140, w: 240, h: 190, color: '#b8432f', label: 'Barn' },
+      { kind: 'cottage', x: 2880, y: 160, w: 200, h: 140, color: '#c98a4e', label: 'Farmhouse' },
+    ],
+    // the rebel robots' camp in the old quarry: a wall of scrap with one gap at the bottom
+    garden: { x: 2560, y: 1560, w: 460, h: 360, gate: 90, label: 'Rebel Camp' },
+    scarecrow: { x: 2980, y: 940 },      // the real scarecrow, which lost its hat
+    lookout: { x: 520, y: 560 },         // the robots' lookout tent in Bluebell Wood
+    ship: { x: 330, y: 2100, r: 78 },
+    friends: [
+      { id: 'bramble', name: 'Bramble', x: 440, y: 1440 },   // a badger who knows everything that happens around here
+    ],
+    picnics: [
+      { x: 1080, y: 1230, menu: ['sandwich', 'apple'] },
+      { x: 1420, y: 1180, menu: ['lemonade', 'sandwich'] },
+      { x: 1720, y: 1260, menu: ['cupcake', 'apple'] },
+      { x: 1180, y: 1570, menu: ['applepie', 'lemonade'] },
+      { x: 1640, y: 1570, menu: ['sandwich', 'cupcake'] },
+      { x: 1220, y: 1800, menu: ['apple', 'applepie'] },   // by the pond
+    ],
+    stalls: [
+      { x: 1530, y: 470, menu: ['honey', 'apple'],     color: '#e85a5a', keeper: '#e85a5a' },
+      { x: 1760, y: 470, menu: ['cupcake', 'lemonade'], color: '#5ab0e8', keeper: '#5ab0e8' },
+    ],
+    crystals: [
+      { x: 2440, y: 1480 }, { x: 3080, y: 1480 }, { x: 2420, y: 2100 },
+      { x: 2700, y: 2230 }, { x: 3060, y: 2200 }, { x: 3020, y: 2010 },
+    ],
+    mine: 'fossil',
+    // rebel robots. night: only comes out at night (by day it sleeps at its dock). spin: stands still and
+    // slowly turns round and round. carries: a lost thing it has with it. slow: patrols slower than the rest
+    bots: [
+      { r: [[260, 260], [880, 260], [880, 1000], [260, 1000]], carries: 'gnome', slow: 0.6 },   // Bluebell Wood: the gnome is heavy
+      { r: [[2110, 1580], [2110, 1920]] },                                                  // the west bridge
+      { r: [[2560, 1170], [2960, 1170]] },                                                  // the north bridge
+      { r: [[2620, 1620], [2960, 1620], [2960, 1860], [2620, 1860]], seek: true },          // inside the camp
+      { r: [[2420, 1440], [3100, 1440], [3100, 2260], [2420, 2260]], seek: true },          // around the camp
+      { r: [[2630, 665], [2630, 665]], spin: 0.5, carries: 'hat' },                         // the "scarecrow" in the corn
+      { r: [[1160, 380], [2140, 380], [2140, 860], [1160, 860]], night: true, dock: [450, 610] },     // the village
+      { r: [[960, 1150], [2060, 1150], [2060, 1660], [960, 1660]], night: true, dock: [560, 640] },   // the meadow
+      { r: [[2420, 470], [3110, 470], [3110, 1100], [2420, 1100]], night: true, dock: [2900, 1780] }, // the farm
+    ],
+    // humans out walking. day: goes home at night. night: only comes out at night
+    walkers: [
+      { r: [[2420, 440], [3110, 440], [3110, 1050], [2420, 1050]], color: '#4f7fbf', kind: 'farmer', day: true },
+      { r: [[1160, 380], [2140, 380], [2140, 860], [1160, 860]], color: '#d64545', kind: 'post', day: true },
+      { r: [[920, 1090], [2080, 1090], [2080, 1690], [920, 1690]], color: '#8a5abf', kind: 'dog', day: true },
+      { r: [[260, 1000], [880, 1000], [880, 260], [260, 260]], color: '#e0903a', kind: 'hiker', day: true },   // round the woodland trail
+      { r: [[1160, 560], [2140, 560], [2140, 380], [1160, 380]], color: '#3d4a6a', kind: 'torch', night: true },
+    ],
+    paths: [
+      [[540, 2000], [500, 1760], [450, 1520]],
+      [[600, 1420], [900, 1380], [1100, 1300]],
+      [[1640, 600], [1640, 1100]],
+      [[1100, 470], [880, 500], [620, 560]],
+      [[260, 260], [880, 260], [880, 1000], [260, 1000], [260, 260]],   // the woodland trail in Bluebell Wood
+      [[480, 1380], [480, 1000]],                                        // from Bramble's sett up to the woodland trail
+      [[2160, 460], [2400, 430], [2580, 380]],
+      [[2740, 1060], [2740, 1460], [2480, 1530], [2450, 1745]],   // over the north bridge and down to the camp path
+      [[2000, 1745], [2440, 1745], [2500, 1990], [2790, 1990], [2790, 1930]],
+      [[1300, 1700], [1200, 1900], [1190, 2040]],
+      [[720, 2060], [1110, 2063]],
+    ],
+    pave: [[1640, 480, 230]],          // the village green
+    glints: [{ x: 2360, y: 1390, w: 780, h: 900, n: 36, seed: 13 }],
+    cosy: [[180, 1870], [730, 2250], [740, 1880], [180, 1250], [720, 1250]],
+    alienColors: ['#e85a5a', '#5ab0e8', '#f2b13a', '#7ac46a', '#b07ae0', '#ff8fb8'],
+    diff: {
+      see: 225, seeNight: 165, cone: 0.78, chaseSee: 310,
+      patrol: 80, back: 115, chase: 190, chaseNight: 180, lose: 3.8,   // robots: nearly as tough as Klank's
+      alien: 150, alienCone: 0.85, witness: 220, walk: 50,             // humans
+      sleep: true, guards: false, stealthParts: true,                  // picnickers doze off at night
+      hear: 115,                                                        // robots from Klank hear footsteps too
+    },
+    look: {
+      void: '#4f8a45', ground: ['#7cbf5e', '#8fcc6b', '#6aad50', '#fff3a0'],
+      caps: ['#3f8f3f', '#4f9f45', '#5aa84a', '#3a7d3a', '#69b04f'], tree: 'oak',
+      path: ['#b39563', '#d8c08e'], pave: '#b8e08f', glint: '#958a78',
+      river: ['#3f7fb8', '#6fb3e0', '#dff3ff'], riverGlow: 'rgba(120,190,255,.3)',
+      shore: '#c9b98a', lake: ['#3a86c0', '#7cc6e8'], lakeGlow: 'rgba(120,200,240,.3)', pad: ['#5fae5a', '#ffffff'],
+      grass: ['#3d7a3a', '#5aa04f', '#e8506a'],
+      rock: ['#9a9a90', '#c4c4b8'], caveRock: ['#8a7f70', '#b0a592', '#d8cfbf'],
+      fence: ['#6f6a62', '#b8743e'], fenceInk: '#fff3c4', bed: '#8f8272', flowers: [],
+      blanket: ['#e85a5a', '#fff6ec'], crystal: ['#d8cdb4', '#efe6d0', '#fffaf0'], crystalGlow: 'rgba(255,240,200,.4)',
+      alienCone: 'rgba(255,240,170,.2)', label: 'rgba(30,60,30,.42)',
     },
   },
 ];

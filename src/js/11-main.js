@@ -7,7 +7,7 @@ function render() {
   ctx.fillStyle = P.look.void; ctx.fillRect(0, 0, cam.w, cam.h);
   ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
 
-  drawGround(); drawBelts(); drawWater(); drawGrass(); drawFence(); drawWalls();
+  drawGround(); drawBelts(); drawWater(); drawGrass(); drawFence(); drawWalls(); drawEarthGround();
   R.picnics.forEach(p => visible(p.x, p.y) && drawPicnic(p));
   ctx.font = '400 30px "Lilita One", Nunito, sans-serif'; ctx.textAlign = 'center';
   ZONES.forEach(z => { ctx.fillStyle = z.ink || P.look.label; ctx.fillText(z.name, z.x + z.w / 2, z.ly || z.y + 46); });
@@ -32,6 +32,7 @@ function render() {
   portalAdd(add);
   portal2Add(add);
   klankAdd(add);   // Klank's lasers, cameras and the Overbot
+  earthAdd(add);   // Earth's willows, scarecrow and lookout, and the lost thing in your paws
   if (R.decoy) add(R.decoy.y, R.decoy.x, () => drawDecoy(R.decoy));
   FRIENDS.forEach(f => add(f.y, f.x, () => { shadow(f.x, f.y, 18, 6); drawFriend(ctx, f.id, f.x, f.y); }));
   R.bots.forEach(b => add(b.y + 1, b.x, () => drawBot(b)));
@@ -72,6 +73,7 @@ function render() {
     portalGlows(glows);
     portal2Glows(glows);
     klankGlows(glows);
+    earthGlows(glows);
     R.bots.forEach(b => glows.push([b.x, b.y - 30, 60, b.mode === 'chase' ? 'rgba(255,80,80,.5)' : 'rgba(255,230,90,.45)']));
     spots.forEach(k => glows.push([PARTS[k].x, PARTS[k].y - 20, 90, 'rgba(216,242,106,.5)']));
   }
@@ -84,9 +86,12 @@ function render() {
   netLabels();
 
   drawActLabel(R.playing && !R.dialog && !R.fishing && nearestTarget());
-  if (R.playing) { tutArrow(); netEdgeMarkers(); }
+  if (R.playing) { tutArrow(); netEdgeMarkers(); earthArrow(); }
   drawLockdown();
-  if (R.caughtFlash > 0) { ctx.fillStyle = `rgba(255,255,255,${R.caughtFlash / 1.2})`; ctx.fillRect(0, 0, cam.w, cam.h); }
+  if (R.caughtFlash > 0) {   // the whole screen flashes white
+    ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+    ctx.fillStyle = `rgba(255,255,255,${R.caughtFlash / 1.2})`; ctx.fillRect(0, 0, cam.w, cam.h);
+  }
 }
 
 // what E will do here: a label above the thing (t.top: how high above it, if it's tall)
@@ -108,14 +113,15 @@ function hud() {
   const time = p < 0.55 ? 'Day' : p < 0.62 ? 'Dusk' : p < 0.94 ? 'Night' : 'Dawn';
   const ks = partsOn(P.id), parts = ks.filter(k => S.parts[k] === 'fixed').length;
   const goal = onKlank() ? klankStatus() : onBimble() ? bimbleStatus() : `${parts}/${ks.length}`;   // Klank has a mission, Bimble has badges
+  const held = onEarth() && carrying();
   // chips for the gadgets you switch on yourself
-  const gad = GADGETS.filter(g => S.owned[g.id] && g.key && !onBimble()).map(g => {
+  const gad = GADGETS.filter(g => S.owned[g.id] && g.key && !onBimble() && !(onEarth() && g.id === 'disguise')).map(g => {   // no disguise on Earth
     if (g.id === 'disguise') return `<span class="gad${disguised() ? ' on' : ''}">Disguise ${disguised() ? 'on' : R.t < R.disguiseBlownUntil ? 'fixing' : 'off'} (Q)</span>`;
     if (g.id === 'cloak') return `<span class="gad${cloaked() ? ' on' : R.t < R.cloakReady ? ' wait' : ''}">Cloak ${cloaked() ? 'on' : R.t < R.cloakReady ? Math.ceil(R.cloakReady - R.t) + 's' : 'ready'} (Space)</span>`;
     if (g.id === 'taser') return `<span class="gad${R.t < R.taserReady ? ' wait' : ''}">Taser ${R.t < R.taserReady ? Math.ceil(R.taserReady - R.t) + 's' : 'ready'} (R)</span>`;
     if (g.id === 'decoy') return `<span class="gad${R.decoy ? ' on' : R.t < R.decoyReady ? ' wait' : ''}">Decoy ${R.decoy ? 'out' : R.t < R.decoyReady ? Math.ceil(R.decoyReady - R.t) + 's' : 'ready'} (F)</span>`;
     return '';
-  }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '') + (S.stars[1] === 'have' ? '<span class="gad on">Portal star 1</span>' : '') +
+  }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '') + (held ? `<span class="gad on">Carrying: ${PARTS[held].name}</span>` : '') + (S.stars[1] === 'have' ? '<span class="gad on">Portal star 1</span>' : '') +
     (S.stars[2] === 'have' ? '<span class="gad on">Portal star 2</span>' : '') +
     (!mechOn() ? '' : mechFixing() ? `<span class="gad wait">Mech repairing ${mechClock()}</span>` : '<span class="gad on">Mech: extra life</span>');
   const online = !S.online || NET.status === 'off' ? '' : NET.status === 'error' ? 'off' : netOnline() ? String(NET.others.size + 1) : '...';
@@ -125,12 +131,12 @@ function hud() {
   $('sCoins').textContent = S.coins;
   $('sPouch').textContent = `${pouchUsed()}/${capacity()}`;
   $('sParts').textContent = goal;
-  $('sParts').dataset.label = ['Ship parts', 'Lantern shards', 'Mission', 'Badges'][P.id];
-  $('sParts').dataset.short = [' parts', ' shards', '', ' badges'][P.id];
-  $('sParts').title = ['Ship parts', 'Star Lantern shards', 'Your mission: switch off the Overbot', 'Bimble badges'][P.id];
+  $('sParts').dataset.label = ['Ship parts', 'Lantern shards', 'Mission', 'Badges', 'Returned'][P.id];
+  $('sParts').dataset.short = [' parts', ' shards', '', ' badges', ' home'][P.id];
+  $('sParts').title = ['Ship parts', 'Star Lantern shards', 'Your mission: switch off the Overbot', 'Bimble badges', 'Lost things you\'ve put back home'][P.id];
   $('sTime').textContent = time;
   $('gadgets').innerHTML = gad;
-  $('tDis').hidden = !S.owned.disguise; $('tCloak').hidden = !S.owned.cloak; $('tDecoy').hidden = !S.owned.decoy; $('tTaser').hidden = !S.owned.taser;
+  $('tDis').hidden = !S.owned.disguise || onEarth(); $('tCloak').hidden = !S.owned.cloak; $('tDecoy').hidden = !S.owned.decoy; $('tTaser').hidden = !S.owned.taser;
   $('sOnline').hidden = !online; $('sOnline').textContent = online;
   $('sOnline').title = online === 'off' ? 'Online play isn\'t working right now' : 'Bears playing on this planet, you included';
   $('tChat').hidden = !netOnline();
@@ -159,8 +165,11 @@ function play() {
   if (P.id === 1 && !S.talked.nimbo) toast('Find Nimbo the cloud-whale in Glim Camp, just north of the ship.', 5);
   else if (P.id === 1 && S.won && !S.stars[1]) toast('Nimbo has something magical for you in Glim Camp.', 5);
   else if (S.won && !S.seen3 && P.id !== 2) toast('Your ship\'s radio is picking up a call for help from planet Klank!', 5);
+  else if (klankDone() && !S.seen5 && P.id !== 2 && P.id !== 4) toast('Your ship\'s radio is picking up a faint beep-beep from a blue planet called Earth...', 5);
   if (P.id === 2 && !S.talked.sprocket) toast('Find Sprocket, the little cleaning robot, just north of your ship.', 5);
   else if (P.id === 2 && klankDone() && !S.stars[2]) toast('Sprocket has a present for you, just north of your ship.', 5);
+  if (onEarth() && !S.talked.bramble) toast('Find Bramble the badger, just north of your ship. Don\'t let any humans see you!', 5);
+  else if (onEarth() && carrying()) toast(`You're still carrying the ${PARTS[carrying()].name.toLowerCase()}. Follow the arrow to its home.`, 5);
   if (onBimble() && !S.talked.bumble) toast('Say hello to Bumble the bee, just to the right of your ship.', 5);
   else if (onBimble() && badges() === BIM_TEACH.length && !S.bimble.crown) toast('Bumble has a prize for you, just to the right of your ship!', 5);
 }

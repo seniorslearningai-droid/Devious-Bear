@@ -3,11 +3,13 @@ const BEAR_R = 16;
 const onDock = (x, y) => inRect(x, y, DOCK);
 const inLake = (x, y) => ((x - LAKE.x) / LAKE.rx) ** 2 + ((y - LAKE.y) / LAKE.ry) ** 2 < 1;
 const inGoo = (x, y) => GOO.some(g => inRect(x, y, g));
-const inGrass = (x, y) => GRASS.some(g => inRect(x, y, g));
+// tall grass, bushes and cornfields, or under a weeping willow (Earth)
+const inGrass = (x, y) => GRASS.some(g => inRect(x, y, g)) || (P.willows || []).some(w => dist(x, y, w.x, w.y) < w.r * 0.8);
 const hidden = () => cloaked() || (R.sneak && inGrass(S.x, S.y));
 const stallRect = s => ({ x: s.x - 60, y: s.y - 22, w: 120, h: 44 });
 // a river needs a gadget to cross (P.riverNeeds), unless the planet has none
 const riverStops = () => P.riverNeeds && !S.owned[P.riverNeeds];
+const onBridge = (x, y) => (P.bridges || []).some(b => inRect(x, y, b));   // Earth's brook has little bridges
 const hitRect = (x, y, r, b) => x > b.x - r && x < b.x + b.w + r && y > b.y - r && y < b.y + b.h + r;
 
 function solid(x, y, r) {
@@ -21,7 +23,7 @@ function solid(x, y, r) {
   for (const s of STALLS) if (hitRect(x, y, r * 0.6, stallRect(s))) return true;
   if (dist(x, y, SHIP.x, SHIP.y) < SHIP.r + r - 10) return true;
   if (inLake(x, y) && !onDock(x, y)) return true;
-  if (riverStops() && inGoo(x, y)) return true;
+  if (riverStops() && inGoo(x, y) && !onBridge(x, y)) return true;
   return false;
 }
 
@@ -40,12 +42,12 @@ function update(dt) {
     if (!solid(nx, S.y, BEAR_R)) S.x = nx;
     if (!solid(S.x, ny, BEAR_R)) S.y = ny;
     // bumped into the river without the right gadget: say what would help
-    if (riverStops() && inGoo(S.x + d.x * 24, S.y + d.y * 24) && R.t > R.riverHintAt) { R.riverHintAt = R.t + 6; toast(P.riverHint, 3.5); }
+    if (riverStops() && inGoo(S.x + d.x * 24, S.y + d.y * 24) && !onBridge(S.x + d.x * 24, S.y + d.y * 24) && R.t > R.riverHintAt) { R.riverHintAt = R.t + 6; toast(P.riverHint, 3.5); }
     if (Math.abs(d.x) > 0.2) R.dir = d.x > 0 ? 1 : -1;
     R.walk += dt * (R.sneak ? 6 : 11);
     if (R.fishing && dist(S.x, S.y, FISH_SPOT.x, FISH_SPOT.y) > 40) { R.fishing = null; toast('You put the rod away.'); }
   }
-  const onRiver = inGoo(S.x, S.y);
+  const onRiver = inGoo(S.x, S.y) && !onBridge(S.x, S.y);
   R.flying = onRiver && P.riverNeeds === 'jet';
   R.shielded = onRiver && P.riverNeeds === 'shield';
   if (R.decoy && R.t > R.decoy.until) R.decoy = null;   // the bots looking at it notice in updateBots
@@ -67,7 +69,7 @@ function botRange(b) {
 }
 // can this bot see this bear? e is a bear from simBears(): where it is and how it's hiding
 function botSeesBear(b, e) {
-  if (e.hid || b.mode === 'decoy' || b.mode === 'stun') return false;
+  if (e.hid || b.mode === 'decoy' || b.mode === 'stun' || botOff(b)) return false;
   const onIt = b.mode === 'chase' && b.target === e.id;
   if (e.dis && !onIt && !b.seek) return false;
   const dd = dist(b.x, b.y, e.x, e.y);
@@ -92,7 +94,7 @@ function nearestLeg(b) {
   b.route.forEach((p, i) => { if (dist(b.x, b.y, p[0], p[1]) < dist(b.x, b.y, b.route[best][0], b.route[best][1])) best = i; });
   return best;
 }
-function spotted() { if (!R.dialog) toast('A Zap-bot spotted you! Run, hide in tall grass, or use your cloak.', 2.5); }
+function spotted() { if (!R.dialog) toast(`A ${botWord()} spotted you! Run, hide in ${onEarth() ? 'a bush' : 'tall grass'}, or use your cloak.`, 2.5); }
 function updateBots(dt) {
   if (!simHost()) return followBots(dt);   // another player's game is moving the bots
   const D = P.diff, bears = simBears(), ds = decoys();
@@ -105,6 +107,8 @@ function updateBots(dt) {
   for (const b of R.bots) {
     // a tased bot stays frozen, then looks around, still a bit dizzy
     if (b.mode === 'stun') { b.stun -= dt; if (b.stun <= 0) { b.mode = 'search'; b.wait = 2; } continue; }
+    // Earth: a night-shift robot sleeps at its dock all day
+    if (botOff(b)) { b.mode = 'patrol'; b.target = ''; b.leg = 1 % b.route.length; steer(b, b.dock[0], b.dock[1], D.back, dt); continue; }
     // keep after the bear it's chasing while it can see it, otherwise go for the nearest bear it sees
     const sees = bears.filter(e => botSeesBear(b, e));
     const seen = sees.find(e => b.mode === 'chase' && e.id === b.target) ||
@@ -113,9 +117,12 @@ function updateBots(dt) {
       if (b.mode !== 'chase' || b.target !== seen.id) { b.mode = 'chase'; b.target = seen.id; if (seen.me) spotted(); }
       b.lastX = seen.x; b.lastY = seen.y; b.lost = 0;
     } else botHears(b, bears);   // Klank: a bear walking close by makes it turn and look
-    if (b.mode === 'patrol') {
+    if (b.mode === 'patrol' && b.spin) {   // stands at its post, slowly turning round and round
+      const [tx, ty] = b.route[0];
+      if (dist(b.x, b.y, tx, ty) > 3) steer(b, tx, ty, D.patrol, dt); else b.a += b.spin * dt;
+    } else if (b.mode === 'patrol') {
       const [tx, ty] = b.route[b.leg];
-      if (steer(b, tx, ty, D.patrol, dt)) b.leg = (b.leg + 1) % b.route.length;
+      if (steer(b, tx, ty, D.patrol * b.slow, dt)) b.leg = (b.leg + 1) % b.route.length;
     } else if (b.mode === 'chase') {
       const e = bears.find(e => e.id === b.target);
       if (b.lost === 0 && e) steer(b, e.x, e.y, isNight() ? D.chaseNight : D.chase, dt);
@@ -154,7 +161,7 @@ function stun(b) {
 }
 function alarm(msg) {
   if (shared() && !simHost()) netAlarm();   // ask the game that moves the bots to send them
-  else for (const b of R.bots) if (b.mode !== 'stun' && dist(b.x, b.y, S.x, S.y) < 650) { b.mode = 'chase'; b.target = myId(); b.lastX = S.x; b.lastY = S.y; b.lost = 0; }
+  else for (const b of R.bots) if (b.mode !== 'stun' && !botOff(b) && dist(b.x, b.y, S.x, S.y) < 650) { b.mode = 'chase'; b.target = myId(); b.lastX = S.x; b.lastY = S.y; b.lost = 0; }
   if (disguised()) { R.disguise = false; R.disguiseBlownUntil = R.t + 15; msg += ' Your disguise fell off!'; }
   toast(msg, 3);
 }
@@ -184,8 +191,8 @@ function mechTick(dt) {
   if (mechOn()) toast('Your mech suit is repaired: you have an extra life again!', 3.5);
 }
 
-// msg: what zapped you, if it wasn't a Zap-bot (a laser on Klank)
-function caught(msg) {
+// msg: what zapped you, if it wasn't a Zap-bot (a laser on Klank, a human on Earth). mechMsg: what to say if the mech suit saves you
+function caught(msg, mechMsg) {
   if (R.t < R.mechSafe) return;   // the mech suit just took a hit for you: a moment to get away
   if (mechSave()) {
     R.mechSafe = R.t + 3;
@@ -194,22 +201,25 @@ function caught(msg) {
     const near = R.bots.filter(b => b.mode !== 'stun' && dist(b.x, b.y, S.x, S.y) < 140).sort((a, b) => dist(a.x, a.y, S.x, S.y) - dist(b.x, b.y, S.x, S.y))[0];
     if (near) stun(near);
     R.bots.forEach(b => { if (b.mode === 'chase' && (!shared() || b.target === myId())) { b.mode = 'return'; b.leg = nearestLeg(b); b.target = ''; } });
-    toast((msg ? 'Bzzt! A laser hit you.' : 'Zap! A Zap-bot got you.') + mechSavedText() + (near ? ' The jolt knocked the Zap-bot out for a moment: run!' : ''), 5);
+    toast((mechMsg || (msg ? 'Bzzt! A laser hit you.' : onEarth() ? 'Clonk! A rebel robot grabbed you.' : 'Zap! A Zap-bot got you.')) + mechSavedText() +
+      (near ? ` The jolt knocked the ${botWord()} out for a moment: run!` : ''), 5);
     return;
   }
-  const lost = S.pouch.length, klank = klankCaught();
+  const lost = S.pouch.length, klank = klankCaught(), earth = earthCaught();
   S.pouch = []; S.x = P.spawn.x; S.y = P.spawn.y; R.fishing = null;
   if (!shared()) R.bots.forEach(b => { b.mode = 'patrol'; b.x = b.route[0][0]; b.y = b.route[0][1]; b.leg = 1; });
   R.caughtFlash = 1.2;
-  toast((msg || 'Zap! A Zap-bot beamed you back to your ship.') + (lost ? ' Your pouch spilled.' : '') + klank, 4.5);
+  toast((msg || (onEarth() ? 'Clonk! A rebel robot thinks you\'re a spy for the Overbot, and it rolled you all the way back to your ship.'
+    : 'Zap! A Zap-bot beamed you back to your ship.')) + (lost ? ' Your pouch spilled.' : '') + klank + earth, 4.5);
   save();
 }
 
 // ---- aliens: picnickers, stall keepers and village walkers ----
-function aliens() { return [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien), ...R.walkers]; }
+function aliens() { return [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien), ...R.walkers.filter(w => !awayNow(w))]; }
 const lookers = () => [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien)];
 // aliens look one way at a time (see the soft cone in front of them); picnickers nap at night
 function alienSees(a, range) {
+  if (onEarth()) return humanSees(a, range);   // humans: see 10-earth.js
   if (hidden() || a.sleep) return false;
   if (dist(a.x, a.y, S.x, S.y) > range * (R.sneak ? 0.6 : 1) * (isNight() ? 0.75 : 1)) return false;
   let diff = Math.atan2(S.y - a.y, S.x - a.x) - a.a;
@@ -236,13 +246,14 @@ function updateAliens(dt) {
   } else followAliens(dt);
   R.picnics.forEach(p => p.alien.sleep = P.diff.sleep && isNight());
   for (const a of aliens()) {
+    if (onEarth()) { humanWatch(a, dt); continue; }   // a human needs a moment to be sure it's a bear
     if (a.shout > 0) { a.shout -= dt; continue; }
     if (!disguised() && alienSees(a, P.diff.alien)) { a.shout = 6; alarm('An alien shouted "A bear!" and called the Zap-bots.'); }
   }
 }
 function witnessed() {
   return aliens().some(a => alienSees(a, P.diff.witness)) ||
-    R.bots.some(b => b.mode !== 'decoy' && b.mode !== 'stun' && !hidden() && dist(b.x, b.y, S.x, S.y) < botRange(b));
+    R.bots.some(b => b.mode !== 'decoy' && b.mode !== 'stun' && !botOff(b) && !hidden() && dist(b.x, b.y, S.x, S.y) < botRange(b));
 }
 
 // ---- E: grab, talk, fish, mine ----
@@ -259,7 +270,7 @@ function targets() {
   };
   R.picnics.forEach(p => p.slots.forEach((_, i) => snack(p, i, p.x - 22 + i * 44, p.y, 45)));
   R.stalls.forEach(s => s.slots.forEach((_, i) => snack(s, i, s.x - 28 + i * 56, s.y, 70)));
-  const dig = { ember: 'Dig up an ember stone', bolt: 'Pry loose a gold bolt' }[P.mine] || 'Mine crystal';
+  const dig = { ember: 'Dig up an ember stone', bolt: 'Pry loose a gold bolt', fossil: 'Dig up a fossil' }[P.mine] || 'Mine crystal';
   R.crystals.forEach(c => { if (R.t >= c.back) list.push({ x: c.x, y: c.y, r: 75, label: dig, go: () => mine(c) }); });
   for (const k of partsOn(P.id)) {
     const p = PARTS[k];
@@ -272,6 +283,7 @@ function targets() {
   portalTargets(list);  // Portal star 1 and its portal in the Glowshroom Ring
   portal2Targets(list); // Portal star 2 and its portal in the Rust Ruins
   coreTargets(list);    // the Overbot's console on Klank
+  earthTargets(list);   // Earth: robots carrying lost things, and the homes they go back to
   tradeTargets(list);   // other players' bears, to trade with
   return list;
 }
@@ -286,26 +298,30 @@ function act() {
   if (t) t.go();
 }
 function addItem(k) {
-  if (pouchFull()) { toast(`Your pouch is full. Sell snacks to ${['Glorp in Friend Hollow', 'Pobble in Glim Camp', 'Sprocket in Sprocket\'s Den', 'friends on another planet: nobody on Bimble buys snacks'][P.id]}.`); return false; }
+  if (pouchFull()) { toast(`Your pouch is full. Sell snacks to ${['Glorp in Friend Hollow', 'Pobble in Glim Camp', 'Sprocket in Sprocket\'s Den', 'friends on another planet: nobody on Bimble buys snacks', 'Bramble the badger, just north of your ship'][P.id]}.`); return false; }
   S.pouch.push(k); return true;
 }
 function grab(slot, wait) {
   if (!addItem(slot.k)) return;
   slot.back = R.t + wait; netTaken(slot, wait);   // gone for everyone online too
-  const seen = witnessed();
-  if (seen) alarm(`You grabbed ${ITEMS[slot.k].name}, but someone saw you!`);
-  else toast(`Got ${ITEMS[slot.k].name}! (${pouchUsed()}/${capacity()})`, 2);
+  const name = ITEMS[slot.k].name;
+  // on Earth a human who sees you grab it gets suspicious, and a robot chases you
+  const seen = onEarth() ? earthSeen(`You grabbed the ${name.toLowerCase()}, but a rebel robot saw you!`, `You grabbed the ${name.toLowerCase()}, but a human looked up! Get out of sight, quick.`) : witnessed();
+  if (seen && !onEarth()) alarm(`You grabbed ${name}, but someone saw you!`);
+  else if (!seen) toast(`Got ${name}! (${pouchUsed()}/${capacity()})`, 2);
   tutEvent('grab');
   save();
 }
 function mine(c) {
   if (!addItem(P.mine)) return;
   c.back = R.t + 90; netTaken(c, 90);
-  toast({ ember: 'You dug up a warm ember stone. Pobble pays well for these.', bolt: 'You pried loose a shiny gold bolt. Sprocket pays well for these.' }[P.mine] ||
+  toast({ ember: 'You dug up a warm ember stone. Pobble pays well for these.', bolt: 'You pried loose a shiny gold bolt. Sprocket pays well for these.',
+    fossil: 'You dug up a fossil: a curly shell from millions of years ago! Bramble pays well for these.' }[P.mine] ||
     'You chipped off a sky crystal. Glorp pays well for these.', 2.5);
   save();
 }
 function findPart(k) {
+  if (onEarth()) return earthTake(k);   // Earth: carry it back home, one at a time
   const pt = PARTS[k];
   // on Frozzle, anyone who sees you reach for a shard stops you
   if (P.diff.stealthParts && witnessed()) {
@@ -344,7 +360,8 @@ function reel() {
     return toast('You caught the Comet Carp! It burped up the Nav chip. Bring it to Tik!', 4.5);
   }
   const r = Math.random();
-  const k = isNight() ? (r < 0.45 ? 'fish' : r < 0.8 ? 'eel' : 'ray') : (r < 0.7 ? 'fish' : 'eel');
+  const k = onEarth() ? (r < (isNight() ? 0.4 : 0.7) ? 'trout' : 'perch')
+    : isNight() ? (r < 0.45 ? 'fish' : r < 0.8 ? 'eel' : 'ray') : (r < 0.7 ? 'fish' : 'eel');
   if (addItem(k)) toast(`You caught a ${ITEMS[k].name}!`, 2);
   save();
 }

@@ -14,12 +14,13 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 // seen3: been to Klank. klank: { done } once you've switched off the Overbot
 // mechHeal: seconds until the mech suit's extra life is repaired (0: ready)
 // seen4: been to Bimble. bimble: the badges you've won there (hoot, tortle...), crown, and raceBest
+// seen5: been to Earth. earth: { done } once every lost thing is back home
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
   parts: Object.fromEntries(Object.keys(PARTS).map(k => [k, 'lost'])),   // lost, found, fixed
   x: 470, y: 1880, time: 60, shipFixed: false, talked: {}, tut: null,
   planet: 0, seen2: false, won: false, name: '', fur: 0, online: true, offer: null, stars: {}, starway: {},
-  costumes: {}, costume: '', seen3: false, klank: {}, mechHeal: 0, seen4: false, bimble: {},
+  costumes: {}, costume: '', seen3: false, klank: {}, mechHeal: 0, seen4: false, bimble: {}, seen5: false, earth: {},
 });
 let S = fresh();
 
@@ -61,7 +62,7 @@ const pouchFull = () => pouchUsed() >= capacity();
 const speedOf = () => (S.owned.boots ? 230 : 150) * (R.sneak ? (S.owned.paws ? 0.85 : 0.55) : 1);
 const isNight = () => { const p = (S.time % DAY_LEN) / DAY_LEN; return p > 0.62 && p < 0.97; };
 const cloaked = () => R.t < R.cloakUntil;
-const disguised = () => R.disguise && S.owned.disguise && R.t >= R.disguiseBlownUntil;
+const disguised = () => R.disguise && S.owned.disguise && R.t >= R.disguiseBlownUntil && !onEarth();   // no use on Earth
 
 // set up a planet: its data, trees and rocks, ground art and everyone on it
 function enterPlanet(n) {
@@ -75,10 +76,11 @@ function makeWorld() {
   seed = P.seed;
   R.trees = []; R.rocks = [];
   const blocked = (x, y, pad) =>
-    ZONES.some(z => !z.rocky && x > z.x - pad && x < z.x + z.w + pad && y > z.y - pad && y < z.y + z.h + pad) ||
+    ZONES.some(z => !z.rocky && !z.wood && x > z.x - pad && x < z.x + z.w + pad && y > z.y - pad && y < z.y + z.h + pad) ||
     GOO.some(g => x > g.x - pad && x < g.x + g.w + pad && y > g.y - pad && y < g.y + g.h + pad) ||
     ((x - LAKE.x) / (LAKE.rx + pad)) ** 2 + ((y - LAKE.y) / (LAKE.ry + pad)) ** 2 < 1 ||
-    PATHS.some(p => p.some((q, i) => i && segDist(x, y, p[i - 1], q) < pad + 20));
+    PATHS.some(p => p.some((q, i) => i && segDist(x, y, p[i - 1], q) < pad + 20)) ||
+    hitRect(x, y, pad, GARDEN);   // nothing grows inside the garden, vault or camp walls
   // a ring of big trees around the edge of the map
   for (let x = 40; x < W; x += 90) { R.trees.push(tree(x, 40 + rnd() * 30, 1.2)); R.trees.push(tree(x, H - 40 - rnd() * 30, 1.2)); }
   for (let y = 130; y < H - 100; y += 90) { R.trees.push(tree(40 + rnd() * 30, y, 1.2)); R.trees.push(tree(W - 40 - rnd() * 30, y, 1.2)); }
@@ -108,21 +110,26 @@ function near(x, y, d) {
   const spots = partsOn(P.id).map(k => PARTS[k]).filter(p => p.x != null);
   return [...FRIENDS, ...PICNICS, ...STALLS, ...CRYSTALS, ...spots, SHIP].some(p => dist(x, y, p.x, p.y) < d) ||
     HOUSES.some(h => x > h.x - d && x < h.x + h.w + d && y > h.y - d && y < h.y + h.h + d) ||
-    GRASS.some(g => x > g.x - 30 && x < g.x + g.w + 30 && y > g.y - 30 && y < g.y + g.h + 30);
+    GRASS.some(g => x > g.x - 30 && x < g.x + g.w + 30 && y > g.y - 30 && y < g.y + g.h + 30) ||
+    (P.willows || []).some(w => dist(x, y, w.x, w.y) < w.r + 50) ||
+    [P.scarecrow, P.lookout].some(p => p && dist(x, y, p.x, p.y) < d + 50);
 }
 
 function makeActors() {
-  R.bots = BOT_ROUTES.map(({ r: route, seek }, i) => ({
-    route, seek: !!seek, leg: 1, x: route[0][0], y: route[0][1], a: 0, mode: 'patrol',
-    lastX: 0, lastY: 0, lost: 0, wait: 0, id: i, target: '',
+  // Earth's rebel robots can also work nights only (night, sleeping at dock by day), stand and turn (spin), or carry a lost thing
+  R.bots = BOT_ROUTES.map(({ r: route, seek, night, dock, spin, carries, slow }, i) => ({
+    route, seek: !!seek, leg: 1, x: (night ? dock : route[0])[0], y: (night ? dock : route[0])[1], a: 0, mode: 'patrol',
+    lastX: 0, lastY: 0, lost: 0, wait: 0, id: i, target: '', night: !!night, dock, spin: spin || 0, carries, slow: slow || 1,
   }));
   R.pulled = new Set();   // decoy balloons the bots have already turned to
   const guard = P.diff.guards;
-  R.walkers = WALKERS.map(w => ({ route: w.r, leg: 1, x: w.r[0][0], y: w.r[0][1], a: 0, shout: 0, color: w.color, eyes: w.eyes, guard, big: !!w.big, carries: w.carries }));
-  const look = i => ({ a: i * 1.7, want: i * 1.7, turn: 1 + i % 3, shout: 0, sleep: false, guard });
+  // kind, day and nightOnly: Earth's humans (a farmer, a hiker...), who are only out by day or only at night. v: for their looks
+  R.walkers = WALKERS.map((w, i) => ({ route: w.r, leg: 1, x: w.r[0][0], y: w.r[0][1], a: 0, shout: 0, color: w.color, eyes: w.eyes, guard, big: !!w.big, carries: w.carries,
+    kind: w.kind, day: !!w.day, nightOnly: !!w.night, v: i, notice: 0 }));
+  const look = i => ({ a: i * 1.7, want: i * 1.7, turn: 1 + i % 3, shout: 0, sleep: false, guard, v: i, notice: 0 });
   // every snack spot and crystal has a name, so online players can tell each other when one is taken
-  R.picnics = PICNICS.map((p, i) => ({ ...p, slots: p.menu.map((k, j) => ({ k, back: 0, key: `p${i}-${j}` })), alien: { x: p.x + 50, y: p.y - 4, color: P.alienColors[i % P.alienColors.length], eyes: 1 + (i % 3), ...look(i) } }));
-  R.stalls = STALLS.map((s, i) => ({ ...s, slots: s.menu.map((k, j) => ({ k, back: 0, key: `s${i}-${j}` })), alien: { x: s.x, y: s.y - 46, color: s.keeper || '#b6a3ff', eyes: 2, ...look(i + 3) } }));
+  R.picnics = PICNICS.map((p, i) => ({ ...p, slots: p.menu.map((k, j) => ({ k, back: 0, key: `p${i}-${j}` })), alien: { x: p.x + 50, y: p.y - 4, color: P.alienColors[i % P.alienColors.length], eyes: 1 + (i % 3), kind: 'picnic', ...look(i) } }));
+  R.stalls = STALLS.map((s, i) => ({ ...s, slots: s.menu.map((k, j) => ({ k, back: 0, key: `s${i}-${j}` })), alien: { x: s.x, y: s.y - 46, color: s.keeper || '#b6a3ff', eyes: 2, kind: 'keeper', ...look(i + 3) } }));
   R.crystals = CRYSTALS.map((c, i) => ({ ...c, back: 0, key: `c${i}` }));
 }
 

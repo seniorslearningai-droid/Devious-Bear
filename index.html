@@ -182,7 +182,7 @@ body.bm #tbtns>#tJump{display:block;grid-column:span 2;min-height:70px;font-size
   <section id="title" class="over">
     <div class="card">
       <h2>Devious Bear</h2>
-      <p>Your spaceship crashed on planet Zibbo. Sneak past the Zap-bots, grab snacks from alien picnics, and trade with your new friends for alien gadgets. Find three ship parts so Tik can fix your ship. Then fly to the icy planet Frozzle, where tougher guards hide five lost lantern shards. Last of all, if you dare: switch off the Overbot on the robot planet Klank. Beat it and a portal opens to the Sky Forge, a 3D sky level you can climb together with friends. Need a break? Peaceful planet Bimble has no Zap-bots at all: run and jump through its portals to friendly animals with lessons and challenges.</p>
+      <p>Your spaceship crashed on planet Zibbo. Sneak past the Zap-bots, grab snacks from alien picnics, and trade with your new friends for alien gadgets. Find three ship parts so Tik can fix your ship. Then fly to the icy planet Frozzle, where tougher guards hide five lost lantern shards. Last of all, if you dare: switch off the Overbot on the robot planet Klank. Beat it and a portal opens to the Sky Forge, a 3D sky level you can climb together with friends. Then fly to Earth, where runaway rebel robots have been borrowing things from a quiet village: sneak them back home without a single human spotting you. Need a break? Peaceful planet Bimble has no Zap-bots at all: run and jump through its portals to friendly animals with lessons and challenges.</p>
       <div class="keys">
         <span><kbd>WASD</kbd> or arrows: walk</span>
         <span><kbd>Shift</kbd>: sneak</span>
@@ -227,7 +227,8 @@ body.bm #tbtns>#tJump{display:block;grid-column:span 2;min-height:70px;font-size
   </section>
 </main>
 <script>
-// All four planets (Bimble's side-on rooms are in 10-bimble.js): layout, snacks, gadgets, friends, the things you hunt for and how tough the guards are.
+// All five planets (Bimble's side-on rooms are in 10-bimble.js, Earth's humans and rebel robots in 10-earth.js):
+// layout, snacks, gadgets, friends, the things you hunt for and how tough the guards are.
 // All positions are in world units. usePlanet() swaps the current planet's data into the names below.
 const W = 3200, H = 2400;
 const DAY_LEN = 240;            // seconds for a full day and night
@@ -257,6 +258,16 @@ const ITEMS = {
   soda:    { name: 'Spark soda',     value: 12, color: '#6ff5e8' },
   gearpie: { name: 'Gear pie',       value: 26, color: '#ffb347' },
   bolt:    { name: 'Gold bolt',      value: 32, color: '#ffd34a' },
+  // Earth snacks: picnic food and village treats
+  sandwich: { name: 'Jam sandwich', value: 8,  color: '#f2d39a' },
+  apple:    { name: 'Red apple',    value: 6,  color: '#e8434b' },
+  lemonade: { name: 'Lemonade',     value: 11, color: '#ffe66b' },
+  cupcake:  { name: 'Cupcake',      value: 15, color: '#ff9ec7' },
+  applepie: { name: 'Apple pie',    value: 22, color: '#d99a4e' },
+  honey:    { name: 'Honey jar',    value: 30, color: '#ffb52e' },
+  fossil:   { name: 'Fossil',       value: 26, color: '#d8cdb4' },
+  trout:    { name: 'River trout',  value: 12, color: '#9ab8a0' },
+  perch:    { name: 'Stripy perch', value: 16, color: '#a8c25a' },
 };
 
 // fur colours you can pick for your bear (other players see it too)
@@ -276,6 +287,8 @@ const COSTUMES = [
     does: 'The Mech suit gives you an extra life: the next time you get caught or hurt, it takes the hit for you. Then it needs 2 minutes to repair.' },
   { id: 'crown', name: 'Flower crown', flag: 'w', how: 'Win all five badges on planet Bimble to earn it.',
     does: 'The Flower crown is a prize for winning every badge on Bimble. It doesn\'t do anything special: it just looks lovely.' },
+  { id: 'leafy', name: 'Leafy hat', flag: 'v', how: 'Put all five lost things back home on Earth to earn it.',
+    does: 'The Leafy hat helps you blend in: humans on Earth take longer to notice you.' },
 ];
 
 // gadgets: Zip sells the first seven on Zibbo, Bix sells the last four on Frozzle. Klank has no shop
@@ -304,8 +317,8 @@ const GADGETS = [
     about: 'Sneak up behind a Zap-bot and tase it. It freezes for 5 seconds. Only works from behind! Recharges in 20 seconds.' },
 ];
 
-// what you hunt for: three ship parts on Zibbo, then five Star Lantern shards on Frozzle.
-// On Frozzle, anyone who sees you reach for a shard stops you (the "seen" message).
+// what you hunt for: three ship parts on Zibbo, five Star Lantern shards on Frozzle, then five lost things on Earth.
+// On Frozzle and Earth, anyone who sees you reach for one stops you (the "seen" message).
 const PARTS = {
   engine:  { planet: 0, name: 'Star engine',  x: 1630, y: 245 },
   crystal: { planet: 0, name: 'Warp crystal', x: 2900, y: 700 },
@@ -320,6 +333,18 @@ const PARTS = {
     seen: 'The vault guards saw you reaching! The shard stays put.' },
   lava:    { planet: 1, name: 'Fire shard', x: 330, y: 640,
     seen: 'The Fire Fields guard saw you reaching! The shard stays put.' },
+  // Earth: things the rebel robots borrowed from the village. You carry one at a time back to its home
+  // (home: where you put it down), and nobody may see you take it or put it back. bot: a robot carries it
+  teapot:  { planet: 4, name: 'Teapot', x: 2790, y: 1700, owner: 'Granny Rose', home: { x: 1280, y: 340, name: 'Rose Cottage' },
+    seen: 'A rebel robot saw you reaching for the teapot!' },
+  gnome:   { planet: 4, name: 'Garden gnome', bot: true, owner: 'the Puddlebys', home: { x: 1290, y: 792, name: 'Ivy Cottage' },
+    seen: 'The robot spun around and saw you reaching for its gnome!' },
+  lantern: { planet: 4, name: 'Farm lantern', x: 640, y: 610, night: true, owner: 'Farmer Hobb', home: { x: 2580, y: 362, name: 'the barn' },
+    seen: 'A rebel robot saw you reaching for the lantern!' },
+  kite:    { planet: 4, name: 'Kite', x: 1120, y: 1850, owner: 'Tilly', home: { x: 1990, y: 340, name: 'Willow House' },
+    seen: 'A rebel robot saw you reaching for the kite!' },
+  hat:     { planet: 4, name: 'Scarecrow hat', bot: true, owner: 'the scarecrow', home: { x: 2980, y: 960, name: 'the scarecrow' },
+    seen: 'The scarecrow robot turned around and saw you!' },
 };
 const partsOn = n => Object.keys(PARTS).filter(k => PARTS[k].planet === n);
 
@@ -735,6 +760,143 @@ const PLANETS = [
       alienCone: 'rgba(255,255,255,.12)', label: 'rgba(40,90,60,.45)',
     },
   },
+
+  // ---------------- Earth: quiet countryside around the village of Willowbrook ----------------
+  // Humans have never seen a bear from space, so none of them may spot you: a human who looks at you
+  // for a moment is sure it's a bear, and you have to run back to your ship. Your alien disguise is no
+  // use here. Rebel robots who ran away from Klank hide in the old quarry and have borrowed five things
+  // from the village: put each one back home without being seen (see 10-earth.js). By day lots of
+  // humans are out; at night most go to bed, but more robots come out.
+  {
+    id: 4, name: 'Earth', seed: 41,
+    spawn: { x: 540, y: 2000 },
+    zones: [
+      { name: 'Hidden Glade',     x: 120,  y: 1820, w: 660,  h: 480, ground: '#7dbb62' },
+      { name: 'Bramble\'s Sett',  x: 120,  y: 1180, w: 660,  h: 520, ground: '#78b25c' },
+      { name: 'Bluebell Wood',    x: 100,  y: 100,  w: 840,  h: 960, ground: '#5f9c4e', wood: true, ink: 'rgba(255,255,255,.5)' },
+      { name: 'Willowbrook',      x: 1100, y: 100,  w: 1080, h: 800, ground: '#9fd17a' },
+      { name: 'Hilltop Farm',     x: 2380, y: 80,   w: 760,  h: 1000, ground: '#bfc56c' },
+      { name: 'Buttercup Meadow', x: 900,  y: 1080, w: 1200, h: 640, ground: '#a8d46a', ly: 1700 },
+      { name: 'Old Quarry',       x: 2340, y: 1370, w: 820,  h: 950, ground: '#a69a88', rocky: true, ink: 'rgba(255,255,255,.55)', ly: 2140 },
+    ],
+    rocky: { x: 2320, y: 1350, w: 880, h: 1050 },     // only rocks in the quarry
+    // Willow Brook wraps around the quarry. Cross at a little bridge, or fly over it with a jet pack
+    river: [{ x: 2200, y: 1250, w: 110, h: 1150 }, { x: 2310, y: 1250, w: 890, h: 90 }],
+    riverNeeds: 'jet',
+    riverHint: 'The brook is too deep for a bear! Cross at one of the little bridges, or fly over it with a jet pack.',
+    bridges: [{ x: 2190, y: 1705, w: 130, h: 80 }, { x: 2695, y: 1240, w: 90, h: 110 }],
+    lake: { x: 1560, y: 2060, rx: 330, ry: 190, name: 'Millpond' },
+    dock: { x: 1110, y: 2040, w: 150, h: 46 },
+    fishSpot: { x: 1240, y: 2063, bob: 60 },
+    pads: [[1650, 1960], [1780, 2120], [1480, 2170], [1700, 1920]],
+    // bushes and cornfields: sneak inside one and nobody can see you
+    grass: [
+      { x: 1420, y: 220, w: 110, h: 80 },  { x: 1760, y: 220, w: 110, h: 80 },  { x: 1430, y: 660, w: 110, h: 80 },   // the village
+      { x: 1140, y: 400, w: 90, h: 90 },   { x: 2070, y: 420, w: 90, h: 90 },
+      { x: 960, y: 1330, w: 120, h: 80 },  { x: 1560, y: 1400, w: 130, h: 80 }, { x: 1960, y: 1220, w: 110, h: 110 }, // the meadow
+      { x: 1360, y: 1650, w: 120, h: 70 },
+      { x: 1030, y: 1760, w: 110, h: 80 },                                                                           // by the pond
+      { x: 2480, y: 560, w: 300, h: 210, corn: true }, { x: 2860, y: 560, w: 240, h: 210, corn: true },            // corn at the farm
+      { x: 2480, y: 830, w: 300, h: 180, corn: true },
+      { x: 320, y: 720, w: 110, h: 80 },   { x: 720, y: 320, w: 110, h: 80 },   { x: 740, y: 840, w: 100, h: 80 },   // the wood
+      { x: 2380, y: 1560, w: 90, h: 80 },
+    ],
+    // weeping willows: their branches hang down to the ground, so you can hide underneath (sneak)
+    willows: [
+      { x: 1500, y: 985, r: 72 }, { x: 2070, y: 995, r: 72 }, { x: 1250, y: 1420, r: 70 }, { x: 1850, y: 1460, r: 70 },
+      { x: 990, y: 1950, r: 72 }, { x: 2290, y: 640, r: 72 }, { x: 2110, y: 1480, r: 66 }, { x: 860, y: 1580, r: 66 },
+    ],
+    houses: [
+      { kind: 'cottage', x: 1180, y: 170, w: 200, h: 140, color: '#d9665e', label: 'Rose Cottage' },
+      { kind: 'cottage', x: 1890, y: 170, w: 200, h: 140, color: '#5f86c9', label: 'Willow House' },
+      { kind: 'cottage', x: 1190, y: 620, w: 200, h: 140, color: '#5c9c5c', label: 'Ivy Cottage' },
+      { kind: 'shop',    x: 1880, y: 640, w: 210, h: 130, color: '#ffd34a', label: 'Village Shop' },
+      { kind: 'barn',    x: 2460, y: 140, w: 240, h: 190, color: '#b8432f', label: 'Barn' },
+      { kind: 'cottage', x: 2880, y: 160, w: 200, h: 140, color: '#c98a4e', label: 'Farmhouse' },
+    ],
+    // the rebel robots' camp in the old quarry: a wall of scrap with one gap at the bottom
+    garden: { x: 2560, y: 1560, w: 460, h: 360, gate: 90, label: 'Rebel Camp' },
+    scarecrow: { x: 2980, y: 940 },      // the real scarecrow, which lost its hat
+    lookout: { x: 520, y: 560 },         // the robots' lookout tent in Bluebell Wood
+    ship: { x: 330, y: 2100, r: 78 },
+    friends: [
+      { id: 'bramble', name: 'Bramble', x: 440, y: 1440 },   // a badger who knows everything that happens around here
+    ],
+    picnics: [
+      { x: 1080, y: 1230, menu: ['sandwich', 'apple'] },
+      { x: 1420, y: 1180, menu: ['lemonade', 'sandwich'] },
+      { x: 1720, y: 1260, menu: ['cupcake', 'apple'] },
+      { x: 1180, y: 1570, menu: ['applepie', 'lemonade'] },
+      { x: 1640, y: 1570, menu: ['sandwich', 'cupcake'] },
+      { x: 1220, y: 1800, menu: ['apple', 'applepie'] },   // by the pond
+    ],
+    stalls: [
+      { x: 1530, y: 470, menu: ['honey', 'apple'],     color: '#e85a5a', keeper: '#e85a5a' },
+      { x: 1760, y: 470, menu: ['cupcake', 'lemonade'], color: '#5ab0e8', keeper: '#5ab0e8' },
+    ],
+    crystals: [
+      { x: 2440, y: 1480 }, { x: 3080, y: 1480 }, { x: 2420, y: 2100 },
+      { x: 2700, y: 2230 }, { x: 3060, y: 2200 }, { x: 3020, y: 2010 },
+    ],
+    mine: 'fossil',
+    // rebel robots. night: only comes out at night (by day it sleeps at its dock). spin: stands still and
+    // slowly turns round and round. carries: a lost thing it has with it. slow: patrols slower than the rest
+    bots: [
+      { r: [[260, 260], [880, 260], [880, 1000], [260, 1000]], carries: 'gnome', slow: 0.6 },   // Bluebell Wood: the gnome is heavy
+      { r: [[2110, 1580], [2110, 1920]] },                                                  // the west bridge
+      { r: [[2560, 1170], [2960, 1170]] },                                                  // the north bridge
+      { r: [[2620, 1620], [2960, 1620], [2960, 1860], [2620, 1860]], seek: true },          // inside the camp
+      { r: [[2420, 1440], [3100, 1440], [3100, 2260], [2420, 2260]], seek: true },          // around the camp
+      { r: [[2630, 665], [2630, 665]], spin: 0.5, carries: 'hat' },                         // the "scarecrow" in the corn
+      { r: [[1160, 380], [2140, 380], [2140, 860], [1160, 860]], night: true, dock: [450, 610] },     // the village
+      { r: [[960, 1150], [2060, 1150], [2060, 1660], [960, 1660]], night: true, dock: [560, 640] },   // the meadow
+      { r: [[2420, 470], [3110, 470], [3110, 1100], [2420, 1100]], night: true, dock: [2900, 1780] }, // the farm
+    ],
+    // humans out walking. day: goes home at night. night: only comes out at night
+    walkers: [
+      { r: [[2420, 440], [3110, 440], [3110, 1050], [2420, 1050]], color: '#4f7fbf', kind: 'farmer', day: true },
+      { r: [[1160, 380], [2140, 380], [2140, 860], [1160, 860]], color: '#d64545', kind: 'post', day: true },
+      { r: [[920, 1090], [2080, 1090], [2080, 1690], [920, 1690]], color: '#8a5abf', kind: 'dog', day: true },
+      { r: [[260, 1000], [880, 1000], [880, 260], [260, 260]], color: '#e0903a', kind: 'hiker', day: true },   // round the woodland trail
+      { r: [[1160, 560], [2140, 560], [2140, 380], [1160, 380]], color: '#3d4a6a', kind: 'torch', night: true },
+    ],
+    paths: [
+      [[540, 2000], [500, 1760], [450, 1520]],
+      [[600, 1420], [900, 1380], [1100, 1300]],
+      [[1640, 600], [1640, 1100]],
+      [[1100, 470], [880, 500], [620, 560]],
+      [[260, 260], [880, 260], [880, 1000], [260, 1000], [260, 260]],   // the woodland trail in Bluebell Wood
+      [[480, 1380], [480, 1000]],                                        // from Bramble's sett up to the woodland trail
+      [[2160, 460], [2400, 430], [2580, 380]],
+      [[2740, 1060], [2740, 1460], [2480, 1530], [2450, 1745]],   // over the north bridge and down to the camp path
+      [[2000, 1745], [2440, 1745], [2500, 1990], [2790, 1990], [2790, 1930]],
+      [[1300, 1700], [1200, 1900], [1190, 2040]],
+      [[720, 2060], [1110, 2063]],
+    ],
+    pave: [[1640, 480, 230]],          // the village green
+    glints: [{ x: 2360, y: 1390, w: 780, h: 900, n: 36, seed: 13 }],
+    cosy: [[180, 1870], [730, 2250], [740, 1880], [180, 1250], [720, 1250]],
+    alienColors: ['#e85a5a', '#5ab0e8', '#f2b13a', '#7ac46a', '#b07ae0', '#ff8fb8'],
+    diff: {
+      see: 225, seeNight: 165, cone: 0.78, chaseSee: 310,
+      patrol: 80, back: 115, chase: 190, chaseNight: 180, lose: 3.8,   // robots: nearly as tough as Klank's
+      alien: 150, alienCone: 0.85, witness: 220, walk: 50,             // humans
+      sleep: true, guards: false, stealthParts: true,                  // picnickers doze off at night
+      hear: 115,                                                        // robots from Klank hear footsteps too
+    },
+    look: {
+      void: '#4f8a45', ground: ['#7cbf5e', '#8fcc6b', '#6aad50', '#fff3a0'],
+      caps: ['#3f8f3f', '#4f9f45', '#5aa84a', '#3a7d3a', '#69b04f'], tree: 'oak',
+      path: ['#b39563', '#d8c08e'], pave: '#b8e08f', glint: '#958a78',
+      river: ['#3f7fb8', '#6fb3e0', '#dff3ff'], riverGlow: 'rgba(120,190,255,.3)',
+      shore: '#c9b98a', lake: ['#3a86c0', '#7cc6e8'], lakeGlow: 'rgba(120,200,240,.3)', pad: ['#5fae5a', '#ffffff'],
+      grass: ['#3d7a3a', '#5aa04f', '#e8506a'],
+      rock: ['#9a9a90', '#c4c4b8'], caveRock: ['#8a7f70', '#b0a592', '#d8cfbf'],
+      fence: ['#6f6a62', '#b8743e'], fenceInk: '#fff3c4', bed: '#8f8272', flowers: [],
+      blanket: ['#e85a5a', '#fff6ec'], crystal: ['#d8cdb4', '#efe6d0', '#fffaf0'], crystalGlow: 'rgba(255,240,200,.4)',
+      alienCone: 'rgba(255,240,170,.2)', label: 'rgba(30,60,30,.42)',
+    },
+  },
 ];
 
 // the current planet's data, under the names the rest of the game uses
@@ -774,12 +936,13 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 // seen3: been to Klank. klank: { done } once you've switched off the Overbot
 // mechHeal: seconds until the mech suit's extra life is repaired (0: ready)
 // seen4: been to Bimble. bimble: the badges you've won there (hoot, tortle...), crown, and raceBest
+// seen5: been to Earth. earth: { done } once every lost thing is back home
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
   parts: Object.fromEntries(Object.keys(PARTS).map(k => [k, 'lost'])),   // lost, found, fixed
   x: 470, y: 1880, time: 60, shipFixed: false, talked: {}, tut: null,
   planet: 0, seen2: false, won: false, name: '', fur: 0, online: true, offer: null, stars: {}, starway: {},
-  costumes: {}, costume: '', seen3: false, klank: {}, mechHeal: 0, seen4: false, bimble: {},
+  costumes: {}, costume: '', seen3: false, klank: {}, mechHeal: 0, seen4: false, bimble: {}, seen5: false, earth: {},
 });
 let S = fresh();
 
@@ -821,7 +984,7 @@ const pouchFull = () => pouchUsed() >= capacity();
 const speedOf = () => (S.owned.boots ? 230 : 150) * (R.sneak ? (S.owned.paws ? 0.85 : 0.55) : 1);
 const isNight = () => { const p = (S.time % DAY_LEN) / DAY_LEN; return p > 0.62 && p < 0.97; };
 const cloaked = () => R.t < R.cloakUntil;
-const disguised = () => R.disguise && S.owned.disguise && R.t >= R.disguiseBlownUntil;
+const disguised = () => R.disguise && S.owned.disguise && R.t >= R.disguiseBlownUntil && !onEarth();   // no use on Earth
 
 // set up a planet: its data, trees and rocks, ground art and everyone on it
 function enterPlanet(n) {
@@ -835,10 +998,11 @@ function makeWorld() {
   seed = P.seed;
   R.trees = []; R.rocks = [];
   const blocked = (x, y, pad) =>
-    ZONES.some(z => !z.rocky && x > z.x - pad && x < z.x + z.w + pad && y > z.y - pad && y < z.y + z.h + pad) ||
+    ZONES.some(z => !z.rocky && !z.wood && x > z.x - pad && x < z.x + z.w + pad && y > z.y - pad && y < z.y + z.h + pad) ||
     GOO.some(g => x > g.x - pad && x < g.x + g.w + pad && y > g.y - pad && y < g.y + g.h + pad) ||
     ((x - LAKE.x) / (LAKE.rx + pad)) ** 2 + ((y - LAKE.y) / (LAKE.ry + pad)) ** 2 < 1 ||
-    PATHS.some(p => p.some((q, i) => i && segDist(x, y, p[i - 1], q) < pad + 20));
+    PATHS.some(p => p.some((q, i) => i && segDist(x, y, p[i - 1], q) < pad + 20)) ||
+    hitRect(x, y, pad, GARDEN);   // nothing grows inside the garden, vault or camp walls
   // a ring of big trees around the edge of the map
   for (let x = 40; x < W; x += 90) { R.trees.push(tree(x, 40 + rnd() * 30, 1.2)); R.trees.push(tree(x, H - 40 - rnd() * 30, 1.2)); }
   for (let y = 130; y < H - 100; y += 90) { R.trees.push(tree(40 + rnd() * 30, y, 1.2)); R.trees.push(tree(W - 40 - rnd() * 30, y, 1.2)); }
@@ -868,21 +1032,26 @@ function near(x, y, d) {
   const spots = partsOn(P.id).map(k => PARTS[k]).filter(p => p.x != null);
   return [...FRIENDS, ...PICNICS, ...STALLS, ...CRYSTALS, ...spots, SHIP].some(p => dist(x, y, p.x, p.y) < d) ||
     HOUSES.some(h => x > h.x - d && x < h.x + h.w + d && y > h.y - d && y < h.y + h.h + d) ||
-    GRASS.some(g => x > g.x - 30 && x < g.x + g.w + 30 && y > g.y - 30 && y < g.y + g.h + 30);
+    GRASS.some(g => x > g.x - 30 && x < g.x + g.w + 30 && y > g.y - 30 && y < g.y + g.h + 30) ||
+    (P.willows || []).some(w => dist(x, y, w.x, w.y) < w.r + 50) ||
+    [P.scarecrow, P.lookout].some(p => p && dist(x, y, p.x, p.y) < d + 50);
 }
 
 function makeActors() {
-  R.bots = BOT_ROUTES.map(({ r: route, seek }, i) => ({
-    route, seek: !!seek, leg: 1, x: route[0][0], y: route[0][1], a: 0, mode: 'patrol',
-    lastX: 0, lastY: 0, lost: 0, wait: 0, id: i, target: '',
+  // Earth's rebel robots can also work nights only (night, sleeping at dock by day), stand and turn (spin), or carry a lost thing
+  R.bots = BOT_ROUTES.map(({ r: route, seek, night, dock, spin, carries, slow }, i) => ({
+    route, seek: !!seek, leg: 1, x: (night ? dock : route[0])[0], y: (night ? dock : route[0])[1], a: 0, mode: 'patrol',
+    lastX: 0, lastY: 0, lost: 0, wait: 0, id: i, target: '', night: !!night, dock, spin: spin || 0, carries, slow: slow || 1,
   }));
   R.pulled = new Set();   // decoy balloons the bots have already turned to
   const guard = P.diff.guards;
-  R.walkers = WALKERS.map(w => ({ route: w.r, leg: 1, x: w.r[0][0], y: w.r[0][1], a: 0, shout: 0, color: w.color, eyes: w.eyes, guard, big: !!w.big, carries: w.carries }));
-  const look = i => ({ a: i * 1.7, want: i * 1.7, turn: 1 + i % 3, shout: 0, sleep: false, guard });
+  // kind, day and nightOnly: Earth's humans (a farmer, a hiker...), who are only out by day or only at night. v: for their looks
+  R.walkers = WALKERS.map((w, i) => ({ route: w.r, leg: 1, x: w.r[0][0], y: w.r[0][1], a: 0, shout: 0, color: w.color, eyes: w.eyes, guard, big: !!w.big, carries: w.carries,
+    kind: w.kind, day: !!w.day, nightOnly: !!w.night, v: i, notice: 0 }));
+  const look = i => ({ a: i * 1.7, want: i * 1.7, turn: 1 + i % 3, shout: 0, sleep: false, guard, v: i, notice: 0 });
   // every snack spot and crystal has a name, so online players can tell each other when one is taken
-  R.picnics = PICNICS.map((p, i) => ({ ...p, slots: p.menu.map((k, j) => ({ k, back: 0, key: `p${i}-${j}` })), alien: { x: p.x + 50, y: p.y - 4, color: P.alienColors[i % P.alienColors.length], eyes: 1 + (i % 3), ...look(i) } }));
-  R.stalls = STALLS.map((s, i) => ({ ...s, slots: s.menu.map((k, j) => ({ k, back: 0, key: `s${i}-${j}` })), alien: { x: s.x, y: s.y - 46, color: s.keeper || '#b6a3ff', eyes: 2, ...look(i + 3) } }));
+  R.picnics = PICNICS.map((p, i) => ({ ...p, slots: p.menu.map((k, j) => ({ k, back: 0, key: `p${i}-${j}` })), alien: { x: p.x + 50, y: p.y - 4, color: P.alienColors[i % P.alienColors.length], eyes: 1 + (i % 3), kind: 'picnic', ...look(i) } }));
+  R.stalls = STALLS.map((s, i) => ({ ...s, slots: s.menu.map((k, j) => ({ k, back: 0, key: `s${i}-${j}` })), alien: { x: s.x, y: s.y - 46, color: s.keeper || '#b6a3ff', eyes: 2, kind: 'keeper', ...look(i + 3) } }));
   R.crystals = CRYSTALS.map((c, i) => ({ ...c, back: 0, key: `c${i}` }));
 }
 
@@ -966,6 +1135,7 @@ function inputDir() {
 
 function toggleDisguise() {
   if (!S.owned.disguise) return toast('Zip sells an alien disguise in Friend Hollow.');
+  if (onEarth()) return toast('Humans have never seen an alien! In goggles and antennae you\'d just look like a bear in silly goggles. Hide in bushes instead.', 4);
   if (R.t < R.disguiseBlownUntil) return toast('Your disguise is still crooked. Give it a moment.');
   R.disguise = !R.disguise;
   toast(R.disguise ? 'Disguise on. You look just like a local!' : 'Disguise off.');
@@ -997,13 +1167,13 @@ function useTaser() {
   if (R.t < R.taserReady) return toast(`The taser is still charging. Ready in ${Math.ceil(R.taserReady - R.t)} seconds.`);
   const near = R.bots.filter(b => b.mode !== 'stun' && dist(b.x, b.y, S.x, S.y) < TASE_REACH)
     .sort((p, q) => dist(p.x, p.y, S.x, S.y) - dist(q.x, q.y, S.x, S.y));
-  if (!near.length) return toast('Sneak up close behind a Zap-bot, then use the taser.');
+  if (!near.length) return toast(`Sneak up close behind a ${botWord()}, then use the taser.`);
   const b = near.find(behind);
-  if (!b) return toast('Get behind it! A Zap-bot sees the taser coming from the front.');
+  if (!b) return toast(`Get behind it! A ${botWord()} sees the taser coming from the front.`);
   R.taserReady = R.t + TASE_RECHARGE;
   R.zapFx = { b, until: R.t + 0.35 };
   stun(b);
-  toast(`Bzzt! The Zap-bot is frozen for ${TASE_SECS} seconds. Go!`, 2.5);
+  toast(`Bzzt! The ${botWord()} is frozen for ${TASE_SECS} seconds. Go!`, 2.5);
 }
 
 // Moving, Zap-bots, aliens, grabbing snacks, fishing and mining.
@@ -1011,11 +1181,13 @@ const BEAR_R = 16;
 const onDock = (x, y) => inRect(x, y, DOCK);
 const inLake = (x, y) => ((x - LAKE.x) / LAKE.rx) ** 2 + ((y - LAKE.y) / LAKE.ry) ** 2 < 1;
 const inGoo = (x, y) => GOO.some(g => inRect(x, y, g));
-const inGrass = (x, y) => GRASS.some(g => inRect(x, y, g));
+// tall grass, bushes and cornfields, or under a weeping willow (Earth)
+const inGrass = (x, y) => GRASS.some(g => inRect(x, y, g)) || (P.willows || []).some(w => dist(x, y, w.x, w.y) < w.r * 0.8);
 const hidden = () => cloaked() || (R.sneak && inGrass(S.x, S.y));
 const stallRect = s => ({ x: s.x - 60, y: s.y - 22, w: 120, h: 44 });
 // a river needs a gadget to cross (P.riverNeeds), unless the planet has none
 const riverStops = () => P.riverNeeds && !S.owned[P.riverNeeds];
+const onBridge = (x, y) => (P.bridges || []).some(b => inRect(x, y, b));   // Earth's brook has little bridges
 const hitRect = (x, y, r, b) => x > b.x - r && x < b.x + b.w + r && y > b.y - r && y < b.y + b.h + r;
 
 function solid(x, y, r) {
@@ -1029,7 +1201,7 @@ function solid(x, y, r) {
   for (const s of STALLS) if (hitRect(x, y, r * 0.6, stallRect(s))) return true;
   if (dist(x, y, SHIP.x, SHIP.y) < SHIP.r + r - 10) return true;
   if (inLake(x, y) && !onDock(x, y)) return true;
-  if (riverStops() && inGoo(x, y)) return true;
+  if (riverStops() && inGoo(x, y) && !onBridge(x, y)) return true;
   return false;
 }
 
@@ -1048,12 +1220,12 @@ function update(dt) {
     if (!solid(nx, S.y, BEAR_R)) S.x = nx;
     if (!solid(S.x, ny, BEAR_R)) S.y = ny;
     // bumped into the river without the right gadget: say what would help
-    if (riverStops() && inGoo(S.x + d.x * 24, S.y + d.y * 24) && R.t > R.riverHintAt) { R.riverHintAt = R.t + 6; toast(P.riverHint, 3.5); }
+    if (riverStops() && inGoo(S.x + d.x * 24, S.y + d.y * 24) && !onBridge(S.x + d.x * 24, S.y + d.y * 24) && R.t > R.riverHintAt) { R.riverHintAt = R.t + 6; toast(P.riverHint, 3.5); }
     if (Math.abs(d.x) > 0.2) R.dir = d.x > 0 ? 1 : -1;
     R.walk += dt * (R.sneak ? 6 : 11);
     if (R.fishing && dist(S.x, S.y, FISH_SPOT.x, FISH_SPOT.y) > 40) { R.fishing = null; toast('You put the rod away.'); }
   }
-  const onRiver = inGoo(S.x, S.y);
+  const onRiver = inGoo(S.x, S.y) && !onBridge(S.x, S.y);
   R.flying = onRiver && P.riverNeeds === 'jet';
   R.shielded = onRiver && P.riverNeeds === 'shield';
   if (R.decoy && R.t > R.decoy.until) R.decoy = null;   // the bots looking at it notice in updateBots
@@ -1075,7 +1247,7 @@ function botRange(b) {
 }
 // can this bot see this bear? e is a bear from simBears(): where it is and how it's hiding
 function botSeesBear(b, e) {
-  if (e.hid || b.mode === 'decoy' || b.mode === 'stun') return false;
+  if (e.hid || b.mode === 'decoy' || b.mode === 'stun' || botOff(b)) return false;
   const onIt = b.mode === 'chase' && b.target === e.id;
   if (e.dis && !onIt && !b.seek) return false;
   const dd = dist(b.x, b.y, e.x, e.y);
@@ -1100,7 +1272,7 @@ function nearestLeg(b) {
   b.route.forEach((p, i) => { if (dist(b.x, b.y, p[0], p[1]) < dist(b.x, b.y, b.route[best][0], b.route[best][1])) best = i; });
   return best;
 }
-function spotted() { if (!R.dialog) toast('A Zap-bot spotted you! Run, hide in tall grass, or use your cloak.', 2.5); }
+function spotted() { if (!R.dialog) toast(`A ${botWord()} spotted you! Run, hide in ${onEarth() ? 'a bush' : 'tall grass'}, or use your cloak.`, 2.5); }
 function updateBots(dt) {
   if (!simHost()) return followBots(dt);   // another player's game is moving the bots
   const D = P.diff, bears = simBears(), ds = decoys();
@@ -1113,6 +1285,8 @@ function updateBots(dt) {
   for (const b of R.bots) {
     // a tased bot stays frozen, then looks around, still a bit dizzy
     if (b.mode === 'stun') { b.stun -= dt; if (b.stun <= 0) { b.mode = 'search'; b.wait = 2; } continue; }
+    // Earth: a night-shift robot sleeps at its dock all day
+    if (botOff(b)) { b.mode = 'patrol'; b.target = ''; b.leg = 1 % b.route.length; steer(b, b.dock[0], b.dock[1], D.back, dt); continue; }
     // keep after the bear it's chasing while it can see it, otherwise go for the nearest bear it sees
     const sees = bears.filter(e => botSeesBear(b, e));
     const seen = sees.find(e => b.mode === 'chase' && e.id === b.target) ||
@@ -1121,9 +1295,12 @@ function updateBots(dt) {
       if (b.mode !== 'chase' || b.target !== seen.id) { b.mode = 'chase'; b.target = seen.id; if (seen.me) spotted(); }
       b.lastX = seen.x; b.lastY = seen.y; b.lost = 0;
     } else botHears(b, bears);   // Klank: a bear walking close by makes it turn and look
-    if (b.mode === 'patrol') {
+    if (b.mode === 'patrol' && b.spin) {   // stands at its post, slowly turning round and round
+      const [tx, ty] = b.route[0];
+      if (dist(b.x, b.y, tx, ty) > 3) steer(b, tx, ty, D.patrol, dt); else b.a += b.spin * dt;
+    } else if (b.mode === 'patrol') {
       const [tx, ty] = b.route[b.leg];
-      if (steer(b, tx, ty, D.patrol, dt)) b.leg = (b.leg + 1) % b.route.length;
+      if (steer(b, tx, ty, D.patrol * b.slow, dt)) b.leg = (b.leg + 1) % b.route.length;
     } else if (b.mode === 'chase') {
       const e = bears.find(e => e.id === b.target);
       if (b.lost === 0 && e) steer(b, e.x, e.y, isNight() ? D.chaseNight : D.chase, dt);
@@ -1162,7 +1339,7 @@ function stun(b) {
 }
 function alarm(msg) {
   if (shared() && !simHost()) netAlarm();   // ask the game that moves the bots to send them
-  else for (const b of R.bots) if (b.mode !== 'stun' && dist(b.x, b.y, S.x, S.y) < 650) { b.mode = 'chase'; b.target = myId(); b.lastX = S.x; b.lastY = S.y; b.lost = 0; }
+  else for (const b of R.bots) if (b.mode !== 'stun' && !botOff(b) && dist(b.x, b.y, S.x, S.y) < 650) { b.mode = 'chase'; b.target = myId(); b.lastX = S.x; b.lastY = S.y; b.lost = 0; }
   if (disguised()) { R.disguise = false; R.disguiseBlownUntil = R.t + 15; msg += ' Your disguise fell off!'; }
   toast(msg, 3);
 }
@@ -1192,8 +1369,8 @@ function mechTick(dt) {
   if (mechOn()) toast('Your mech suit is repaired: you have an extra life again!', 3.5);
 }
 
-// msg: what zapped you, if it wasn't a Zap-bot (a laser on Klank)
-function caught(msg) {
+// msg: what zapped you, if it wasn't a Zap-bot (a laser on Klank, a human on Earth). mechMsg: what to say if the mech suit saves you
+function caught(msg, mechMsg) {
   if (R.t < R.mechSafe) return;   // the mech suit just took a hit for you: a moment to get away
   if (mechSave()) {
     R.mechSafe = R.t + 3;
@@ -1202,22 +1379,25 @@ function caught(msg) {
     const near = R.bots.filter(b => b.mode !== 'stun' && dist(b.x, b.y, S.x, S.y) < 140).sort((a, b) => dist(a.x, a.y, S.x, S.y) - dist(b.x, b.y, S.x, S.y))[0];
     if (near) stun(near);
     R.bots.forEach(b => { if (b.mode === 'chase' && (!shared() || b.target === myId())) { b.mode = 'return'; b.leg = nearestLeg(b); b.target = ''; } });
-    toast((msg ? 'Bzzt! A laser hit you.' : 'Zap! A Zap-bot got you.') + mechSavedText() + (near ? ' The jolt knocked the Zap-bot out for a moment: run!' : ''), 5);
+    toast((mechMsg || (msg ? 'Bzzt! A laser hit you.' : onEarth() ? 'Clonk! A rebel robot grabbed you.' : 'Zap! A Zap-bot got you.')) + mechSavedText() +
+      (near ? ` The jolt knocked the ${botWord()} out for a moment: run!` : ''), 5);
     return;
   }
-  const lost = S.pouch.length, klank = klankCaught();
+  const lost = S.pouch.length, klank = klankCaught(), earth = earthCaught();
   S.pouch = []; S.x = P.spawn.x; S.y = P.spawn.y; R.fishing = null;
   if (!shared()) R.bots.forEach(b => { b.mode = 'patrol'; b.x = b.route[0][0]; b.y = b.route[0][1]; b.leg = 1; });
   R.caughtFlash = 1.2;
-  toast((msg || 'Zap! A Zap-bot beamed you back to your ship.') + (lost ? ' Your pouch spilled.' : '') + klank, 4.5);
+  toast((msg || (onEarth() ? 'Clonk! A rebel robot thinks you\'re a spy for the Overbot, and it rolled you all the way back to your ship.'
+    : 'Zap! A Zap-bot beamed you back to your ship.')) + (lost ? ' Your pouch spilled.' : '') + klank + earth, 4.5);
   save();
 }
 
 // ---- aliens: picnickers, stall keepers and village walkers ----
-function aliens() { return [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien), ...R.walkers]; }
+function aliens() { return [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien), ...R.walkers.filter(w => !awayNow(w))]; }
 const lookers = () => [...R.picnics.map(p => p.alien), ...R.stalls.map(s => s.alien)];
 // aliens look one way at a time (see the soft cone in front of them); picnickers nap at night
 function alienSees(a, range) {
+  if (onEarth()) return humanSees(a, range);   // humans: see 10-earth.js
   if (hidden() || a.sleep) return false;
   if (dist(a.x, a.y, S.x, S.y) > range * (R.sneak ? 0.6 : 1) * (isNight() ? 0.75 : 1)) return false;
   let diff = Math.atan2(S.y - a.y, S.x - a.x) - a.a;
@@ -1244,13 +1424,14 @@ function updateAliens(dt) {
   } else followAliens(dt);
   R.picnics.forEach(p => p.alien.sleep = P.diff.sleep && isNight());
   for (const a of aliens()) {
+    if (onEarth()) { humanWatch(a, dt); continue; }   // a human needs a moment to be sure it's a bear
     if (a.shout > 0) { a.shout -= dt; continue; }
     if (!disguised() && alienSees(a, P.diff.alien)) { a.shout = 6; alarm('An alien shouted "A bear!" and called the Zap-bots.'); }
   }
 }
 function witnessed() {
   return aliens().some(a => alienSees(a, P.diff.witness)) ||
-    R.bots.some(b => b.mode !== 'decoy' && b.mode !== 'stun' && !hidden() && dist(b.x, b.y, S.x, S.y) < botRange(b));
+    R.bots.some(b => b.mode !== 'decoy' && b.mode !== 'stun' && !botOff(b) && !hidden() && dist(b.x, b.y, S.x, S.y) < botRange(b));
 }
 
 // ---- E: grab, talk, fish, mine ----
@@ -1267,7 +1448,7 @@ function targets() {
   };
   R.picnics.forEach(p => p.slots.forEach((_, i) => snack(p, i, p.x - 22 + i * 44, p.y, 45)));
   R.stalls.forEach(s => s.slots.forEach((_, i) => snack(s, i, s.x - 28 + i * 56, s.y, 70)));
-  const dig = { ember: 'Dig up an ember stone', bolt: 'Pry loose a gold bolt' }[P.mine] || 'Mine crystal';
+  const dig = { ember: 'Dig up an ember stone', bolt: 'Pry loose a gold bolt', fossil: 'Dig up a fossil' }[P.mine] || 'Mine crystal';
   R.crystals.forEach(c => { if (R.t >= c.back) list.push({ x: c.x, y: c.y, r: 75, label: dig, go: () => mine(c) }); });
   for (const k of partsOn(P.id)) {
     const p = PARTS[k];
@@ -1280,6 +1461,7 @@ function targets() {
   portalTargets(list);  // Portal star 1 and its portal in the Glowshroom Ring
   portal2Targets(list); // Portal star 2 and its portal in the Rust Ruins
   coreTargets(list);    // the Overbot's console on Klank
+  earthTargets(list);   // Earth: robots carrying lost things, and the homes they go back to
   tradeTargets(list);   // other players' bears, to trade with
   return list;
 }
@@ -1294,26 +1476,30 @@ function act() {
   if (t) t.go();
 }
 function addItem(k) {
-  if (pouchFull()) { toast(`Your pouch is full. Sell snacks to ${['Glorp in Friend Hollow', 'Pobble in Glim Camp', 'Sprocket in Sprocket\'s Den', 'friends on another planet: nobody on Bimble buys snacks'][P.id]}.`); return false; }
+  if (pouchFull()) { toast(`Your pouch is full. Sell snacks to ${['Glorp in Friend Hollow', 'Pobble in Glim Camp', 'Sprocket in Sprocket\'s Den', 'friends on another planet: nobody on Bimble buys snacks', 'Bramble the badger, just north of your ship'][P.id]}.`); return false; }
   S.pouch.push(k); return true;
 }
 function grab(slot, wait) {
   if (!addItem(slot.k)) return;
   slot.back = R.t + wait; netTaken(slot, wait);   // gone for everyone online too
-  const seen = witnessed();
-  if (seen) alarm(`You grabbed ${ITEMS[slot.k].name}, but someone saw you!`);
-  else toast(`Got ${ITEMS[slot.k].name}! (${pouchUsed()}/${capacity()})`, 2);
+  const name = ITEMS[slot.k].name;
+  // on Earth a human who sees you grab it gets suspicious, and a robot chases you
+  const seen = onEarth() ? earthSeen(`You grabbed the ${name.toLowerCase()}, but a rebel robot saw you!`, `You grabbed the ${name.toLowerCase()}, but a human looked up! Get out of sight, quick.`) : witnessed();
+  if (seen && !onEarth()) alarm(`You grabbed ${name}, but someone saw you!`);
+  else if (!seen) toast(`Got ${name}! (${pouchUsed()}/${capacity()})`, 2);
   tutEvent('grab');
   save();
 }
 function mine(c) {
   if (!addItem(P.mine)) return;
   c.back = R.t + 90; netTaken(c, 90);
-  toast({ ember: 'You dug up a warm ember stone. Pobble pays well for these.', bolt: 'You pried loose a shiny gold bolt. Sprocket pays well for these.' }[P.mine] ||
+  toast({ ember: 'You dug up a warm ember stone. Pobble pays well for these.', bolt: 'You pried loose a shiny gold bolt. Sprocket pays well for these.',
+    fossil: 'You dug up a fossil: a curly shell from millions of years ago! Bramble pays well for these.' }[P.mine] ||
     'You chipped off a sky crystal. Glorp pays well for these.', 2.5);
   save();
 }
 function findPart(k) {
+  if (onEarth()) return earthTake(k);   // Earth: carry it back home, one at a time
   const pt = PARTS[k];
   // on Frozzle, anyone who sees you reach for a shard stops you
   if (P.diff.stealthParts && witnessed()) {
@@ -1352,14 +1538,15 @@ function reel() {
     return toast('You caught the Comet Carp! It burped up the Nav chip. Bring it to Tik!', 4.5);
   }
   const r = Math.random();
-  const k = isNight() ? (r < 0.45 ? 'fish' : r < 0.8 ? 'eel' : 'ray') : (r < 0.7 ? 'fish' : 'eel');
+  const k = onEarth() ? (r < (isNight() ? 0.4 : 0.7) ? 'trout' : 'perch')
+    : isNight() ? (r < 0.45 ? 'fish' : r < 0.8 ? 'eel' : 'ray') : (r < 0.7 ? 'fish' : 'eel');
   if (addItem(k)) toast(`You caught a ${ITEMS[k].name}!`, 2);
   save();
 }
 
 // Talking to friends. Zibbo: Zip's shop, Glorp's snack shack, Mossa's hints. Frozzle: Bix's gizmos,
 // Pobble's cocoa hut and Nimbo's Star Lantern. Klank: Sprocket (see 10-klank.js). Bimble's friendly
-// animals are in 10-bimble.js. Tik repairs the ship;
+// animals are in 10-bimble.js, and Earth's Bramble the badger in 10-earth.js. Tik repairs the ship;
 // once it works you fly it between planets.
 function openDialog(id) {
   R.dialog = id; R.fishing = null;
@@ -1403,6 +1590,7 @@ function renderDialog(extra) {
     ]);
   } else if (id === 'nimbo') nimboDialog(extra);
   else if (id === 'sprocket') sprocketDialog(extra);
+  else if (id === 'bramble') brambleDialog(extra);
   else if (id === 'bumble' || BIM[id]) bimbleDialog(id, extra);
   else if (id === 'tik') tikDialog(extra);
   else if (id === 'ship') shipDialog(extra);
@@ -1480,7 +1668,8 @@ function tikDialog(extra) {
       : 'Beep boop! The ship works! The radio hears a call for help from an icy planet called Frozzle. Climb into the ship whenever you\'re ready to fly there.')
     : `Beep! Repair report. ${list}. ${fixed.length + found.length < 3 ? 'Ask Mossa where to look.' : ''}`), opts);
 }
-// the fixed ship: fly to another planet. Klank's call for help only comes once the Star Lantern is lit
+// the fixed ship: fly to another planet. Klank's call for help only comes once the Star Lantern is lit,
+// and Earth's once the Overbot is switched off
 function shipDialog(extra) {
   const trips = [
     { label: 'Fly to Zibbo', sub: 'Visit Zip, Glorp, Mossa and Tik', buy: true, fn: () => travel(0) },
@@ -1488,6 +1677,8 @@ function shipDialog(extra) {
     S.won ? { label: 'Fly to planet Klank', sub: S.seen3 ? 'Back to the robot planet' : 'The robot planet, where Zap-bots are built. The hardest of all!', buy: true, fn: () => travel(2) }
       : { label: 'Planet Klank', sub: 'Light the Star Lantern on Frozzle first', off: true, fn: () => {} },
     { label: 'Fly to planet Bimble', sub: S.seen4 ? 'Back to the peaceful planet' : 'A peaceful planet with no Zap-bots, where friendly animals teach you tricks', buy: true, fn: () => travel(3) },
+    klankDone() ? { label: 'Fly to planet Earth', sub: S.seen5 ? 'Back to the countryside' : 'A blue planet where runaway robots hide. Don\'t let the humans see you!', buy: true, fn: () => travel(4) }
+      : { label: 'Planet Earth', sub: 'Switch off the Overbot on Klank first', off: true, fn: () => {} },
   ].filter((_, i) => i !== P.id);
   say(extra || 'The engine hums and the lights blink. Your ship is ready to fly. Where to?', trips);
 }
@@ -1523,7 +1714,13 @@ function travel(to) {
     showCard('Planet Bimble', 'Bzzz! You land in Bimble Meadow, a sunny picture-book world where you see everything from the side. There are no Zap-bots here, and no aliens: just friendly animals who love to teach. ' +
       `Run left and right, and ${touch() ? 'tap Jump' : 'press Space (or W)'} to jump. Five portals lead to five places, each with a friend who will teach you a trick and give you a challenge. ` +
       'Pass a challenge to win a badge. Bumble the bee is waiting for you, just to the right of your ship.', 'Let\'s go');
-  } else toast(['Whoosh! Back on cosy Zibbo.', 'Whoosh! Back on chilly Frozzle.', 'Whoosh! Back on clanky Klank. Sneak carefully!', 'Whoosh! Back on peaceful Bimble.'][to], 3);
+  } else if (to === 4 && !S.seen5) {
+    S.seen5 = true;
+    showCard('Planet Earth', 'You land in a quiet patch of countryside near a little village called Willowbrook. Humans live here, and they have never seen a bear from space. Don\'t let them spot you! ' +
+      'When a human looks at you, a ? fills up over their head. If it turns into a !, they\'ve seen a bear, and you have to run back to your ship. ' +
+      `Hide in bushes, cornfields and under willow trees (${touch() ? 'tap Sneak' : 'sneak with Shift'}), and watch out for the rebel robots who ran away from Klank: they hear your paws. Your alien disguise won\'t fool anyone here. ` +
+      'Find Bramble the badger, just north of your ship.', 'Let\'s go');
+  } else toast(['Whoosh! Back on cosy Zibbo.', 'Whoosh! Back on chilly Frozzle.', 'Whoosh! Back on clanky Klank. Sneak carefully!', 'Whoosh! Back on peaceful Bimble.', 'Whoosh! Back on Earth. Don\'t let the humans see you!'][to], 3);
   save();
 }
 // a big card over the game: the ship is fixed, a new planet, you won
@@ -1730,6 +1927,7 @@ function drawWater() {
 }
 
 function drawGrass() {
+  if (onEarth()) return drawBushes();   // Earth: bushes and cornfields
   GRASS.forEach((gr, gi) => {
     if (!visible(gr.x + gr.w / 2, gr.y + gr.h / 2, 300)) return;
     const [bed, blade, tip] = P.look.grass;
@@ -1746,6 +1944,7 @@ function drawGrass() {
 function drawTree(t) {
   if (P.look.tree === 'gear') return drawGearTree(t);
   if (P.look.tree === 'blossom') return drawBlossomTree(t);
+  if (P.look.tree === 'oak') return drawOakTree(t);   // Earth's oaks are in 10-earth.js
   const s = t.s;
   shadow(t.x, t.y, 36 * s, 14 * s);
   ctx.fillStyle = '#f4e6c8'; rrect(ctx, t.x - 8 * s, t.y - 46 * s, 16 * s, 48 * s, 6 * s); ctx.fill();
@@ -1798,6 +1997,8 @@ function drawRock(k) {
   if (k.cave) { ctx.fillStyle = spike; ctx.beginPath(); ctx.moveTo(k.x + 8 * k.s, k.y - 10 * k.s); ctx.lineTo(k.x + 14 * k.s, k.y - 34 * k.s); ctx.lineTo(k.x + 20 * k.s, k.y - 8 * k.s); ctx.fill(); }
 }
 function drawHouse(h) {
+  if (h.kind === 'cottage') return drawCottage(h);   // Earth's cottages and barn are in 10-earth.js
+  if (h.kind === 'barn') return drawBarn(h);
   shadow(h.x + h.w / 2, h.y + h.h - 4, h.w * 0.55, 16);
   if (h.kind === 'dome') {
     const cx = h.x + h.w / 2, by = h.y + h.h;
@@ -1913,6 +2114,7 @@ function drawBear(c, x, y, opts = {}) {
   c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(0, -52, 7, 4, -0.4, 0, 7); c.fill();
   if (p.costume === 'star') starTiara(c, t);
   if (p.costume === 'crown') flowerCrown(c, t);
+  if (p.costume === 'leafy') leafyHat(c, t);
   if (p.disguise) {
     c.fillStyle = '#d8f26a'; rrect(c, -2, -52, 22, 9, 4); c.fill();
     c.fillStyle = '#123f3e'; c.beginPath(); c.arc(5, -47.5, 2.5, 0, 7); c.arc(14, -47.5, 2.5, 0, 7); c.fill();
@@ -2043,6 +2245,18 @@ function flowerCrown(c, t) {
     c.fillStyle = '#ffd34a'; c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill();
   }
 }
+// Earth's prize: a wide hat woven from willow leaves
+function leafyHat(c, t) {
+  c.fillStyle = '#5c9c3f'; c.beginPath(); c.ellipse(6, -57, 22, 5.5, -0.08, 0, 7); c.fill();
+  c.fillStyle = '#6fae4a'; c.beginPath(); c.ellipse(5, -62, 12, 9, -0.08, Math.PI, 0); c.fill(); c.fillRect(-7, -62, 24, 4);
+  for (let i = 0; i < 7; i++) {
+    const x = -13 + i * 6.3, y = -56 + Math.sin(i * 1.7) * 1.5, sw = Math.sin(t * 2 + i) * 0.15;
+    c.fillStyle = i % 2 ? '#8fc25a' : '#4f8c34';
+    c.beginPath(); c.ellipse(x, y + 3, 2.6, 6, 0.3 + sw + (i - 3) * 0.12, 0, 7); c.fill();
+  }
+  c.fillStyle = '#ff8fb8'; c.beginPath(); c.arc(13, -63, 2.6, 0, 7); c.fill();
+  c.fillStyle = '#ffe36b'; c.beginPath(); c.arc(13, -63, 1.1, 0, 7); c.fill();
+}
 function starTiara(c, t) {
   starShape(c, 15, -29, 4.5, '#ffe36b', '#b8860b');   // the clasp holding the cape on
   c.strokeStyle = '#ffd34a'; c.lineWidth = 3; c.lineCap = 'round';
@@ -2051,6 +2265,7 @@ function starTiara(c, t) {
 }
 
 function drawAlien(a, sitting) {
+  if (onEarth()) return drawHuman(a, sitting);   // Earth has humans instead (10-earth.js)
   const { x, y } = a, bob = Math.sin(R.t * 3 + x) * 1.5;
   if (!a.sleep && !sitting) shadow(x, y, 14, 5);
   // looking cone, so you can tell where they are watching
@@ -2083,16 +2298,18 @@ function drawAlien(a, sitting) {
 }
 
 // yellow light: a normal Zap-bot. Purple light: a seeker that sees through your disguise
+// Earth's rebel robots shine blue, and the ones asleep at their dock see nothing
 function drawBotCone(b) {
-  if (b.mode === 'stun' || !visible(b.x, b.y, 300)) return;
+  if (b.mode === 'stun' || botOff(b) || !visible(b.x, b.y, 300)) return;
   const r = botRange(b), chase = b.mode === 'chase', cone = P.diff.cone;
   ctx.fillStyle = chase ? 'rgba(255,80,80,.22)' : b.mode === 'decoy' ? 'rgba(255,158,199,.16)'
-    : b.seek ? 'rgba(190,120,255,.3)' : disguised() ? 'rgba(160,255,200,.12)' : 'rgba(255,230,90,.28)';
+    : b.seek ? 'rgba(190,120,255,.3)' : onEarth() ? 'rgba(110,215,255,.26)' : disguised() ? 'rgba(160,255,200,.12)' : 'rgba(255,230,90,.28)';
   ctx.beginPath(); ctx.moveTo(b.x, b.y);
   if (chase) ctx.arc(b.x, b.y, r, 0, 7); else ctx.arc(b.x, b.y, r, b.a - cone, b.a + cone);
   ctx.fill();
 }
 function drawBot(b) {
+  if (onEarth()) return drawRebel(b);   // a rebel robot (10-earth.js)
   const stunned = b.mode === 'stun', hov = stunned ? 7 : Math.sin(R.t * 3 + b.id) * 3, y = b.y - 26 + hov;
   shadow(b.x - 4, b.y, 18, 6);
   ctx.fillStyle = b.seek ? '#6a52a0' : '#7d8aa0'; ctx.beginPath(); ctx.ellipse(b.x, y + 4, 24, 9, 0, 0, 7); ctx.fill();
@@ -2190,6 +2407,21 @@ function drawFriend(c, id, x, y) {
     c.fillStyle = '#ffb0d0'; c.beginPath(); c.arc(14, -21, 3, 0, 7); c.fill();
     c.fillStyle = '#bfe8ff'; for (let i = 0; i < 3; i++) { const k = (t * 0.8 + i / 3) % 1; c.globalAlpha = 1 - k; c.beginPath(); c.arc(2 + Math.sin(i * 2) * 4, -46 - k * 16, 2.5, 0, 7); c.fill(); }
     c.globalAlpha = 1;
+  } else if (id === 'bramble') { // a badger with a striped face and a red scarf (Earth)
+    c.fillStyle = '#3a3634'; c.beginPath(); c.ellipse(-12, -3, 5, 4, 0, 0, 7); c.ellipse(10, -3, 5, 4, 0, 0, 7); c.fill();
+    c.fillStyle = '#76706b'; c.beginPath(); c.ellipse(-2, -15, 21, 14, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(-8, -22, 9, 4, -0.2, 0, 7); c.fill();
+    c.strokeStyle = '#76706b'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(-21, -16); c.lineTo(-27, -20 + Math.sin(t * 3) * 2); c.stroke();
+    c.fillStyle = '#e8434b'; rrect(c, 6, -27, 16, 6, 3); c.fill();   // scarf
+    c.beginPath(); c.moveTo(8, -24); c.lineTo(4, -12); c.lineTo(10, -14); c.fill();
+    // a long pointed white face, with a black stripe from the nose over the eye to the ear
+    c.fillStyle = '#f4f1ea'; c.beginPath(); c.moveTo(4, -40); c.quadraticCurveTo(12, -50, 22, -38); c.lineTo(31, -27); c.quadraticCurveTo(18, -20, 6, -27); c.closePath(); c.fill();
+    c.fillStyle = '#2a2624'; c.beginPath(); c.moveTo(6, -42); c.quadraticCurveTo(16, -43, 29, -29); c.lineTo(26, -27); c.quadraticCurveTo(15, -35, 5, -35); c.closePath(); c.fill();
+    c.beginPath(); c.ellipse(6, -40, 4, 5, -0.4, 0, 7); c.fill();   // a small ear
+    c.fillStyle = '#f4f1ea'; c.beginPath(); c.ellipse(5.5, -42.5, 2, 1.4, -0.4, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(17, -35, 2, 0, 7); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(17.6, -35, 1.1, 0, 7); c.fill();
+    c.beginPath(); c.arc(30.5, -27.5, 2.8, 0, 7); c.fill();   // nose
   } else if (id === 'bix') { // frost beetle tinkerer with big goggles
     c.fillStyle = '#2d5f6e'; [-10, 0, 10].forEach(dx => { c.fillRect(dx - 1.5, -8, 3, 8); });
     c.fillStyle = '#4fb3a9'; c.beginPath(); c.ellipse(0, -18, 17, 14, 0, 0, 7); c.fill();
@@ -2337,6 +2569,14 @@ function drawSnack(k, x, y, s = 1) {
   else if (k === 'soda') { ctx.fillStyle = col; rrect(ctx, -6, -11, 12, 19, 4); ctx.fill(); ctx.fillStyle = '#c9ced8'; ctx.fillRect(-6, -11, 12, 3); ctx.fillStyle = '#ffd34a'; ctx.beginPath(); ctx.moveTo(1, -6); ctx.lineTo(-3, 0); ctx.lineTo(1, 0); ctx.lineTo(-1, 5); ctx.lineTo(4, -2); ctx.lineTo(0, -2); ctx.fill(); }
   else if (k === 'gearpie') { ctx.fillStyle = '#c98b4a'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r = i % 2 ? 5 : 7.5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r - 1); } ctx.fill(); ctx.fillStyle = '#c98b4a'; ctx.beginPath(); ctx.arc(0, -1, 2.2, 0, 7); ctx.fill(); }
   else if (k === 'bolt') { ctx.fillStyle = '#c9a227'; ctx.fillRect(-3, -2, 6, 13); ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; ctx.lineTo(Math.cos(a) * 8, -5 + Math.sin(a) * 5); } ctx.fill(); }
+  // Earth snacks
+  else if (k === 'sandwich') { ctx.fillStyle = '#f2d39a'; ctx.beginPath(); ctx.moveTo(-11, 6); ctx.lineTo(0, -10); ctx.lineTo(11, 6); ctx.fill(); ctx.fillStyle = '#c0392b'; ctx.fillRect(-9, 1, 18, 2.5); ctx.strokeStyle = '#c99a5a'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  else if (k === 'apple') { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(-3, 0, 7, 0, 7); ctx.arc(3, 0, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#6a4630'; ctx.fillRect(-1, -11, 2, 5); ctx.fillStyle = '#5aa04f'; ctx.beginPath(); ctx.ellipse(4, -9, 4, 2, -0.5, 0, 7); ctx.fill(); }
+  else if (k === 'lemonade') { ctx.fillStyle = 'rgba(255,255,255,.7)'; rrect(ctx, -6, -11, 12, 19, 3); ctx.fill(); ctx.fillStyle = col; ctx.fillRect(-5, -5, 10, 12); ctx.strokeStyle = '#ff5c8a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(5, -16); ctx.stroke(); }
+  else if (k === 'cupcake') { ctx.fillStyle = '#7fd6ff'; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-6, 9); ctx.lineTo(6, 9); ctx.lineTo(8, 0); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(-4, -2, 5, 0, 7); ctx.arc(4, -2, 5, 0, 7); ctx.arc(0, -6, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#e8434b'; ctx.beginPath(); ctx.arc(0, -12, 2.6, 0, 7); ctx.fill(); }
+  else if (k === 'applepie') { ctx.fillStyle = '#b5773a'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, -1, 8.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#b5773a'; ctx.lineWidth = 2; ctx.beginPath(); for (const d of [-4, 0, 4]) { ctx.moveTo(d, -9); ctx.lineTo(d, 7); ctx.moveTo(-8, d - 1); ctx.lineTo(8, d - 1); } ctx.stroke(); }
+  else if (k === 'honey') { ctx.fillStyle = col; rrect(ctx, -8, -8, 16, 17, 5); ctx.fill(); ctx.fillStyle = '#e8e0d0'; ctx.fillRect(-7, -12, 14, 5); ctx.fillStyle = '#fff6ec'; rrect(ctx, -5, -2, 10, 7, 2); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(3, -7, 2.5, 0, Math.PI); ctx.fill(); }
+  else if (k === 'trout' || k === 'perch') { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(-1, 0, 10, 5, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(14, -5); ctx.lineTo(14, 5); ctx.fill(); ctx.fillStyle = '#1a1a2e'; ctx.beginPath(); ctx.arc(-6, -1, 1.4, 0, 7); ctx.fill(); }
   else { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 10, 6, 0, 0, 7); ctx.fill(); }
   ctx.restore();
 }
@@ -2358,6 +2598,7 @@ function drawStall(s) {
   s.slots.forEach((sl, i) => { if (R.t >= sl.back) drawSnack(sl.k, s.x - 28 + i * 56, s.y); });
 }
 function drawCrystal(c) {
+  if (onEarth()) return drawFossil(c);
   shadow(c.x, c.y, 26, 8);
   if (R.t < c.back) { ctx.fillStyle = '#4a7f9a'; ctx.beginPath(); ctx.ellipse(c.x, c.y - 4, 14, 6, 0, 0, 7); ctx.fill(); return; }
   const [c1, c2, c3] = P.look.crystal;
@@ -2377,6 +2618,7 @@ function drawPart(k) {
   shadow(p.x, p.y, 22, 7);
   ctx.fillStyle = 'rgba(216,242,106,.25)'; ctx.beginPath(); ctx.arc(p.x, p.y - 20, 32 + f, 0, 7); ctx.fill();
   if (p.planet === 1) drawShard(ctx, p.x, p.y - 26 + f, 18);
+  else if (p.planet === 4) drawEarthThing(k, p.x, p.y - 26 + f, 1.1);
   else if (k === 'engine') {
     ctx.fillStyle = '#ff9a4d'; rrect(ctx, p.x - 16, p.y - 36 + f, 32, 30, 8); ctx.fill();
     ctx.fillStyle = '#6ff5e8'; ctx.beginPath(); ctx.arc(p.x, p.y - 21 + f, 8, 0, 7); ctx.fill();
@@ -2813,7 +3055,7 @@ function alarmsRead(all) {
     if (!a || typeof a.t !== 'number' || (NET.alarmSeen.get(uid) || 0) >= a.t) continue;
     NET.alarmSeen.set(uid, a.t);
     if (!NET.hosting || uid === NET.uid || netNow() - a.t > 3000) continue;
-    for (const b of R.bots) if (b.mode !== 'stun' && dist(b.x, b.y, a.x, a.y) < 650) { b.mode = 'chase'; b.target = uid.slice(0, 8); b.lastX = a.x; b.lastY = a.y; b.lost = 0; }
+    for (const b of R.bots) if (b.mode !== 'stun' && !botOff(b) && dist(b.x, b.y, a.x, a.y) < 650) { b.mode = 'chase'; b.target = uid.slice(0, 8); b.lastX = a.x; b.lastY = a.y; b.lost = 0; }
   }
 }
 // you tased a bot: your bear's look says so for a few seconds, and the host freezes it
@@ -4016,6 +4258,589 @@ function drawBimbleHud() {
   ctx.restore();
 }
 
+// Planet Earth: quiet countryside around the village of Willowbrook (the map is in 01-data.js).
+// Humans have never seen a bear from space, and none of them may spot you. When a human looks at you,
+// a ? fills up over their head; once they're sure it's a bear (!) you run all the way back to your ship.
+// Rebel robots who ran away from Klank hide in the old quarry. They borrowed five things from the village:
+// carry each one back home, one at a time, and don't let anyone see you take it or put it down. Get caught
+// while you carry one and the robots take it back. By day lots of humans are out; at night most of them go
+// to bed, but more robots come out.
+
+function onEarth() { return P.id === 4; }
+function earthDone() { return !!(S.earth && S.earth.done); }
+function botWord() { return onEarth() ? 'rebel robot' : 'Zap-bot'; }
+// a night-shift robot sleeps at its dock all day
+function botOff(b) { return !!b.night && !isNight(); }
+// a human who is out by day goes home at night; the night watchman only comes out after dark
+function awayNow(w) { return w.day ? isNight() : w.nightOnly ? !isNight() : false; }
+// the lost thing in your paws, if any
+function carrying() { return partsOn(4).find(k => S.parts[k] === 'found'); }
+
+const EARTH_PRIZE = 500;
+const NOTICE_SECS = 0.9;   // how long a human has to look at you to be sure you're a bear
+
+// ---- humans ----
+// how far a human sees: not as far when you sneak or at night, but the night watchman has a torch
+function humanRange(a, range) {
+  return range * (R.sneak ? 0.6 : 1) * (isNight() ? (a.kind === 'torch' ? 1.15 : 0.75) : 1);
+}
+function humanCone(a) { return a.kind === 'torch' ? 0.55 : P.diff.alienCone; }
+// reaching: you're grabbing or putting something down, so your paw shows even from inside a bush (cloak fur still hides you)
+function humanSees(a, range, reaching) {
+  if ((reaching ? cloaked() : hidden()) || a.sleep || awayNow(a)) return false;
+  if (dist(a.x, a.y, S.x, S.y) > humanRange(a, range)) return false;
+  const d = Math.atan2(S.y - a.y, S.x - a.x) - a.a;
+  return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < humanCone(a);
+}
+// every frame, for each human: the ? fills while they look at you (faster up close), and drains when they can't
+function humanWatch(a, dt) {
+  if (a.shout > 0) a.shout -= dt;
+  if (!R.playing || !humanSees(a, P.diff.alien)) { a.notice = Math.max(0, (a.notice || 0) - dt * 0.6); return; }
+  const close = dist(a.x, a.y, S.x, S.y) < humanRange(a, P.diff.alien) * 0.5;
+  a.notice = (a.notice || 0) + dt / NOTICE_SECS * (close ? 2 : 1) * (S.costume === 'leafy' ? 0.7 : 1);
+  if (a.notice >= 1) humanSpotted(a);
+}
+const HUMAN_WHO = { farmer: 'Farmer Hobb', post: 'The postie', dog: 'A dog walker', hiker: 'A hiker', torch: 'The night watchman', keeper: 'The stall keeper', picnic: 'A picnicker' };
+const HUMAN_CRY = ['"Is that a BEAR?!"', '"A bear! A real live bear!"', '"Quick, somebody get a camera!"', '"Goodness me, a BEAR!"'];
+function humanSpotted(a) {
+  a.notice = 0; a.shout = 6;
+  if (R.t < R.mechSafe) return;   // the mech suit just saved you: a moment to get away
+  const who = HUMAN_WHO[a.kind] || 'A human', cry = HUMAN_CRY[(R.t * 7 | 0) % HUMAN_CRY.length];
+  caught(`${who} spotted you! ${cry} You ran all the way back to your ship before anyone could take a photo.`,
+    `${who} spotted you, but your mech suit puffed out a cloud of smoke, and now they think they imagined it.`);
+  aliens().forEach(h => h.notice = 0);   // everyone loses track of you as you dash off
+}
+
+// ---- the five lost things ----
+// caught while you carry one: the robots take it back to where it was
+function earthCaught() {
+  const k = onEarth() && carrying();
+  if (!k) return '';
+  S.parts[k] = 'lost';
+  return ` You dropped the ${PARTS[k].name.toLowerCase()}, and the rebel robots took it back.`;
+}
+// a robot's light is on you (from behind it can't see you, even up close)
+function robotSees(b, reaching) {
+  if (botOff(b) || b.mode === 'decoy' || b.mode === 'stun' || (reaching ? cloaked() : hidden())) return false;
+  if (dist(b.x, b.y, S.x, S.y) > botRange(b)) return false;
+  if (b.mode === 'chase') return true;
+  const d = Math.atan2(S.y - b.y, S.x - b.x) - b.a;
+  return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < P.diff.cone;
+}
+// is anyone watching as you reach for something? Hiding in a bush doesn't help: they'd see your paw.
+// Humans who see you get suspicious (their ? jumps up); robots chase you.
+// msg: what to say if a robot saw, humanMsg: if only humans did. Says whether anyone saw
+function earthSeen(msg, humanMsg) {
+  const humans = aliens().filter(a => humanSees(a, P.diff.witness, true)), bot = R.bots.some(b => robotSees(b, true));
+  if (!humans.length && !bot) return false;
+  humans.forEach(a => a.notice = Math.max(a.notice || 0, 0.65));
+  if (bot) alarm(msg); else toast(humanMsg, 3);
+  return true;
+}
+function earthTake(k) {
+  const pt = PARTS[k], held = carrying();
+  if (held) return toast(`Your paws are full! Take the ${PARTS[held].name.toLowerCase()} back to ${PARTS[held].home.name} first.`, 3.5);
+  if (earthSeen(pt.seen, `Wait! A human is looking this way. Take the ${pt.name.toLowerCase()} when nobody is watching.`)) return;
+  S.parts[k] = 'found';
+  toast(`You've got the ${pt.name.toLowerCase()}! Now sneak it back to ${pt.home.name} without anyone seeing you.`, 4.5);
+  save();
+}
+const EARTH_BACK = {
+  teapot: 'Granny Rose will find her teapot on the doorstep and wonder how it got there!',
+  gnome: 'The gnome is back in the garden at Ivy Cottage, smiling as if nothing happened.',
+  lantern: 'Farmer Hobb\'s lantern hangs by the barn door again.',
+  kite: 'Tilly will find her kite leaning on Willow House in the morning!',
+  hat: 'The scarecrow has its hat back. It looks very proud.',
+};
+function earthReturn(k) {
+  const pt = PARTS[k];
+  if (earthSeen(`A rebel robot saw you at ${pt.home.name}!`, `Wait! A human is looking this way. Put the ${pt.name.toLowerCase()} back when nobody is watching.`)) return;
+  S.parts[k] = 'fixed';
+  const left = partsOn(4).filter(j => S.parts[j] !== 'fixed').length;
+  if (!left) return earthWin();
+  toast(`Nobody saw a thing! ${EARTH_BACK[k]} ${left} more to go.`, 4.5);
+  save();
+}
+function earthWin() {
+  const first = !earthDone();
+  S.earth = { ...S.earth, done: true };
+  if (first) { S.coins += EARTH_PRIZE; S.costumes = { ...S.costumes, leafy: true }; }
+  R.bots.forEach(b => { if (b.mode === 'chase' && b.target === myId()) { b.mode = 'return'; b.leg = nearestLeg(b); b.target = ''; } });
+  save();
+  showCard('Willowbrook is back to normal!', 'Everything the robots borrowed is back home, and not one human saw a bear from space. ' +
+    'That night, Bramble slips a note into the Rebel Camp: "The Overbot is fast asleep. You are free!" The rebel robots cheer so loudly that the ducks wake up. ' +
+    'They promise to always ASK before they borrow anything, and they fix Farmer Hobb\'s fences at night to say sorry. ' +
+    (first ? `Bramble gives you ${EARTH_PRIZE} star-bits and a Leafy hat she wove from willow leaves. Put it on from the menu: humans take longer to notice you while you wear it.` : ''), 'Hooray!');
+}
+// E near a robot carrying a lost thing, or at the home of the thing in your paws
+function earthTargets(list) {
+  if (!onEarth()) return;
+  R.bots.forEach(b => { if (b.carries && S.parts[b.carries] === 'lost') list.push({ x: b.x, y: b.y, r: 55, label: 'Swipe the ' + PARTS[b.carries].name, go: () => findPart(b.carries) }); });
+  const k = carrying();
+  if (k) { const h = PARTS[k].home; list.push({ x: h.x, y: h.y, r: 60, label: `Put the ${PARTS[k].name} back`, go: () => earthReturn(k) }); }
+}
+
+// ---- Bramble the badger: she knows everything that happens around here, and she loves snacks ----
+function brambleDialog(extra) {
+  const total = S.pouch.reduce((s, k) => s + ITEMS[k].value, 0);
+  const first = S.talked.bramble === 1 && !earthDone() && !carrying() && !partsOn(4).some(k => S.parts[k] === 'fixed');
+  const text = first ? 'Psst! Down here, by the roots! I\'m Bramble. You\'re a bear... from SPACE? Goodness me. Listen: a gang of runaway robots is hiding in the old quarry. ' +
+      'They escaped from planet Klank, and they think the Overbot is still hunting them. Every night they "borrow" things from the village, and the humans are getting very puzzled. ' +
+      'Could you sneak five things back home, one at a time? Don\'t let a single human see you, or there\'ll be cameras and crowds everywhere! ' + earthHint()
+    : S.pouch.length && !extra ? `Ooh, ${ITEMS[S.pouch[0]].name.toLowerCase()}! I\'ll give you ${total} star-bits for everything in your pouch.`
+    : earthHint();
+  say(extra || text, [
+    { label: S.pouch.length ? `Sell everything (${S.pouch.length} things)` : 'Nothing to sell yet', price: total ? total + ' bits' : '', off: !S.pouch.length, buy: !!S.pouch.length, fn: sell },
+    { label: 'What should I do next?', fn: () => renderDialog(earthHint()) },
+    { label: 'Any tips?', fn: () => renderDialog(TIPS5[(S.talked.bramble + R.t | 0) % TIPS5.length]) },
+    { label: 'Who are the rebel robots?', fn: () => renderDialog('They used to work in the Bolt Works on Klank. Before you switched off the Overbot, they ran away and hid here on Earth. ' +
+      'Nobody has told them the Overbot is asleep, so they think every stranger is an Overbot spy, you too! They borrow things to make their camp cosy: a teapot, a lantern, even a scarecrow\'s hat to hide under.') },
+  ]);
+}
+// what to do next: the thing in your paws first, then the easiest lost thing still out there
+function earthHint() {
+  if (earthDone()) return 'Willowbrook is back to normal, and the robots know they\'re safe now. You\'re the sneakiest bear on Earth! Bring me snacks and fossils any time.';
+  const k = carrying();
+  const where = {
+    teapot: 'Rose Cottage is the cottage with the red roof, on the left side of the village up north.',
+    gnome: 'Ivy Cottage is the cottage with the green roof, at the bottom left of the village up north.',
+    lantern: 'The barn is the big red one at Hilltop Farm, up in the north-east.',
+    kite: 'Willow House has a blue roof, on the right side of the village up north.',
+    hat: 'The real scarecrow stands in the field just below the cornfields at Hilltop Farm.',
+  };
+  if (k) return `Take the ${PARTS[k].name.toLowerCase()} back to ${PARTS[k].home.name}. ${where[k]} Make sure nobody sees you put it down!`;
+  const done = partsOn(4).filter(j => S.parts[j] === 'fixed').length;
+  const next = ['kite', 'gnome', 'hat', 'teapot', 'lantern'].find(j => S.parts[j] === 'lost');
+  return (done ? `You've put back ${done} of 5. ` : '') + {
+    kite: 'Tilly\'s kite is stuck in a bush beside the Millpond, south of Buttercup Meadow. Picnickers are watching, so wait until they look away, or come back at night when they doze off. It belongs at Willow House in the village.',
+    gnome: 'A rebel robot carries the garden gnome round and round Bluebell Wood, up north from here. The gnome is heavy, so it rolls slowly. Sneak up behind it (sneak, or it will hear your paws!) and press E. The gnome lives at Ivy Cottage.',
+    hat: 'See the scarecrow in the corn at Hilltop Farm? It\'s really a robot wearing the scarecrow\'s hat! It turns round and round. Creep through the corn (sneak, and nobody can see you there), wait until it turns its back, and swipe the hat. Then pop it back on the real scarecrow.',
+    teapot: 'Granny Rose\'s teapot is in the Rebel Camp, inside the old quarry across the brook. Cross at a bridge, or fly over with a jet pack. Purple robots guard the camp. The teapot belongs at Rose Cottage.',
+    lantern: 'Farmer Hobb\'s lantern only comes out at night, at the robots\' lookout tent in Bluebell Wood. Take it all the way back to the barn at Hilltop Farm. More robots are out at night, so be careful!',
+  }[next];
+}
+const TIPS5 = [
+  'A human doesn\'t spot you straight away. A ? fills up over their head while they look at you. Get out of sight before it turns into a !',
+  'Sneak (Shift) inside a bush, a cornfield or under a willow tree, and nobody can see you, not even a robot. But when you reach out to grab something, anyone looking your way sees your paw!',
+  'Your alien disguise is no use on Earth. Humans have never seen an alien, so you\'d just look like a bear in silly goggles!',
+  'By day lots of humans are out. At night most of them go to bed, but more rebel robots come out. The night watchman carries a torch, so he sees further in the dark.',
+  'Rebel robots came from Klank, so they hear footsteps just like Zap-bots. Sneak when one is close. Their light is blue: stay out of it.',
+  'You can only carry one lost thing at a time. If you get caught, the robots take it back to where it was.',
+  'Fossils from the quarry sell for a lot. So do honey jars from the village stalls, but the stall keepers watch them closely.',
+  'A decoy balloon makes humans and robots stare at it. Cloak fur makes you see-through for a moment.',
+];
+
+// ---- drawing: humans ----
+const SKIN = ['#f6d3b3', '#e0ac7e', '#c68a5a', '#8d5a3b', '#f1c27d', '#5c3a24'];
+const HAIR = ['#3b2a1e', '#d9a441', '#7a3b1e', '#1e1a18', '#b0b0b0', '#a0522d'];
+function drawHuman(a, sitting) {
+  if (awayNow(a)) return;
+  const { x, y } = a, face = Math.cos(a.a || 0) < 0 ? -1 : 1, v = a.v || 0;
+  const step = sitting || a.sleep ? 0 : Math.sin(R.t * 9 + v * 2);
+  if (!a.sleep && a.a !== undefined) {   // where they're looking: orange while they're getting suspicious
+    const r = humanRange(a, P.diff.alien), cn = humanCone(a);
+    ctx.fillStyle = a.shout > 0 ? 'rgba(255,90,90,.2)' : a.notice > 0.05 ? 'rgba(255,150,50,.28)'
+      : a.kind === 'torch' && isNight() ? 'rgba(255,240,170,.34)' : P.look.alienCone;
+    ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.arc(x, y - 14, r, a.a - cn, a.a + cn); ctx.fill();
+  }
+  if (a.kind === 'dog') drawDog(x - 30 * face, y + 6, face, step, x - 12 * face, y - 22);
+  if (!sitting) shadow(x, y, 13, 5);
+  const skin = SKIN[v % SKIN.length], hair = HAIR[(v * 3 + 1) % HAIR.length];
+  ctx.save(); ctx.translate(x, y + (sitting ? 8 : 0)); ctx.scale(face, 1);
+  // legs and shoes
+  ctx.fillStyle = a.kind === 'farmer' ? '#3e5f9a' : a.kind === 'torch' ? '#2a2f40' : '#4a5a7a';
+  if (sitting) { rrect(ctx, -4, -13, 20, 8, 4); ctx.fill(); ctx.fillStyle = '#3a2a20'; ctx.beginPath(); ctx.arc(17, -9, 4, 0, 7); ctx.fill(); }
+  else {
+    rrect(ctx, -7 + step * 2, -17, 6, 16, 2); ctx.fill(); rrect(ctx, 1 - step * 2, -17, 6, 16, 2); ctx.fill();
+    ctx.fillStyle = '#3a2a20'; rrect(ctx, -8 + step * 2, -3, 9, 4, 2); ctx.fill(); rrect(ctx, 0 - step * 2, -3, 9, 4, 2); ctx.fill();
+  }
+  if (a.kind === 'hiker') { ctx.fillStyle = '#7a5434'; rrect(ctx, -17, -38, 10, 22, 3); ctx.fill(); ctx.fillStyle = '#5e3f25'; ctx.fillRect(-17, -30, 10, 3); }
+  // body
+  ctx.fillStyle = a.color; rrect(ctx, -10, -39, 20, 25, 7); ctx.fill();
+  if (a.kind === 'farmer') {   // dungarees
+    ctx.fillStyle = '#3e5f9a'; rrect(ctx, -8, -29, 16, 15, 3); ctx.fill(); ctx.fillRect(-7, -38, 3, 10); ctx.fillRect(4, -38, 3, 10);
+  }
+  if (a.kind === 'keeper') { ctx.fillStyle = '#fff6ec'; rrect(ctx, -5, -33, 14, 19, 3); ctx.fill(); }   // apron
+  if (a.kind === 'post') {     // a postbag on a strap
+    ctx.strokeStyle = '#7a4a2a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-8, -38); ctx.lineTo(8, -20); ctx.stroke();
+    ctx.fillStyle = '#9a6a3a'; rrect(ctx, 2, -24, 13, 11, 3); ctx.fill();
+  }
+  // arms swinging
+  ctx.fillStyle = a.color;
+  if (sitting) { rrect(ctx, 6, -34, 14, 5, 2.5); ctx.fill(); }
+  else { rrect(ctx, -13, -37 + step * 2, 5, 15, 2.5); ctx.fill(); rrect(ctx, 8, -37 - step * 2, 5, 15, 2.5); ctx.fill(); }
+  ctx.fillStyle = skin;
+  if (sitting) { ctx.beginPath(); ctx.arc(21, -31, 3, 0, 7); ctx.fill(); }
+  else { ctx.beginPath(); ctx.arc(-10.5, -21 + step * 2, 3, 0, 7); ctx.arc(10.5, -21 - step * 2, 3, 0, 7); ctx.fill(); }
+  if (a.kind === 'torch') {   // a torch in the front hand, shining after dark
+    ctx.fillStyle = '#4a4f5a'; rrect(ctx, 9, -25 - step * 2, 10, 5, 2); ctx.fill();
+    ctx.fillStyle = isNight() ? '#fff3b0' : '#c9ced8'; ctx.beginPath(); ctx.arc(19, -22.5 - step * 2, 3, 0, 7); ctx.fill();
+  }
+  // head and hair
+  ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(1, -48, 10, 0, 7); ctx.fill();
+  ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(-1, -51, 10, Math.PI * 0.9, Math.PI * 2.05); ctx.fill();
+  if (v % 3 === 1) { rrect(ctx, -11, -52, 6, 17, 3); ctx.fill(); }   // long hair
+  // eyes and a smile
+  ctx.fillStyle = '#2a1a12'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 1.5;
+  if (a.sleep) { ctx.beginPath(); ctx.moveTo(2, -48); ctx.lineTo(5, -48); ctx.moveTo(7, -48); ctx.lineTo(10, -48); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.arc(4, -48, 1.6, 0, 7); ctx.arc(9, -48, 1.6, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(7, -44, 2.5, 0.2, 2.6); ctx.stroke(); }
+  // hats
+  if (a.kind === 'farmer') {   // a straw hat
+    ctx.fillStyle = '#e8c860'; ctx.beginPath(); ctx.ellipse(1, -55, 17, 4.5, 0, 0, 7); ctx.fill();
+    rrect(ctx, -8, -66, 18, 12, 5); ctx.fill(); ctx.fillStyle = '#c0392b'; ctx.fillRect(-8, -58, 18, 3);
+  } else if (a.kind === 'post') {
+    ctx.fillStyle = '#d64545'; ctx.beginPath(); ctx.arc(1, -53, 10.5, Math.PI, 0); ctx.fill(); rrect(ctx, 7, -55, 10, 3.5, 1.5); ctx.fill();
+  } else if (a.kind === 'hiker') {   // a bobble hat
+    ctx.fillStyle = '#e0903a'; ctx.beginPath(); ctx.arc(1, -53, 10.5, Math.PI, 0); ctx.fill(); ctx.fillRect(-10, -54, 22, 4);
+    ctx.fillStyle = '#fff6ec'; ctx.beginPath(); ctx.arc(1, -64, 4, 0, 7); ctx.fill();
+  } else if (a.kind === 'torch') {   // a flat cap
+    ctx.fillStyle = '#2a2f40'; ctx.beginPath(); ctx.ellipse(2, -56, 12, 5, 0, Math.PI, 0); ctx.fill(); rrect(ctx, 6, -57, 11, 3.5, 1.5); ctx.fill();
+  } else if (a.kind === 'picnic' && v % 2 === 0) {   // a sun hat
+    ctx.fillStyle = '#f6e7b0'; ctx.beginPath(); ctx.ellipse(1, -55, 16, 4, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(1, -56, 9, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#ff8fb8'; ctx.fillRect(-8, -58, 18, 2.5);
+  }
+  ctx.restore();
+  // how sure they are that they saw a bear: a ? that fills up, then a !
+  const hy = y - 80 + (sitting ? 8 : 0);
+  ctx.textAlign = 'center';
+  if (a.shout > 4) { ctx.fillStyle = '#ff5c5c'; ctx.font = '900 28px Nunito, sans-serif'; ctx.fillText('!', x, hy + 8); }
+  else if (a.notice > 0.03) {
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, hy, 12, 0, 7); ctx.fill();
+    ctx.strokeStyle = a.notice > 0.6 ? '#ff5c5c' : '#ff9a3d'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(x, hy, 12, -Math.PI / 2, -Math.PI / 2 + Math.min(1, a.notice) * Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#d6532a'; ctx.font = '900 16px Nunito, sans-serif'; ctx.fillText('?', x, hy + 6);
+  }
+  if (a.sleep) { ctx.fillStyle = '#fff'; ctx.font = '800 14px Nunito, sans-serif'; ctx.fillText('z', x + 16, y - 50 - (R.t * 8) % 12); }
+}
+// the dog walker's little dog, on a lead
+function drawDog(x, y, face, step, hx, hy) {
+  ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 10 * face, y - 14); ctx.quadraticCurveTo((x + hx) / 2, y - 4, hx, hy); ctx.stroke();
+  shadow(x, y, 12, 4);
+  ctx.save(); ctx.translate(x, y); ctx.scale(face, 1);
+  ctx.fillStyle = '#8a5a3b';
+  rrect(ctx, -9 + step * 1.5, -8, 4, 8, 2); ctx.fill(); rrect(ctx, 5 - step * 1.5, -8, 4, 8, 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, -10, 12, 6, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(11, -16, 6, 0, 7); ctx.fill();
+  ctx.fillStyle = '#5e3f25'; ctx.beginPath(); ctx.ellipse(8, -18, 3, 6, 0.5, 0, 7); ctx.fill();   // floppy ear
+  ctx.strokeStyle = '#8a5a3b'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-11, -12); ctx.lineTo(-17, -19 + Math.sin(R.t * 14) * 3); ctx.stroke();   // wagging tail
+  ctx.fillStyle = '#1e1a18'; ctx.beginPath(); ctx.arc(16.5, -15, 1.8, 0, 7); ctx.arc(12, -18, 1.3, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+// ---- drawing: rebel robots ----
+// patched-up rusty boxes on treads, with one big round lens, a green bandana and a little rebel flag:
+// the Overbot's red eye, crossed out
+function drawRebel(b) {
+  const off = botOff(b), stunned = b.mode === 'stun', face = Math.cos(b.a) < 0 ? -1 : 1;
+  const bob = off || stunned ? 0 : Math.sin(R.t * 7 + b.id) * 1.2;
+  const col = off ? '#4a4f5a' : stunned ? (Math.sin(R.t * 25) > 0 ? '#9fe6ff' : '#4a5a6e') : b.mode === 'chase' ? '#ff5050' : b.mode === 'search' ? '#ffb347'
+    : b.mode === 'decoy' ? '#ff9ec7' : b.seek ? '#d29bff' : '#7fe0ff';
+  shadow(b.x - 2, b.y, 19, 6);
+  ctx.save(); ctx.translate(b.x, b.y + (off ? 4 : 0));
+  // treads
+  ctx.fillStyle = '#3a3532'; rrect(ctx, -18, -11, 36, 11, 5); ctx.fill();
+  ctx.fillStyle = '#6b625a';
+  for (let i = -12; i <= 12; i += 8) { ctx.beginPath(); ctx.arc(i, -5.5, 3, 0, 7); ctx.fill(); }
+  ctx.translate(0, bob);
+  if (off) ctx.rotate(0.12 * face);   // slumped over, asleep
+  // body: a patched box
+  ctx.fillStyle = b.seek ? '#8a6aa0' : '#c07a3e'; rrect(ctx, -15, -41, 30, 31, 6); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.fillRect(5, -41, 10, 31);
+  ctx.fillStyle = '#8a9a6a'; ctx.fillRect(-12 * face - (face < 0 ? 9 : 0), -26, 9, 9);   // a patch
+  ctx.fillStyle = '#7a4a2a'; ctx.beginPath(); ctx.arc(7, -17, 2.5, 0, 7); ctx.arc(-4, -34, 2, 0, 7); ctx.fill();   // rust spots
+  ctx.fillStyle = '#e8e0d0'; [[-11, -37], [11, -37], [-11, -14], [11, -14]].forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px, py, 1.3, 0, 7); ctx.fill(); });
+  // the gnome rides in its arms
+  if (b.carries === 'gnome' && S.parts.gnome === 'lost') drawEarthThing('gnome', 13 * face, -18, 0.62);
+  // head: a dome with one big lens
+  ctx.fillStyle = '#9aa1ab'; ctx.beginPath(); ctx.arc(0, -46, 12, Math.PI, 0); ctx.fill(); ctx.fillRect(-12, -47, 24, 6);
+  ctx.fillStyle = '#2a2d3a'; ctx.beginPath(); ctx.arc(5 * face, -46, 7.5, 0, 7); ctx.fill();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(5 * face + Math.cos(b.a) * 1.5, -46 + Math.sin(b.a) * 1, 4.8, 0, 7); ctx.fill();
+  if (!off) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(3.5 * face, -48, 1.5, 0, 7); ctx.fill(); }
+  // bandana
+  ctx.fillStyle = '#3f9a5a'; rrect(ctx, -14, -42, 28, 5, 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-12 * face, -40); ctx.lineTo(-22 * face, -36 + Math.sin(R.t * 10 + b.id) * 2); ctx.lineTo(-12 * face, -37); ctx.fill();
+  ctx.fillStyle = '#fff'; [-8, 0, 8].forEach(dx => { ctx.beginPath(); ctx.arc(dx, -39.5, 1, 0, 7); ctx.fill(); });
+  // the scarecrow robot wears the scarecrow's straw hat (and some straw)
+  if (b.carries === 'hat' && S.parts.hat === 'lost') {
+    ctx.strokeStyle = '#e8c860'; ctx.lineWidth = 2;
+    for (const dx of [-14, -10, 10, 14]) { ctx.beginPath(); ctx.moveTo(dx, -30); ctx.lineTo(dx * 1.5, -24); ctx.stroke(); }
+    drawEarthThing('hat', 0, -54, 0.9);
+  } else {
+    // bent antenna with the rebel flag
+    ctx.strokeStyle = '#6b625a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-5 * face, -57); ctx.lineTo(-7 * face, -68); ctx.lineTo(-3 * face, -75); ctx.stroke();
+    const wave = Math.sin(R.t * 6 + b.id) * 1.5;
+    ctx.fillStyle = '#fff6ec'; ctx.beginPath(); ctx.moveTo(-3 * face, -76); ctx.lineTo(-3 * face - 15 * face, -75 + wave); ctx.lineTo(-3 * face - 15 * face, -66 + wave); ctx.lineTo(-3 * face, -67); ctx.fill();
+    const fx = -10.5 * face, fy = -71 + wave / 2;
+    ctx.fillStyle = '#e8434b'; ctx.beginPath(); ctx.arc(fx, fy, 3, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#2a2d3a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(fx - 4, fy + 4); ctx.lineTo(fx + 4, fy - 4); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.textAlign = 'center';
+  if (off) { ctx.fillStyle = '#fff'; ctx.font = '800 14px Nunito, sans-serif'; ctx.fillText('z', b.x + 16, b.y - 58 - (R.t * 8) % 12); }
+  if (b.mode === 'search' && !off) { ctx.fillStyle = '#ffb347'; ctx.font = '900 22px Nunito, sans-serif'; ctx.fillText('?', b.x, b.y - 84); }
+  if (stunned) sparks(b.x, b.y - 30, 3, b.id);
+}
+
+// ---- drawing: the countryside ----
+function drawCottage(h) {
+  shadow(h.x + h.w / 2, h.y + h.h - 4, h.w * 0.55, 16);
+  const top = h.y + 55, bot = h.y + h.h, cx = h.x + h.w / 2;
+  ctx.fillStyle = '#f4ead6'; ctx.fillRect(h.x + 10, top, h.w - 20, bot - top);
+  ctx.fillStyle = '#e2d4b8'; ctx.fillRect(h.x + h.w - 34, top, 24, bot - top);
+  // chimney with a curl of smoke
+  ctx.fillStyle = '#a8584a'; ctx.fillRect(h.x + h.w - 62, h.y - 16, 18, 40);
+  for (let i = 0; i < 3; i++) {
+    const k = (R.t * 0.35 + i / 3) % 1;
+    ctx.fillStyle = `rgba(240,240,240,${0.5 * (1 - k)})`; ctx.beginPath(); ctx.arc(h.x + h.w - 53 + k * 14, h.y - 22 - k * 50, 6 + k * 8, 0, 7); ctx.fill();
+  }
+  // roof
+  ctx.fillStyle = h.color; ctx.beginPath(); ctx.moveTo(h.x - 6, top + 8); ctx.lineTo(h.x + 30, h.y); ctx.lineTo(h.x + h.w - 30, h.y); ctx.lineTo(h.x + h.w + 6, top + 8); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.15)'; ctx.lineWidth = 2;
+  for (let yy = h.y + 14; yy < top + 6; yy += 13) { ctx.beginPath(); ctx.moveTo(h.x + 2, yy); ctx.lineTo(h.x + h.w - 2, yy); ctx.stroke(); }
+  // windows with flower boxes, and a round-topped door
+  for (const wx of [h.x + 24, h.x + h.w - 56]) {
+    ctx.fillStyle = '#9fd8f0'; ctx.fillRect(wx, top + 14, 30, 24);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(wx, top + 14, 30, 24);
+    ctx.beginPath(); ctx.moveTo(wx + 15, top + 14); ctx.lineTo(wx + 15, top + 38); ctx.stroke();
+    ctx.fillStyle = '#8a5a39'; ctx.fillRect(wx - 2, top + 38, 34, 6);
+    ['#ff8fb8', '#ffe36b', '#e8434b'].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(wx + 6 + i * 10, top + 37, 3.5, 0, 7); ctx.fill(); });
+  }
+  ctx.fillStyle = '#6a4630'; rrect(ctx, cx - 15, bot - 44, 30, 44, [15, 15, 0, 0]); ctx.fill();
+  ctx.fillStyle = '#ffd34a'; ctx.beginPath(); ctx.arc(cx + 8, bot - 20, 2.5, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff8e8'; ctx.font = '800 15px Nunito, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(h.label, cx, h.y + 36);
+}
+function drawBarn(h) {
+  shadow(h.x + h.w / 2, h.y + h.h - 4, h.w * 0.6, 18);
+  const top = h.y + 60, bot = h.y + h.h, cx = h.x + h.w / 2;
+  ctx.fillStyle = h.color; ctx.fillRect(h.x + 6, top, h.w - 12, bot - top);
+  ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(h.x + h.w - 40, top, 34, bot - top);
+  // a big curved roof
+  ctx.fillStyle = '#6e2a20'; ctx.beginPath(); ctx.moveTo(h.x - 8, top + 6); ctx.lineTo(h.x + 20, h.y + 20); ctx.lineTo(cx, h.y); ctx.lineTo(h.x + h.w - 20, h.y + 20); ctx.lineTo(h.x + h.w + 8, top + 6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff6ec'; ctx.fillRect(h.x - 8, top + 2, h.w + 16, 5);
+  // hayloft
+  ctx.fillStyle = '#3a2a20'; ctx.fillRect(cx - 16, h.y + 24, 32, 24); ctx.fillStyle = '#e8c860'; ctx.fillRect(cx - 14, h.y + 38, 28, 10);
+  // big doors with white crosses
+  ctx.fillStyle = '#8a2f22'; ctx.fillRect(cx - 40, bot - 76, 80, 76);
+  ctx.strokeStyle = '#fff6ec'; ctx.lineWidth = 4; ctx.strokeRect(cx - 40, bot - 76, 80, 76);
+  ctx.beginPath(); ctx.moveTo(cx, bot - 76); ctx.lineTo(cx, bot);
+  ctx.moveTo(cx - 40, bot - 76); ctx.lineTo(cx, bot); ctx.moveTo(cx, bot - 76); ctx.lineTo(cx - 40, bot);
+  ctx.moveTo(cx, bot - 76); ctx.lineTo(cx + 40, bot); ctx.moveTo(cx + 40, bot - 76); ctx.lineTo(cx, bot); ctx.stroke();
+  // a weather vane rooster on top
+  ctx.strokeStyle = '#3a3532'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, h.y); ctx.lineTo(cx, h.y - 20); ctx.stroke();
+  ctx.fillStyle = '#3a3532'; ctx.beginPath(); ctx.ellipse(cx, h.y - 24, 9, 5, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(cx + 8, h.y - 28, 4, 0, 7); ctx.fill();
+}
+// Earth's trees: round leafy oaks, and a few with red apples
+function drawOakTree(t) {
+  const s = t.s, sway = Math.sin(R.t * 1.1 + t.spots * 9) * 1.2 * s;
+  shadow(t.x, t.y, 36 * s, 13 * s);
+  ctx.fillStyle = '#7a5434'; rrect(ctx, t.x - 7 * s, t.y - 48 * s, 14 * s, 50 * s, 5 * s); ctx.fill();
+  ctx.fillStyle = '#5e3f25'; ctx.fillRect(t.x + 1 * s, t.y - 46 * s, 5 * s, 46 * s);
+  const blobs = [[-22, -60, 21], [20, -62, 21], [0, -82, 25], [0, -58, 22], [-13, -76, 18], [14, -78, 18]];
+  ctx.fillStyle = t.cap; ctx.beginPath();
+  for (const [dx, dy, r] of blobs) { ctx.moveTo(t.x + dx * s + sway + r * s, t.y + dy * s); ctx.arc(t.x + dx * s + sway, t.y + dy * s, r * s, 0, 7); }
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.ellipse(t.x + sway, t.y - 50 * s, 34 * s, 10 * s, 0, 0, Math.PI); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.ellipse(t.x - 10 * s + sway, t.y - 92 * s, 12 * s, 6 * s, -0.4, 0, 7); ctx.fill();
+  if (t.spots > 0.78) [[-20, -62], [12, -72], [22, -56], [-4, -88], [-10, -70]].forEach(([dx, dy]) => {
+    ctx.fillStyle = '#e8434b'; ctx.beginPath(); ctx.arc(t.x + dx * s + sway, t.y + dy * s, 3.6 * s, 0, 7); ctx.fill();
+  });
+}
+// a weeping willow: you can walk underneath, and its branches hide you. See-through while you're under it
+function drawWillow(w) {
+  const r = w.r, under = dist(S.x, S.y, w.x, w.y) < r * 0.8, top = w.y - 96;
+  ctx.save(); if (under) ctx.globalAlpha = 0.42;
+  shadow(w.x, w.y, r * 0.95, r * 0.32);
+  ctx.fillStyle = '#6b4a2e'; rrect(ctx, w.x - 7, top + 10, 14, w.y - top - 10, 5); ctx.fill();
+  ctx.fillStyle = '#7fb04a'; ctx.beginPath(); ctx.ellipse(w.x, top + 10, r * 0.95, r * 0.5, 0, Math.PI, 0); ctx.fill();
+  ctx.lineCap = 'round'; ctx.lineWidth = 6;
+  for (let dx = -r; dx <= r; dx += 9) {
+    const k = dx / r, sway = Math.sin(R.t * 1.4 + dx * 0.15 + w.x) * 4, from = top + 10 - Math.sqrt(Math.max(0, 1 - k * k)) * r * 0.45;
+    ctx.strokeStyle = (dx / 9 | 0) % 2 ? '#6fa63e' : '#8fc25a';
+    ctx.beginPath(); ctx.moveTo(w.x + dx * 0.95, from); ctx.quadraticCurveTo(w.x + dx + sway * 0.5, (from + w.y) / 2, w.x + dx * 1.02 + sway, w.y - 6 - k * k * 22); ctx.stroke();
+  }
+  ctx.restore();
+}
+// bushes (round leafy clumps with berries) and cornfields: drawn on the ground, like tall grass elsewhere
+function drawBushes() {
+  GRASS.forEach((g, gi) => {
+    if (!visible(g.x + g.w / 2, g.y + g.h / 2, 300)) return;
+    if (g.corn) return drawCorn(g, gi);
+    const [dark, mid, berry] = P.look.grass;
+    seed = 400 + gi;
+    shadow(g.x + g.w / 2, g.y + g.h - 6, g.w * 0.55, 12);
+    ctx.fillStyle = dark; rrect(ctx, g.x, g.y + 10, g.w, g.h - 10, 30); ctx.fill();
+    const n = Math.max(5, Math.round(g.w * g.h / 800)), balls = [];
+    for (let i = 0; i < n; i++) balls.push([g.x + 16 + rnd() * (g.w - 32), g.y + 14 + rnd() * (g.h - 30), 15 + rnd() * 9]);
+    balls.sort((a, b) => a[1] - b[1]).forEach(([bx, by, r], i) => {
+      ctx.fillStyle = i % 2 ? mid : '#4a8c42'; ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.arc(bx - r * 0.3, by - r * 0.35, r * 0.4, 0, 7); ctx.fill();
+      if (i % 3 === 0) { ctx.fillStyle = berry; ctx.beginPath(); ctx.arc(bx + r * 0.3, by + r * 0.2, 3, 0, 7); ctx.arc(bx + r * 0.5, by - r * 0.1, 2.6, 0, 7); ctx.fill(); }
+    });
+  });
+}
+function drawCorn(g, gi) {
+  ctx.fillStyle = '#9a7a4a'; rrect(ctx, g.x, g.y, g.w, g.h, 14); ctx.fill();
+  // all the stalks in one stroke, all the leaves in another, all the cobs in one fill: lots of corn, drawn quickly
+  seed = 700 + gi;
+  const stalks = new Path2D(), leaves = new Path2D(), cobs = new Path2D();
+  for (let yy = g.y + 26; yy < g.y + g.h + 4; yy += 22) for (let xx = g.x + 10; xx < g.x + g.w - 4; xx += 14) {
+    const sway = Math.sin(R.t * 1.5 + xx * 0.05 + yy * 0.02) * 2.5, h = 30 + rnd() * 10, cob = rnd() < 0.45;
+    stalks.moveTo(xx, yy); stalks.quadraticCurveTo(xx + sway * 0.4, yy - h / 2, xx + sway, yy - h);
+    leaves.moveTo(xx, yy - h * 0.4); leaves.quadraticCurveTo(xx + 8, yy - h * 0.55, xx + 10 + sway, yy - h * 0.4);
+    if (cob) { const cx = xx - 3 + sway * 0.6, cy = yy - h * 0.62; cobs.moveTo(cx + 2.6, cy); cobs.ellipse(cx, cy, 2.6, 5.5, -0.3, 0, 7); }
+  }
+  ctx.strokeStyle = '#6a9a3a'; ctx.lineWidth = 3; ctx.stroke(stalks);
+  ctx.strokeStyle = '#8fc25a'; ctx.lineWidth = 2.5; ctx.stroke(leaves);
+  ctx.fillStyle = '#f2c94c'; ctx.fill(cobs);
+}
+// little wooden bridges over the brook, planks across the way you walk
+function drawBridges() {
+  for (const b of P.bridges || []) {
+    if (!visible(b.x + b.w / 2, b.y + b.h / 2, 200)) continue;
+    const along = b.w > b.h;   // you walk along x
+    ctx.fillStyle = 'rgba(20,40,50,.25)'; ctx.fillRect(b.x + 4, b.y + 6, b.w, b.h);
+    ctx.fillStyle = '#a87a4e'; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = '#7a5434'; ctx.lineWidth = 2;
+    if (along) for (let x = b.x + 12; x < b.x + b.w; x += 12) { ctx.beginPath(); ctx.moveTo(x, b.y); ctx.lineTo(x, b.y + b.h); ctx.stroke(); }
+    else for (let y = b.y + 12; y < b.y + b.h; y += 12) { ctx.beginPath(); ctx.moveTo(b.x, y); ctx.lineTo(b.x + b.w, y); ctx.stroke(); }
+    ctx.fillStyle = '#6b4a2e';   // rails
+    if (along) { ctx.fillRect(b.x - 4, b.y - 4, b.w + 8, 7); ctx.fillRect(b.x - 4, b.y + b.h - 3, b.w + 8, 7); }
+    else { ctx.fillRect(b.x - 4, b.y - 4, 7, b.h + 8); ctx.fillRect(b.x + b.w - 3, b.y - 4, 7, b.h + 8); }
+  }
+}
+// a fossil to dig up in the quarry: a curly shell in a stone
+function drawFossil(c) {
+  shadow(c.x, c.y, 24, 8);
+  if (R.t < c.back) { ctx.fillStyle = '#7a6a58'; ctx.beginPath(); ctx.ellipse(c.x, c.y - 3, 16, 6, 0, 0, 7); ctx.fill(); return; }
+  const [stone, light, shine] = P.look.crystal;
+  ctx.fillStyle = '#b0a592'; ctx.beginPath(); ctx.ellipse(c.x, c.y - 12, 26, 18, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = stone; ctx.beginPath(); ctx.arc(c.x, c.y - 14, 12, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#8a7a62'; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (let i = 0; i < 40; i++) { const a = i * 0.32, r = 1 + i * 0.27; ctx.lineTo(c.x + Math.cos(a) * r, c.y - 14 + Math.sin(a) * r); }
+  ctx.stroke();
+  ctx.fillStyle = shine; ctx.beginPath(); ctx.arc(c.x - 6, c.y - 20, 3, 0, 7); ctx.fill();
+  ctx.fillStyle = light; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(R.t * 3 + c.x); ctx.beginPath(); ctx.arc(c.x + 14, c.y - 24, 2, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+}
+// the five lost things (s: size)
+function drawEarthThing(k, x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  if (k === 'teapot') {
+    ctx.fillStyle = '#f4f4f8'; ctx.beginPath(); ctx.ellipse(0, 0, 15, 12, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#f4f4f8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(13, -2); ctx.quadraticCurveTo(22, -4, 24, -12); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-16, 0, 6, 1.6, 4.7); ctx.stroke();
+    ctx.fillStyle = '#4a7ac9'; ctx.fillRect(-14, -3, 28, 4); ctx.beginPath(); ctx.arc(-5, 5, 2.5, 0, 7); ctx.arc(5, 5, 2.5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#e6e6ee'; ctx.beginPath(); ctx.ellipse(0, -11, 8, 3, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#4a7ac9'; ctx.beginPath(); ctx.arc(0, -15, 3, 0, 7); ctx.fill();
+  } else if (k === 'gnome') {
+    ctx.fillStyle = '#3e6fb8'; ctx.beginPath(); ctx.moveTo(-11, 12); ctx.lineTo(-8, -6); ctx.lineTo(8, -6); ctx.lineTo(11, 12); ctx.fill();
+    ctx.fillStyle = '#3a2a20'; ctx.fillRect(-10, 10, 8, 4); ctx.fillRect(2, 10, 8, 4);
+    ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(0, -10, 7, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-7, -9); ctx.lineTo(0, 6); ctx.lineTo(7, -9); ctx.fill();
+    ctx.fillStyle = '#e8434b'; ctx.beginPath(); ctx.arc(1, -9, 2.2, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-9, -13); ctx.lineTo(3, -34); ctx.lineTo(9, -13); ctx.fill();
+  } else if (k === 'lantern') {
+    const lit = isNight() ? 0.9 + Math.sin(R.t * 6) * 0.1 : 0.6;
+    ctx.strokeStyle = '#3a3532'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -16, 8, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = '#3a3532'; rrect(ctx, -10, -16, 20, 5, 2); ctx.fill(); rrect(ctx, -11, 8, 22, 5, 2); ctx.fill();
+    ctx.fillStyle = `rgba(255,214,90,${lit})`; rrect(ctx, -8, -11, 16, 19, 4); ctx.fill();
+    ctx.fillStyle = '#fff6c0'; ctx.beginPath(); ctx.ellipse(0, 0, 3, 5, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#3a3532'; ctx.lineWidth = 1.5; ctx.strokeRect(-8, -11, 16, 19);
+  } else if (k === 'kite') {
+    ctx.strokeStyle = '#7a5434'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, 18); ctx.quadraticCurveTo(10, 28, 2, 38); ctx.stroke();
+    [[4, 26, '#ffe36b'], [5, 34, '#4a7ac9']].forEach(([bx, by, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(bx - 5, by - 3); ctx.lineTo(bx, by); ctx.lineTo(bx - 5, by + 3); ctx.moveTo(bx + 5, by - 3); ctx.lineTo(bx, by); ctx.lineTo(bx + 5, by + 3); ctx.fill(); });
+    ctx.fillStyle = '#e8434b'; ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(14, -2); ctx.lineTo(0, 18); ctx.lineTo(-14, -2); ctx.fill();
+    ctx.fillStyle = '#ffe36b'; ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(14, -2); ctx.lineTo(0, -2); ctx.fill(); ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(-14, -2); ctx.lineTo(0, -2); ctx.fill();
+    ctx.strokeStyle = '#7a5434'; ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(0, 18); ctx.moveTo(-14, -2); ctx.lineTo(14, -2); ctx.stroke();
+  } else if (k === 'hat') {
+    ctx.fillStyle = '#e8c860'; ctx.beginPath(); ctx.ellipse(0, 4, 22, 6, 0, 0, 7); ctx.fill();
+    rrect(ctx, -11, -12, 22, 16, 7); ctx.fill();
+    ctx.fillStyle = '#c0392b'; ctx.fillRect(-11, -2, 22, 4);
+    ctx.strokeStyle = '#c9a83f'; ctx.lineWidth = 1; for (let i = -9; i <= 9; i += 6) { ctx.beginPath(); ctx.moveTo(i, -11); ctx.lineTo(i + 2, -3); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+// the real scarecrow in the field below the corn, waiting for its hat
+function drawScarecrow() {
+  const { x, y } = P.scarecrow, sway = Math.sin(R.t * 1.3) * 0.04;
+  shadow(x, y, 18, 6);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(sway);
+  ctx.fillStyle = '#7a5434'; ctx.fillRect(-3, -70, 6, 72); ctx.fillRect(-30, -52, 60, 5);
+  ctx.fillStyle = '#5f86c9'; rrect(ctx, -16, -56, 32, 30, 6); ctx.fill();   // an old coat
+  ctx.fillStyle = '#d9665e'; ctx.fillRect(-12, -44, 8, 8);
+  ctx.strokeStyle = '#e8c860'; ctx.lineWidth = 2;
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(29 * s, -50); ctx.lineTo((34 + i * 2) * s, -56 + i * 6); ctx.stroke(); }
+  ctx.fillStyle = '#d8b98a'; ctx.beginPath(); ctx.arc(0, -68, 12, 0, 7); ctx.fill();   // a sack for a head
+  ctx.fillStyle = '#3a2a20'; ctx.beginPath(); ctx.arc(-4, -70, 1.8, 0, 7); ctx.arc(4, -70, 1.8, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#3a2a20'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-5, -63); for (let i = -4; i <= 5; i += 3) ctx.lineTo(i, -63 + (i % 2 ? 1.5 : -1)); ctx.stroke();
+  ctx.restore();
+  if (S.parts.hat === 'fixed') drawEarthThing('hat', x, y - 82, 0.95);
+}
+// the robots' lookout in Bluebell Wood: a patched tent with a junk antenna and the rebel flag
+function drawLookout() {
+  const { x, y } = P.lookout;
+  shadow(x, y + 4, 70, 14);
+  ctx.fillStyle = '#6a7a4a'; ctx.beginPath(); ctx.moveTo(x - 64, y); ctx.lineTo(x, y - 78); ctx.lineTo(x + 64, y); ctx.fill();
+  ctx.fillStyle = '#8a6a48'; ctx.beginPath(); ctx.moveTo(x - 10, y - 40); ctx.lineTo(x + 18, y - 58); ctx.lineTo(x + 26, y - 30); ctx.lineTo(x + 2, y - 22); ctx.fill();   // a patch
+  ctx.fillStyle = '#2a2d22'; ctx.beginPath(); ctx.moveTo(x - 18, y); ctx.lineTo(x, y - 40); ctx.lineTo(x + 18, y); ctx.fill();
+  ctx.fillStyle = '#9a7a4a'; ctx.fillRect(x + 58, y - 22, 26, 22); ctx.fillRect(x + 66, y - 40, 20, 18);   // crates
+  ctx.strokeStyle = '#7a4a2a'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 58, y - 22, 26, 22); ctx.strokeRect(x + 66, y - 40, 20, 18);
+  ctx.strokeStyle = '#6b625a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 50, y); ctx.lineTo(x - 46, y - 110); ctx.stroke();
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 58, y - 92); ctx.lineTo(x - 34, y - 98); ctx.moveTo(x - 56, y - 80); ctx.lineTo(x - 36, y - 84); ctx.stroke();
+  const wave = Math.sin(R.t * 4) * 2;
+  ctx.fillStyle = '#fff6ec'; ctx.beginPath(); ctx.moveTo(x - 46, y - 110); ctx.lineTo(x - 18, y - 108 + wave); ctx.lineTo(x - 18, y - 92 + wave); ctx.lineTo(x - 46, y - 94); ctx.fill();
+  ctx.fillStyle = '#e8434b'; ctx.beginPath(); ctx.arc(x - 32, y - 101 + wave / 2, 5, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#2a2d3a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - 39, y - 94); ctx.lineTo(x - 25, y - 108 + wave); ctx.stroke();
+  ctx.fillStyle = P.look.label; ctx.font = '800 14px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Lookout', x, y + 26);
+}
+// on the ground: the bridges, and a ring where the thing in your paws goes back
+function drawEarthGround() {
+  if (!onEarth()) return;
+  drawBridges();
+  const k = carrying();
+  if (!k) return;
+  const h = PARTS[k].home, p = Math.sin(R.t * 4) * 4;
+  ctx.fillStyle = 'rgba(216,242,106,.25)'; ctx.beginPath(); ctx.ellipse(h.x, h.y, 38 + p, 16 + p / 2, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+  ctx.beginPath(); ctx.ellipse(h.x, h.y, 38 + p, 16 + p / 2, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+}
+// things that stand up: willows, the scarecrow, the lookout, and the thing in your paws
+function earthAdd(add) {
+  if (!onEarth()) return;
+  P.willows.forEach(w => add(w.y + w.r * 0.35, w.x, () => drawWillow(w)));
+  add(P.scarecrow.y, P.scarecrow.x, drawScarecrow);
+  add(P.lookout.y, P.lookout.x, drawLookout);
+  const k = carrying();
+  if (k && !cloaked()) add(S.y + 0.5, S.x, () => drawEarthThing(k, S.x + R.dir * 20, S.y - 34 - Math.abs(Math.sin(R.walk)) * 2, 0.75));
+}
+function earthGlows(glows) {
+  if (!onEarth()) return;
+  if (S.parts.lantern === 'lost' && isNight()) glows.push([PARTS.lantern.x, PARTS.lantern.y - 20, 160, 'rgba(255,200,90,.55)']);
+  if (carrying() === 'lantern') glows.push([S.x, S.y - 34, 150, 'rgba(255,200,90,.5)']);
+  for (const w of R.walkers) if (w.kind === 'torch' && !awayNow(w)) glows.push([w.x + Math.cos(w.a) * 90, w.y - 14 + Math.sin(w.a) * 90, 120, 'rgba(255,240,170,.45)']);
+}
+// an arrow at the edge of the screen, pointing to where the thing in your paws goes back
+function earthArrow() {
+  const k = onEarth() && carrying();
+  if (!k) return;
+  const h = PARTS[k].home, sx = (h.x - cam.x) * cam.z, sy = (h.y - cam.y) * cam.z;
+  if (sx > 30 && sx < cam.w - 30 && sy > 60 && sy < cam.h - 40) return;   // you can see it
+  ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+  const a = Math.atan2(sy - cam.h / 2, sx - cam.w / 2), cx = clamp(sx, 44, cam.w - 44), cy = clamp(sy, 90, cam.h - 60);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
+  ctx.fillStyle = 'rgba(15,59,58,.9)'; ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(-10, -15); ctx.lineTo(-10, 15); ctx.fill();
+  ctx.fillStyle = '#d8f26a'; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-5, -10); ctx.lineTo(-5, 10); ctx.fill();
+  ctx.restore();
+  ctx.font = '800 13px Nunito, sans-serif'; ctx.textAlign = 'center';
+  const label = PARTS[k].home.name[0].toUpperCase() + PARTS[k].home.name.slice(1), tw = ctx.measureText(label).width + 16;
+  const lx = clamp(cx - Math.cos(a) * 34, tw / 2 + 4, cam.w - tw / 2 - 4), ly = cy - Math.sin(a) * 30;
+  ctx.fillStyle = 'rgba(15,59,58,.9)'; rrect(ctx, lx - tw / 2, ly - 11, tw, 22, 11); ctx.fill();
+  ctx.fillStyle = '#fff7ea'; ctx.fillText(label, lx, ly + 4);
+}
+
 // Planet Klank: the robot planet, where every Zap-bot is built. The third and hardest world.
 // There's nothing to collect here. You beat Klank in three steps:
 //   1. get into the Core, the walled room in the middle of the Bolt Works,
@@ -4074,11 +4899,11 @@ function camTick() {
 // ---- Zap-bots that hear you ----
 // called from updateBots: a bot close to a bear that walks (instead of sneaking) turns to look
 function botHears(b, bears) {
-  if (!P.diff.hear || (b.mode !== 'patrol' && b.mode !== 'return')) return;
+  if (!P.diff.hear || (b.mode !== 'patrol' && b.mode !== 'return') || botOff(b)) return;
   const e = bears.find(e => e.loud && dist(b.x, b.y, e.x, e.y) < P.diff.hear);
   if (!e) return;
   b.mode = 'search'; b.wait = 1.8; b.face = Math.atan2(e.y - b.y, e.x - b.x); b.faceT = 1.2;
-  if (e.me && R.t > K.heardAt) { K.heardAt = R.t + 8; toast('A Zap-bot heard your paws! On Klank, sneak (Shift) when a bot is close.', 3); }
+  if (e.me && R.t > K.heardAt) { K.heardAt = R.t + 8; toast(onEarth() ? 'A rebel robot heard your paws! Sneak (Shift) when a robot is close.' : 'A Zap-bot heard your paws! On Klank, sneak (Shift) when a bot is close.', 3); }
 }
 
 // ---- the Overbot's core ----
@@ -4187,6 +5012,8 @@ function sprocketDialog(extra) {
     { label: klankDone() ? 'Where does Portal star 2 go?' : 'How do I switch off the Overbot?', fn: () => renderDialog(klankHint(K.hintN++)) },
     { label: 'Any tips?', fn: () => renderDialog(TIPS3[(S.talked.sprocket + R.t | 0) % TIPS3.length]) },
     { label: 'Who is the Overbot?', fn: () => renderDialog('The Overbot is a giant computer with one big red eye. It builds Zap-bots and sends them to every planet to guard the snacks. It never sleeps, it never blinks, and it HATES bears. Squeak!') },
+    ...(klankDone() ? [{ label: 'Did any other robots get away?', fn: () => renderDialog('Some did! Before you came, a gang of robots ran away from the Bolt Works. They call themselves the rebels. ' +
+      'I heard they flew all the way to a blue planet called Earth, and they\'re hiding there still. Nobody has told them the Overbot is asleep! Your ship can fly there now. But be careful: Earth is full of humans, and they must never see you.') }] : []),
   ]);
 }
 // what to do next. Once you're ready, asking again goes through the plan: get in, hack, get out
@@ -6006,7 +6833,7 @@ function render() {
   ctx.fillStyle = P.look.void; ctx.fillRect(0, 0, cam.w, cam.h);
   ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
 
-  drawGround(); drawBelts(); drawWater(); drawGrass(); drawFence(); drawWalls();
+  drawGround(); drawBelts(); drawWater(); drawGrass(); drawFence(); drawWalls(); drawEarthGround();
   R.picnics.forEach(p => visible(p.x, p.y) && drawPicnic(p));
   ctx.font = '400 30px "Lilita One", Nunito, sans-serif'; ctx.textAlign = 'center';
   ZONES.forEach(z => { ctx.fillStyle = z.ink || P.look.label; ctx.fillText(z.name, z.x + z.w / 2, z.ly || z.y + 46); });
@@ -6031,6 +6858,7 @@ function render() {
   portalAdd(add);
   portal2Add(add);
   klankAdd(add);   // Klank's lasers, cameras and the Overbot
+  earthAdd(add);   // Earth's willows, scarecrow and lookout, and the lost thing in your paws
   if (R.decoy) add(R.decoy.y, R.decoy.x, () => drawDecoy(R.decoy));
   FRIENDS.forEach(f => add(f.y, f.x, () => { shadow(f.x, f.y, 18, 6); drawFriend(ctx, f.id, f.x, f.y); }));
   R.bots.forEach(b => add(b.y + 1, b.x, () => drawBot(b)));
@@ -6071,6 +6899,7 @@ function render() {
     portalGlows(glows);
     portal2Glows(glows);
     klankGlows(glows);
+    earthGlows(glows);
     R.bots.forEach(b => glows.push([b.x, b.y - 30, 60, b.mode === 'chase' ? 'rgba(255,80,80,.5)' : 'rgba(255,230,90,.45)']));
     spots.forEach(k => glows.push([PARTS[k].x, PARTS[k].y - 20, 90, 'rgba(216,242,106,.5)']));
   }
@@ -6083,9 +6912,12 @@ function render() {
   netLabels();
 
   drawActLabel(R.playing && !R.dialog && !R.fishing && nearestTarget());
-  if (R.playing) { tutArrow(); netEdgeMarkers(); }
+  if (R.playing) { tutArrow(); netEdgeMarkers(); earthArrow(); }
   drawLockdown();
-  if (R.caughtFlash > 0) { ctx.fillStyle = `rgba(255,255,255,${R.caughtFlash / 1.2})`; ctx.fillRect(0, 0, cam.w, cam.h); }
+  if (R.caughtFlash > 0) {   // the whole screen flashes white
+    ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+    ctx.fillStyle = `rgba(255,255,255,${R.caughtFlash / 1.2})`; ctx.fillRect(0, 0, cam.w, cam.h);
+  }
 }
 
 // what E will do here: a label above the thing (t.top: how high above it, if it's tall)
@@ -6107,14 +6939,15 @@ function hud() {
   const time = p < 0.55 ? 'Day' : p < 0.62 ? 'Dusk' : p < 0.94 ? 'Night' : 'Dawn';
   const ks = partsOn(P.id), parts = ks.filter(k => S.parts[k] === 'fixed').length;
   const goal = onKlank() ? klankStatus() : onBimble() ? bimbleStatus() : `${parts}/${ks.length}`;   // Klank has a mission, Bimble has badges
+  const held = onEarth() && carrying();
   // chips for the gadgets you switch on yourself
-  const gad = GADGETS.filter(g => S.owned[g.id] && g.key && !onBimble()).map(g => {
+  const gad = GADGETS.filter(g => S.owned[g.id] && g.key && !onBimble() && !(onEarth() && g.id === 'disguise')).map(g => {   // no disguise on Earth
     if (g.id === 'disguise') return `<span class="gad${disguised() ? ' on' : ''}">Disguise ${disguised() ? 'on' : R.t < R.disguiseBlownUntil ? 'fixing' : 'off'} (Q)</span>`;
     if (g.id === 'cloak') return `<span class="gad${cloaked() ? ' on' : R.t < R.cloakReady ? ' wait' : ''}">Cloak ${cloaked() ? 'on' : R.t < R.cloakReady ? Math.ceil(R.cloakReady - R.t) + 's' : 'ready'} (Space)</span>`;
     if (g.id === 'taser') return `<span class="gad${R.t < R.taserReady ? ' wait' : ''}">Taser ${R.t < R.taserReady ? Math.ceil(R.taserReady - R.t) + 's' : 'ready'} (R)</span>`;
     if (g.id === 'decoy') return `<span class="gad${R.decoy ? ' on' : R.t < R.decoyReady ? ' wait' : ''}">Decoy ${R.decoy ? 'out' : R.t < R.decoyReady ? Math.ceil(R.decoyReady - R.t) + 's' : 'ready'} (F)</span>`;
     return '';
-  }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '') + (S.stars[1] === 'have' ? '<span class="gad on">Portal star 1</span>' : '') +
+  }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '') + (held ? `<span class="gad on">Carrying: ${PARTS[held].name}</span>` : '') + (S.stars[1] === 'have' ? '<span class="gad on">Portal star 1</span>' : '') +
     (S.stars[2] === 'have' ? '<span class="gad on">Portal star 2</span>' : '') +
     (!mechOn() ? '' : mechFixing() ? `<span class="gad wait">Mech repairing ${mechClock()}</span>` : '<span class="gad on">Mech: extra life</span>');
   const online = !S.online || NET.status === 'off' ? '' : NET.status === 'error' ? 'off' : netOnline() ? String(NET.others.size + 1) : '...';
@@ -6124,12 +6957,12 @@ function hud() {
   $('sCoins').textContent = S.coins;
   $('sPouch').textContent = `${pouchUsed()}/${capacity()}`;
   $('sParts').textContent = goal;
-  $('sParts').dataset.label = ['Ship parts', 'Lantern shards', 'Mission', 'Badges'][P.id];
-  $('sParts').dataset.short = [' parts', ' shards', '', ' badges'][P.id];
-  $('sParts').title = ['Ship parts', 'Star Lantern shards', 'Your mission: switch off the Overbot', 'Bimble badges'][P.id];
+  $('sParts').dataset.label = ['Ship parts', 'Lantern shards', 'Mission', 'Badges', 'Returned'][P.id];
+  $('sParts').dataset.short = [' parts', ' shards', '', ' badges', ' home'][P.id];
+  $('sParts').title = ['Ship parts', 'Star Lantern shards', 'Your mission: switch off the Overbot', 'Bimble badges', 'Lost things you\'ve put back home'][P.id];
   $('sTime').textContent = time;
   $('gadgets').innerHTML = gad;
-  $('tDis').hidden = !S.owned.disguise; $('tCloak').hidden = !S.owned.cloak; $('tDecoy').hidden = !S.owned.decoy; $('tTaser').hidden = !S.owned.taser;
+  $('tDis').hidden = !S.owned.disguise || onEarth(); $('tCloak').hidden = !S.owned.cloak; $('tDecoy').hidden = !S.owned.decoy; $('tTaser').hidden = !S.owned.taser;
   $('sOnline').hidden = !online; $('sOnline').textContent = online;
   $('sOnline').title = online === 'off' ? 'Online play isn\'t working right now' : 'Bears playing on this planet, you included';
   $('tChat').hidden = !netOnline();
@@ -6158,8 +6991,11 @@ function play() {
   if (P.id === 1 && !S.talked.nimbo) toast('Find Nimbo the cloud-whale in Glim Camp, just north of the ship.', 5);
   else if (P.id === 1 && S.won && !S.stars[1]) toast('Nimbo has something magical for you in Glim Camp.', 5);
   else if (S.won && !S.seen3 && P.id !== 2) toast('Your ship\'s radio is picking up a call for help from planet Klank!', 5);
+  else if (klankDone() && !S.seen5 && P.id !== 2 && P.id !== 4) toast('Your ship\'s radio is picking up a faint beep-beep from a blue planet called Earth...', 5);
   if (P.id === 2 && !S.talked.sprocket) toast('Find Sprocket, the little cleaning robot, just north of your ship.', 5);
   else if (P.id === 2 && klankDone() && !S.stars[2]) toast('Sprocket has a present for you, just north of your ship.', 5);
+  if (onEarth() && !S.talked.bramble) toast('Find Bramble the badger, just north of your ship. Don\'t let any humans see you!', 5);
+  else if (onEarth() && carrying()) toast(`You're still carrying the ${PARTS[carrying()].name.toLowerCase()}. Follow the arrow to its home.`, 5);
   if (onBimble() && !S.talked.bumble) toast('Say hello to Bumble the bee, just to the right of your ship.', 5);
   else if (onBimble() && badges() === BIM_TEACH.length && !S.bimble.crown) toast('Bumble has a prize for you, just to the right of your ship!', 5);
 }

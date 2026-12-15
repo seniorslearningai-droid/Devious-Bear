@@ -1,6 +1,6 @@
 // Talking to friends. Zibbo: Zip's shop, Glorp's snack shack, Mossa's hints. Frozzle: Bix's gizmos,
 // Pobble's cocoa hut and Nimbo's Star Lantern. Klank: Sprocket (see 10-klank.js). Bimble's friendly
-// animals are in 10-bimble.js. Tik repairs the ship;
+// animals are in 10-bimble.js, and Earth's Bramble the badger in 10-earth.js. Tik repairs the ship;
 // once it works you fly it between planets.
 function openDialog(id) {
   R.dialog = id; R.fishing = null;
@@ -44,6 +44,7 @@ function renderDialog(extra) {
     ]);
   } else if (id === 'nimbo') nimboDialog(extra);
   else if (id === 'sprocket') sprocketDialog(extra);
+  else if (id === 'bramble') brambleDialog(extra);
   else if (id === 'bumble' || BIM[id]) bimbleDialog(id, extra);
   else if (id === 'tik') tikDialog(extra);
   else if (id === 'ship') shipDialog(extra);
@@ -121,7 +122,8 @@ function tikDialog(extra) {
       : 'Beep boop! The ship works! The radio hears a call for help from an icy planet called Frozzle. Climb into the ship whenever you\'re ready to fly there.')
     : `Beep! Repair report. ${list}. ${fixed.length + found.length < 3 ? 'Ask Mossa where to look.' : ''}`), opts);
 }
-// the fixed ship: fly to another planet. Klank's call for help only comes once the Star Lantern is lit
+// the fixed ship: fly to another planet. Klank's call for help only comes once the Star Lantern is lit,
+// and Earth's once the Overbot is switched off
 function shipDialog(extra) {
   const trips = [
     { label: 'Fly to Zibbo', sub: 'Visit Zip, Glorp, Mossa and Tik', buy: true, fn: () => travel(0) },
@@ -129,6 +131,8 @@ function shipDialog(extra) {
     S.won ? { label: 'Fly to planet Klank', sub: S.seen3 ? 'Back to the robot planet' : 'The robot planet, where Zap-bots are built. The hardest of all!', buy: true, fn: () => travel(2) }
       : { label: 'Planet Klank', sub: 'Light the Star Lantern on Frozzle first', off: true, fn: () => {} },
     { label: 'Fly to planet Bimble', sub: S.seen4 ? 'Back to the peaceful planet' : 'A peaceful planet with no Zap-bots, where friendly animals teach you tricks', buy: true, fn: () => travel(3) },
+    klankDone() ? { label: 'Fly to planet Earth', sub: S.seen5 ? 'Back to the countryside' : 'A blue planet where runaway robots hide. Don\'t let the humans see you!', buy: true, fn: () => travel(4) }
+      : { label: 'Planet Earth', sub: 'Switch off the Overbot on Klank first', off: true, fn: () => {} },
   ].filter((_, i) => i !== P.id);
   say(extra || 'The engine hums and the lights blink. Your ship is ready to fly. Where to?', trips);
 }
@@ -164,7 +168,13 @@ function travel(to) {
     showCard('Planet Bimble', 'Bzzz! You land in Bimble Meadow, a sunny picture-book world where you see everything from the side. There are no Zap-bots here, and no aliens: just friendly animals who love to teach. ' +
       `Run left and right, and ${touch() ? 'tap Jump' : 'press Space (or W)'} to jump. Five portals lead to five places, each with a friend who will teach you a trick and give you a challenge. ` +
       'Pass a challenge to win a badge. Bumble the bee is waiting for you, just to the right of your ship.', 'Let\'s go');
-  } else toast(['Whoosh! Back on cosy Zibbo.', 'Whoosh! Back on chilly Frozzle.', 'Whoosh! Back on clanky Klank. Sneak carefully!', 'Whoosh! Back on peaceful Bimble.'][to], 3);
+  } else if (to === 4 && !S.seen5) {
+    S.seen5 = true;
+    showCard('Planet Earth', 'You land in a quiet patch of countryside near a little village called Willowbrook. Humans live here, and they have never seen a bear from space. Don\'t let them spot you! ' +
+      'When a human looks at you, a ? fills up over their head. If it turns into a !, they\'ve seen a bear, and you have to run back to your ship. ' +
+      `Hide in bushes, cornfields and under willow trees (${touch() ? 'tap Sneak' : 'sneak with Shift'}), and watch out for the rebel robots who ran away from Klank: they hear your paws. Your alien disguise won\'t fool anyone here. ` +
+      'Find Bramble the badger, just north of your ship.', 'Let\'s go');
+  } else toast(['Whoosh! Back on cosy Zibbo.', 'Whoosh! Back on chilly Frozzle.', 'Whoosh! Back on clanky Klank. Sneak carefully!', 'Whoosh! Back on peaceful Bimble.', 'Whoosh! Back on Earth. Don\'t let the humans see you!'][to], 3);
   save();
 }
 // a big card over the game: the ship is fixed, a new planet, you won
