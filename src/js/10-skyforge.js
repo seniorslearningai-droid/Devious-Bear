@@ -3,10 +3,12 @@
 // direction across floating metal islands high above the clouds. Reach the forge at the far end and it
 // builds you a mech suit.
 //
-// Friends can play it together, and everyone in the Sky Forge sees everyone else. Big buttons make bridges
-// and open the gate for every bear, a lantern lit by one bear is a checkpoint for all of them, and you can
-// stand on a friend's head to reach a ledge too high to jump to. Alone, it can all be done too: a button
-// stays down for a few seconds after you step off it, so you can run for it.
+// Friends can play it together, and everyone in the Sky Forge sees everyone else, but each bear has its own
+// run: your own camera, your own star-bits (one a friend picks up is still there for you) and your own
+// lanterns to start again from. A Zap-bot bonked by anyone is broken for everyone, so it can't hurt your
+// friends. Working together helps but is never needed: big buttons make bridges and open the gate for every
+// bear, and you can stand on a friend's head to reach a high ledge. Alone, a button stays down for a few
+// seconds after you step off it, so you can run for it.
 //
 // The level is a grid of square columns (x across, z away from you, y up), built by sfLevel() below. The
 // camera always looks the same way, along z, and follows the bear. Platforms, Zap-bots and spinning arms
@@ -130,7 +132,7 @@ function sfLevel() {
     [0, 'Run with WASD or the arrow keys: here you can go in every direction! Jump with Space. Reach the forge at the far end.',
       'Use the stick to run in every direction and the Jump button to jump. Reach the forge at the far end.'],
     [9, 'Watch your shadow: it shows where you will land.'],
-    [25, 'Zap-bots! Jump on top of one to bonk it.'],
+    [25, 'Zap-bots! Jump on top of one to bonk it. A bonked bot stays broken, for your friends too.'],
     [38, 'Hop onto the golden platform. It carries you across.'],
     [47, 'Ride the golden lift up to the high ledge.'],
     [53, 'Step on the big button and a bridge appears for a few seconds. A friend can hold it down for you!'],
@@ -172,7 +174,7 @@ function sfEnter() {
   if (!SF.L) SF.L = sfLevel();
   const L = SF.L, st = L.start;
   L.bits.forEach(b => { b.got = false; });
-  L.bots.forEach(b => { b.pop = 0; });
+  L.bots.forEach(b => { b.dead = false; b.mine = false; });
   L.lamps.forEach((l, i) => { l.lit = i === 0; });
   L.plates.forEach(p => { p.until = 0; p.down = false; });
   sfMovers(sfNow());
@@ -395,9 +397,9 @@ function sfChecks(T) {
     sfBurst(b.x, b.y, b.z, ['#ffe36b', '#fff6c8'], b.big ? 12 : 6);
   }
   for (const b of L.bots) {
-    if (R.t < b.pop || Math.hypot(b.x - p.x, b.z - p.z) > 0.75 || p.y > b.y + 0.95 || p.y + SFP.h < b.y) continue;
-    if (p.vy < 0 && p.y > b.y + 0.4) {   // landed on top: bonk!
-      b.pop = R.t + 5; p.vy = SFP.stomp; p.bounced = true; p.cut = true; p.ground = false;
+    if (b.dead || Math.hypot(b.x - p.x, b.z - p.z) > 0.75 || p.y > b.y + 0.95 || p.y + SFP.h < b.y) continue;
+    if (p.vy < 0 && p.y > b.y + 0.4) {   // landed on top: bonk! It's broken for the rest of the run, and for your friends
+      b.dead = true; b.mine = true; p.vy = SFP.stomp; p.bounced = true; p.cut = true; p.ground = false;
       SF.got += 3; S.coins += 3;
       SF.pops.push({ x: b.x, y: b.y + 1.4, z: b.z, text: '+3', t: 1 });
       sfBurst(b.x, b.y + 0.5, b.z, ['#9fe6ff', '#ffffff', '#ffe65a'], 14);
@@ -409,16 +411,13 @@ function sfChecks(T) {
     const t = clamp((p.x - a.x) * cx + (p.z - a.z) * cz, -a.r, a.r);
     if (Math.hypot(a.x + cx * t - p.x, a.z + cz * t - p.z) < SFP.r + 0.25) sfHurt('Bonk! A spinning arm hit you.');
   }
-  // lanterns: lit when any bear goes past one, and a friend's checkpoint is yours too
-  let best = SF.check;
-  for (const o of SF.others.values()) if (o.check > best && o.check < L.lamps.length) best = o.check;
+  // lanterns: each bear lights its own as it goes past, and starts again from the last one it lit
   L.lamps.forEach((l, i) => {
-    if (l.lit && i <= SF.check) return;
-    const by = sfBears().find(b => b.z > l.z - 0.5 && Math.abs(b.y - l.y) < 3.5);
-    if (by && i > best) best = i;
-    if (by && !l.lit) { l.lit = true; SF.pops.push({ x: l.x, y: l.y + 2.7, z: l.z, text: by === p ? 'Checkpoint!' : by.name + ' lit it!', t: 1.4 }); sfBurst(l.x, l.y + 1.9, l.z, ['#ffe36b', '#fff'], 12); }
+    if (l.lit || p.z <= l.z - 0.5 || Math.abs(p.y - l.y) >= 3.5) return;
+    l.lit = true;
+    if (i > SF.check) SF.check = i;
+    SF.pops.push({ x: l.x, y: l.y + 2.7, z: l.z, text: 'Checkpoint!', t: 1.4 }); sfBurst(l.x, l.y + 1.9, l.z, ['#ffe36b', '#fff'], 12);
   });
-  if (best > SF.check) { SF.check = best; L.lamps.forEach((l, i) => { if (i <= best) l.lit = true; }); }
   const G = L.goal;
   if (!SF.done && Math.hypot(p.x - G.x, p.z - G.z) < 1.2 && p.y > G.y - 0.5 && p.y < G.y + 3) sfFinish();
   if (p.y < -7) sfHurt('Whoops! You fell into the clouds.', true);
@@ -482,11 +481,23 @@ function sfUpdate(dt) {
 
 // ---- playing together ----
 // Each bear in the Sky Forge has a record at players/s2: x and y are where it is on the ground (x, z here),
-// and the look says which way it faces, its fur, costume, its height and its checkpoint, like "r0mk;7.00;2".
+// and the look says which way it faces, its fur, costume, its height, its checkpoint and the Zap-bots it
+// has broken, like "r0mk;7.00;2;01" (it broke bots 0 and 1).
 function sfLook() {
   const p = SF.p, moving = p.ground && Math.hypot(p.vx, p.vz) > 0.5;
   return (p.dir < 0 ? 'l' : 'r') + (S.fur || 0) + (moving ? 'm' : '') + (p.ground ? '' : 'a') +
-    (COSTUMES.find(k => k.id === S.costume)?.flag || '') + (mechFixing() ? 'x' : '') + ';' + p.y.toFixed(2) + ';' + SF.check;
+    (COSTUMES.find(k => k.id === S.costume)?.flag || '') + (mechFixing() ? 'x' : '') + ';' + p.y.toFixed(2) + ';' + SF.check + ';' +
+    SF.L.bots.map((b, i) => b.mine ? i : '').join('');
+}
+// a friend broke a Zap-bot: it's broken here too, so it can't hurt you
+function sfBotsBroken(o, list) {
+  for (const c of String(list || '')) {
+    const b = SF.L.bots[+c];
+    if (!b || b.dead) continue;
+    b.dead = true;
+    SF.pops.push({ x: b.x, y: b.y + 1.4, z: b.z, text: o.name + ' bonked it!', t: 1.4 });
+    sfBurst(b.x, b.y + 0.5, b.z, ['#9fe6ff', '#ffffff', '#ffe65a'], 14);
+  }
 }
 function sfNetJoin() {
   if (!netOnline() || SFN.ref) return;
@@ -524,13 +535,14 @@ function sfNetRead(all) {
     const d = all[uid];
     if (uid === NET.uid || !d || typeof d.x !== 'number' || typeof d.y !== 'number') continue;
     if (typeof d.t === 'number' && now - d.t > 20000) continue;   // left without saying goodbye
-    const parts = String(d.look || '').split(';'), y = parseFloat(parts[1]), ck = parseInt(parts[2], 10);
+    const parts = String(d.look || '').split(';'), y = parseFloat(parts[1]);
     if (!Number.isFinite(y)) continue;
     seen.add(uid);
     let o = SF.others.get(uid);
     if (!o) SF.others.set(uid, o = { x: d.x, y, z: d.y, walk: 0, sayAt: 0, sayUntil: 0, mx: 0, my: 0, mz: 0 });
-    o.tx = d.x; o.ty = y; o.tz = d.y; o.flags = parts[0] || 'r0'; o.check = Number.isFinite(ck) ? ck : 0;
+    o.tx = d.x; o.ty = y; o.tz = d.y; o.flags = parts[0] || 'r0';
     o.name = String(d.name || 'Bear').slice(0, 16);
+    if (/^\d{1,9}$/.test(parts[3] || '')) sfBotsBroken(o, parts[3]);
     if (CHAT.includes(d.say) && d.sayAt !== o.sayAt) {
       o.sayAt = d.sayAt;
       const age = (now - d.sayAt) / 1000;
@@ -738,7 +750,7 @@ function sfThings(put) {
     }
     put(a.x, a.z, 2, a.y + 2, () => sfTurnedBox(a.x, a.z, 1.2, 1.2, a.y + 2, a.y + 2.35, ang, SF_MAT.arm));
   }
-  for (const b of L.bots) if (R.t >= b.pop) put(b.x, b.z, 3, b.y, () => sfBot(b));
+  for (const b of L.bots) if (!b.dead) put(b.x, b.z, 3, b.y, () => sfBot(b));
   for (const b of L.bits) if (!b.got) put(b.x, b.z, 3, b.y, () => sfBit(b));
   for (const f of L.fires) put(f.x - 0.5, f.z - 0.5, 2, f.y, () => sfFire(f));
   put(L.goal.x, L.goal.z, 3, L.goal.y, sfGoal);

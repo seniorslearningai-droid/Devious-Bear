@@ -37,12 +37,14 @@ Hover boots are a must for the escape (Zip sells them on Zibbo), and cloak fur, 
 Once the Overbot is asleep, Sprocket gives you Portal star 2. Set it down in the middle of the Rust Ruins (south-east Klank) and a portal opens to the Sky Forge: a real 3D platformer high above the clouds, where you run in every direction across floating metal islands. Reach the forge at the far end and it builds you a **mech suit**, a costume you can only get there. Put it on from the Menu, under Costume.
 
 - Run with WASD or the arrow keys (up runs away from you), and jump with Space, J, K or Z. Hold jump to jump higher. Watch your shadow to see where you'll land. On a phone, use the stick and the Jump button.
-- Golden platforms carry you, springs bounce you up a tall wall, spinning arms knock you off (jump over them), and you can jump on Zap-bots to bonk them. Lanterns are checkpoints.
+- Golden platforms carry you, springs bounce you up a tall wall, spinning arms knock you off (jump over them), and you can jump on Zap-bots to bonk them: a bonked Zap-bot stays broken until you leave. Lanterns are checkpoints.
 
-It's best with friends. Everyone in the Sky Forge sees everyone else, with names and quick chat (T). You don't need your own Portal star: when a friend's portal is open in the Rust Ruins, you can walk through it too.
+You can play it with friends, but you never have to. Everyone in the Sky Forge sees everyone else, with names and quick chat (T), and each bear has its own run, seen from its own camera. You don't need your own Portal star: when a friend's portal is open in the Rust Ruins, you can walk through it too.
 
-- **Buttons** are shared. A cyan button makes a bridge, and the gate near the end opens only while BOTH orange buttons are down: stand on one each. Alone, it still works: a button stays down for a few seconds after you step off, so press it and run.
-- **Lanterns** are shared: when one bear lights a lantern, it's everyone's checkpoint.
+- **Star-bits** are your own. One a friend picks up is still there for you, so you can both get it.
+- **Lanterns** are your own too: you light them as you go, and if you fall you go back to the last one *you* lit, never to where a friend has got to.
+- **Zap-bots** are shared: when anyone bonks one, it's broken for everyone, so it can't hurt a friend who comes along after.
+- **Buttons** help everyone. A cyan button makes a bridge, and the gate near the end opens only while BOTH orange buttons are down: stand on one each. Alone, it still works: a button stays down for a few seconds after you step off, so press it and run.
 - **Stand on a friend's head** to reach the copper ledge with the big star-bits. It's too high to jump to alone.
 
 The level is built in `sfLevel()` in `src/js/10-skyforge.js`. Platforms, Zap-bots and spinning arms move with the shared clock, so they're in the same place on every screen.
@@ -91,7 +93,7 @@ Everyone online shares one clock, so day and night come at the same time for all
 
 Each player keeps their own star-bits, gadgets and ship parts. To play alone, untick "Play online" on the title screen.
 
-Online play uses the Firebase project `devious-bear` (Anonymous sign-in and a Realtime Database). Only where each bear is, how it looks and what's in its pouch is shared, under `players/<planet>/<player>`, and a bear disappears when its player closes the game. Bears in the Sky Forge are under `players/s2/<player>` (`x` and `y` are where they are on the ground, and the look also holds their height and checkpoint), so they need no new rules. Trade offers and answers go under `offers/` and `answers/`. The shared world lives under `world/<planet>/`: one player's game (whoever got there first) moves the bots and aliens and writes them to `sim` a few times a second, and the others follow it; if that game stops (closed, in the menu or a hidden tab), another takes over within 2 seconds. Taken snacks go in `snacks`, alien alarms in `alarms` and Zap-bot catches in `zaps`. The database rules are in `database.rules.json`: paste them into Firebase console → Realtime Database → Rules whenever they change. Until the database has the rules that allow them, trading stays hidden and each player sees their own Zap-bots and snacks.
+Online play uses the Firebase project `devious-bear` (Anonymous sign-in and a Realtime Database). Only where each bear is, how it looks and what's in its pouch is shared, under `players/<planet>/<player>`, and a bear disappears when its player closes the game. Bears in the Sky Forge are under `players/s2/<player>` (`x` and `y` are where they are on the ground, and the look also holds their height, checkpoint and the Zap-bots they've broken), so they need no new rules. Trade offers and answers go under `offers/` and `answers/`. The shared world lives under `world/<planet>/`: one player's game (whoever got there first) moves the bots and aliens and writes them to `sim` a few times a second, and the others follow it; if that game stops (closed, in the menu or a hidden tab), another takes over within 2 seconds. Taken snacks go in `snacks`, alien alarms in `alarms` and Zap-bot catches in `zaps`. The database rules are in `database.rules.json`: paste them into Firebase console → Realtime Database → Rules whenever they change. Until the database has the rules that allow them, trading stays hidden and each player sees their own Zap-bots and snacks.
 
 ## Friends
 
