@@ -39,10 +39,12 @@ const FURS = [
   { name: 'Polar',    body: '#f2f0ea', belly: '#ffffff', feet: '#cfcac0', ear: '#f3c4c4', muzzle: '#e6e0d4' },
   { name: 'Moon',     body: '#6f7fa8', belly: '#a9b6d6', feet: '#525f85', ear: '#e3b0c8', muzzle: '#b9c4e0' },
 ];
-// costumes you can only earn, then put on from the menu. flag: how other players' games know you're wearing it
+// costumes you can only earn, then put on from the menu. flag: how other players' games know you're wearing it.
+// does: what it does while you wear it, if anything
 const COSTUMES = [
   { id: 'star', name: 'Starway cape', flag: 'k', how: 'Cross the Starway through portal 1 to earn it.' },
-  { id: 'mech', name: 'Mech suit', flag: 'M', how: 'Reach the Sky Forge through portal 2 to earn it.' },
+  { id: 'mech', name: 'Mech suit', flag: 'M', how: 'Reach the Sky Forge through portal 2 to earn it. It gives you an extra life.',
+    does: 'The Mech suit gives you an extra life: the next time you get caught or hurt, it takes the hit for you. Then it needs 2 minutes to repair.' },
 ];
 
 // gadgets: Zip sells the first seven on Zibbo, Bix sells the last four on Frozzle. Klank has no shop

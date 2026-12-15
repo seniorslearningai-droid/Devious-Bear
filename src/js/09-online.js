@@ -90,7 +90,7 @@ function lookOf() {
   const p = myPose();
   return (p.dir < 0 ? 'l' : 'r') + p.fur + (p.moving ? 'm' : '') + (p.sneak ? 's' : '') + (p.disguise ? 'd' : '') +
     (p.boots ? 'b' : '') + (p.jet ? 'j' : '') + (p.flying ? 'f' : '') + (p.shielded ? 'h' : '') + (hidden() ? 'c' : '') +
-    (COSTUMES.find(k => k.id === S.costume)?.flag || '') +   // the costume you're wearing
+    (COSTUMES.find(k => k.id === S.costume)?.flag || '') + (mechFixing() ? 'x' : '') +   // the costume you're wearing (x: mech suit repairing)
     (P.id === 2 && S.stars[2] === 'placed' ? 'p' : '') +      // p: your portal to the Sky Forge is open, so friends can use it
     (R.playing ? '' : 'z') + 'n' +   // z: on the title screen, so the bots leave you alone. n: shares the world
     (R.tase && R.t < R.tase.until ? 'T' + R.tase.i + '.' + R.tase.n : '');   // T: you just tased bot i (n: when)
@@ -156,7 +156,7 @@ function netTick(dt) {
     if (moving) o.walk += dt * (has('s') ? 6 : 11);
     o.pose = { dir: L[0] === 'l' ? -1 : 1, fur: +L[1] || 0, moving, walk: o.walk, sneak: has('s'), disguise: has('d'),
       boots: has('b'), jet: has('j'), flying: has('f'), shielded: has('h'), ghost: has('c'),
-      costume: (COSTUMES.find(k => has(k.flag)) || {}).id || '' };
+      costume: (COSTUMES.find(k => has(k.flag)) || {}).id || '', mechHurt: has('x') };
   }
 }
 
@@ -627,12 +627,18 @@ function whoSetup() {
     b.textContent = k.name;
     if (!got) { const s = document.createElement('small'); s.textContent = 'Locked'; b.append(s); b.title = k.how; b.setAttribute('aria-label', k.name + ', locked. ' + k.how); }
     b.setAttribute('aria-pressed', String((S.costume || '') === k.id));
-    b.addEventListener('click', () => { S.costume = k.id; [...cbox.children].forEach(c => c.setAttribute('aria-pressed', String(c === b))); whoBear(); });
+    b.addEventListener('click', () => { S.costume = k.id; [...cbox.children].forEach(c => c.setAttribute('aria-pressed', String(c === b))); whoBear(); cosInfo(); });
     cbox.append(b);
   });
-  const locked = COSTUMES.filter(k => !S.costumes[k.id]);
-  $('cosHow').textContent = locked.length ? locked.map(k => k.name + ': ' + k.how).join(' ') : 'You have every costume!';
+  cosInfo();
   whoBear();
+}
+// under the costumes: what the one you're wearing does, then how to earn the ones you haven't got
+function cosInfo() {
+  const on = COSTUMES.find(k => k.id === S.costume), out = [];
+  if (on && on.does) out.push(on.does + (mechOn() && S.mechHeal > 0 ? ` It's repairing now: ${mechClock()} to go.` : ''));
+  out.push(...COSTUMES.filter(k => !S.costumes[k.id]).map(k => k.name + ': ' + k.how));
+  $('cosHow').textContent = out.join(' ') || 'You have every costume!';
 }
 // your bear on the title card, so you can see the fur and costume you picked
 function whoBear() {

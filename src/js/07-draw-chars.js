@@ -2,7 +2,7 @@
 // pose: how a bear looks right now. Your own comes from the game; other players' come over the network.
 function myPose() {
   return { dir: R.dir, moving: R.moving, walk: R.walk, sneak: R.sneak, disguise: disguised(), fur: S.fur || 0, costume: S.costume || '',
-    boots: !!S.owned.boots, jet: !!S.owned.jet, flying: R.flying, shielded: R.shielded };
+    boots: !!S.owned.boots, jet: !!S.owned.jet, flying: R.flying, shielded: R.shielded, ...mechPose() };
 }
 function drawBear(c, x, y, opts = {}) {
   const p = opts.pose || myPose(), F = FURS[p.fur] || FURS[0], dir = p.dir;
@@ -47,16 +47,23 @@ function drawBear(c, x, y, opts = {}) {
   } else {
     c.fillStyle = '#2a1a12'; c.beginPath(); c.arc(10, -47, 2.4, 0, 7); c.fill();
   }
-  if (p.costume === 'mech') mechHelmet(c, t);
+  if (p.costume === 'mech') mechHelmet(c, p, t);
   if (p.shielded) { // heat shield bubble over the lava
     c.fillStyle = 'rgba(170,230,255,.28)'; c.strokeStyle = 'rgba(220,245,255,.9)'; c.lineWidth = 2.5;
     c.beginPath(); c.ellipse(2, -30, 34, 40, 0, 0, 7); c.fill(); c.stroke();
+  }
+  if (p.costume === 'mech' && p.mechHit < 0.8) {   // the suit just took a hit: a ring of energy bursts out
+    const k = p.mechHit / 0.8;
+    c.strokeStyle = `rgba(127,245,255,${1 - k})`; c.lineWidth = 1 + 4 * (1 - k);
+    c.beginPath(); c.ellipse(2, -30, 26 + k * 40, 32 + k * 44, 0, 0, 7); c.stroke();
   }
   c.restore();
 }
 
 // the mech suit: shiny steel armour with a glowing core, a big robot arm, thruster vents and a glass helmet
-// with an antenna. Only earned by reaching the Sky Forge through portal 2. It doesn't do anything: it just looks great.
+// with an antenna. Only earned by reaching the Sky Forge through portal 2. It's an extra life: ready, the core glows
+// blue and the antenna green. In repair mode (p.mechHurt) the core blinks red, the arm sparks, the pack smokes
+// and the helmet glass is cracked.
 function mechBoots(c, step) {
   for (const fx of [-8 + step, 8 - step]) {
     c.fillStyle = '#6c7a96'; rrect(c, fx - 8, -9, 16, 11, 4); c.fill();
@@ -68,6 +75,14 @@ function mechPack(c, p, t) {
   c.fillStyle = '#56627e'; rrect(c, -29, -44, 14, 30, 5); c.fill();
   c.fillStyle = '#ffd34a'; c.fillRect(-27, -38, 10, 3);
   c.fillStyle = '#3c4660'; rrect(c, -27, -16, 5, 6, 2); c.fill(); rrect(c, -21, -16, 5, 6, 2); c.fill();
+  if (p.mechHurt) {   // repair mode: no flames, just puffs of smoke
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 0.7 + i / 3) % 1;
+      c.fillStyle = `rgba(120,124,140,${0.55 * (1 - k)})`;
+      c.beginPath(); c.arc(-22 - k * 6, -46 - k * 26, 3 + k * 6, 0, 7); c.fill();
+    }
+    return;
+  }
   const f = p.moving ? 7 + Math.sin(t * 30) * 2 : 3 + Math.sin(t * 8);   // little blue thruster flames
   c.fillStyle = 'rgba(111,245,232,.85)';
   for (const vx of [-24.5, -18.5]) { c.beginPath(); c.moveTo(vx - 2.5, -10); c.lineTo(vx, -10 + f); c.lineTo(vx + 2.5, -10); c.fill(); }
@@ -77,7 +92,14 @@ function mechArmour(c, p, t) {
   c.strokeStyle = '#6c7a96'; c.lineWidth = 2; c.stroke();
   c.fillStyle = '#8d9ab3'; rrect(c, -13, -13, 29, 6, 3); c.fill();   // a belt
   c.fillStyle = '#123f3e'; c.beginPath(); c.arc(5, -23, 6, 0, 7); c.fill();   // the core, softly glowing
-  c.fillStyle = `rgba(111,245,232,${0.7 + 0.3 * Math.sin(t * 4)})`; c.beginPath(); c.arc(5, -23, 4, 0, 7); c.fill();
+  const redOn = p.mechHurt && Math.sin(t * 9) > 0;
+  if (redOn) { c.fillStyle = 'rgba(255,70,70,.35)'; c.beginPath(); c.arc(5, -23, 10, 0, 7); c.fill(); }   // a red warning glow
+  c.fillStyle = p.mechHurt ? (redOn ? '#ff4f4f' : '#7a2430') : `rgba(111,245,232,${0.7 + 0.3 * Math.sin(t * 4)})`;
+  c.beginPath(); c.arc(5, -23, 4, 0, 7); c.fill();
+  if (p.mechHurt) {   // a crack across the chest plate
+    c.strokeStyle = '#4a5570'; c.lineWidth = 1.6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(14, -33); c.lineTo(10.5, -29); c.lineTo(14, -26); c.lineTo(11.5, -20); c.stroke();
+  }
   c.fillStyle = '#ffd34a';
   [[-9, -31], [12, -31], [-9, -16], [12, -16]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill(); });
   // the robot arm, swinging as you walk
@@ -91,15 +113,25 @@ function mechArmour(c, p, t) {
   c.fillStyle = '#56627e'; c.beginPath(); c.arc(0, 14, 5.5, 0, 7); c.fill();   // fist
   c.fillStyle = '#ffd34a'; c.fillRect(-4, 10.5, 8, 2);
   c.restore();
+  if (p.mechHurt && Math.sin(t * 11) + Math.sin(t * 17) > 1.1) {   // sparks fizzing at the shoulder
+    c.strokeStyle = '#ffe65a'; c.lineWidth = 1.6; c.lineCap = 'round';
+    for (let i = 0; i < 4; i++) { const a = i * 1.7 + t * 23; c.beginPath(); c.moveTo(-2, -32); c.lineTo(-2 + Math.cos(a) * 10, -32 + Math.sin(a) * 10); c.stroke(); }
+  }
 }
-function mechHelmet(c, t) {
+function mechHelmet(c, p, t) {
   c.fillStyle = '#6c7a96'; rrect(c, -10, -34, 32, 6, 3); c.fill();   // the collar
   c.fillStyle = 'rgba(170,230,255,.25)'; c.strokeStyle = '#dff6ff'; c.lineWidth = 2.5;
   c.beginPath(); c.arc(6, -47, 22, 0, 7); c.fill(); c.stroke();
   c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3; c.lineCap = 'round';
   c.beginPath(); c.arc(6, -47, 17, -2.7, -2.0); c.stroke();
+  if (p.mechHurt) {   // cracked glass
+    c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(22, -60); c.lineTo(16, -53); c.lineTo(19, -49); c.lineTo(13, -43); c.moveTo(16, -53); c.lineTo(10, -56); c.stroke();
+  }
   c.strokeStyle = '#6c7a96'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-6, -66); c.lineTo(-11, -77); c.stroke();
-  c.fillStyle = Math.sin(t * 5) > 0 ? '#ff5c5c' : '#ffb0b0'; c.beginPath(); c.arc(-11, -78, 3.2, 0, 7); c.fill();   // a blinking light
+  // the antenna light: slow green while the extra life is ready, fast red while the suit repairs itself
+  c.fillStyle = p.mechHurt ? (Math.sin(t * 12) > 0 ? '#ff4040' : '#ffb0b0') : (Math.sin(t * 3) > 0 ? '#4dff8f' : '#c8ffd9');
+  c.beginPath(); c.arc(-11, -78, 3.2, 0, 7); c.fill();
 }
 
 // the Starway cape: midnight blue with twinkling gold stars, swishing out behind you as you walk,

@@ -178,7 +178,7 @@ function sfEnter() {
   sfMovers(sfNow());
   Object.assign(SF, {
     on: true, t: 0, clock: 0, got: 0, falls: 0, flash: 0.9, done: false, endT: 0, touchJump: false, lastT: null,
-    parts: [], pops: [], hintsSeen: new Set(), hint: null, check: 0, result: null, inside: new Set(),
+    parts: [], pops: [], hintsSeen: new Set(), hint: null, check: 0, result: null, inside: new Set(), safe: { ...st },
     p: { x: st.x, y: st.y, z: st.z, vx: 0, vy: 0, vz: 0, dir: 1, ground: true, on: null, coyote: 0, buffer: 0, walk: 0, inv: 0, cut: true, bounced: false },
   });
   SF.others.clear();
@@ -217,7 +217,8 @@ function sfEnded() {
   sfLeave(true);
   showCard('You reached the Sky Forge!',
     `You ran, jumped and bounced all the way to the forge in ${swTime(SF.clock)}.${times} ${got}${first ? ', and the forge gave you 150 more for getting there the first time' : ''}. ` +
-    (mech ? 'Then the forge roared, sparks flew everywhere, and out came a gleaming Mech suit, just your size! Put it on from the Menu, under Costume. ' : '') +
+    (mech ? 'Then the forge roared, sparks flew everywhere, and out came a gleaming Mech suit, just your size! While you wear it, you have an extra life: ' +
+      'the next time you get caught or hurt, the suit takes the hit, then it needs 2 minutes to repair. Put it on from the Menu, under Costume. ' : '') +
     'The portal sets you down in the Rust Ruins. Step through again any time, and bring a friend!', 'Back to Klank');
 }
 
@@ -367,6 +368,9 @@ function sfStep(h, T) {
   }
   const sp = Math.hypot(p.vx, p.vz);
   if (sp > 0.5 && p.ground) p.walk += h * sp * 1.6;
+  // the last spot of solid ground under you that won't move or vanish: where the mech suit's rockets take you
+  const cx = Math.floor(p.x), cz = Math.floor(p.z);
+  if (p.ground && !p.on && !L.doorAt.has(cz * SF_W + cx) && L.H[cz] && L.H[cz][cx] === p.y) SF.safe = { x: p.x, y: p.y, z: p.z };
   p.inv -= h;
 }
 
@@ -403,7 +407,7 @@ function sfChecks(T) {
     if (p.y > a.y + 0.85 || p.y + SFP.h < a.y + 0.2) continue;
     const ang = sfArmAngle(a, T), cx = Math.cos(ang), cz = Math.sin(ang);
     const t = clamp((p.x - a.x) * cx + (p.z - a.z) * cz, -a.r, a.r);
-    if (Math.hypot(a.x + cx * t - p.x, a.z + cz * t - p.z) < SFP.r + 0.25) sfHurt('Bonk! A spinning arm knocked you off.');
+    if (Math.hypot(a.x + cx * t - p.x, a.z + cz * t - p.z) < SFP.r + 0.25) sfHurt('Bonk! A spinning arm hit you.');
   }
   // lanterns: lit when any bear goes past one, and a friend's checkpoint is yours too
   let best = SF.check;
@@ -417,16 +421,23 @@ function sfChecks(T) {
   if (best > SF.check) { SF.check = best; L.lamps.forEach((l, i) => { if (i <= best) l.lit = true; }); }
   const G = L.goal;
   if (!SF.done && Math.hypot(p.x - G.x, p.z - G.z) < 1.2 && p.y > G.y - 0.5 && p.y < G.y + 3) sfFinish();
-  if (p.y < -7) sfHurt('Whoops! You fell into the clouds.');
+  if (p.y < -7) sfHurt('Whoops! You fell into the clouds.', true);
   // tips, the first time you get somewhere
   for (const [z, text, touch] of L.hints) if (p.z >= z && !SF.hintsSeen.has(z)) {
     SF.hintsSeen.add(z);
     SF.hint = { text: touch && matchMedia('(pointer:coarse)').matches ? touch : text, t: z ? 5 : 7 };
   }
 }
-function sfHurt(msg) {
+// fall: you fell off, so the mech suit (if it saves you) puts you back where you last stood
+function sfHurt(msg, fall) {
   const p = SF.p, l = SF.L.lamps[SF.check];
   if (p.inv > 0 || SF.done) return;
+  if (mechSave()) {
+    if (fall) { Object.assign(p, { ...SF.safe, vx: 0, vy: 0, vz: 0, on: null, ground: true }); SFC.gy = p.y; sfCamera(0, true); }
+    p.inv = 2;
+    sfBurst(p.x, p.y + 0.7, p.z, ['#7ff5ff', '#ffffff', '#ffd34a'], 16);
+    return toast(msg + mechSavedText(fall), 3);
+  }
   SF.flash = 0.6; SF.falls++;
   Object.assign(p, { x: l.x, y: l.y, z: l.z - 0.9, vx: 0, vy: 0, vz: 0, inv: 1.3, on: null, ground: true, dir: 1 });
   SFC.gy = l.y; sfCamera(0, true);
@@ -475,7 +486,7 @@ function sfUpdate(dt) {
 function sfLook() {
   const p = SF.p, moving = p.ground && Math.hypot(p.vx, p.vz) > 0.5;
   return (p.dir < 0 ? 'l' : 'r') + (S.fur || 0) + (moving ? 'm' : '') + (p.ground ? '' : 'a') +
-    (COSTUMES.find(k => k.id === S.costume)?.flag || '') + ';' + p.y.toFixed(2) + ';' + SF.check;
+    (COSTUMES.find(k => k.id === S.costume)?.flag || '') + (mechFixing() ? 'x' : '') + ';' + p.y.toFixed(2) + ';' + SF.check;
 }
 function sfNetJoin() {
   if (!netOnline() || SFN.ref) return;
@@ -540,7 +551,7 @@ function sfOthersTick(dt) {
     if (moving) o.walk += dt * 11;
     o.pose = { dir: f[0] === 'l' ? -1 : 1, fur: +f[1] || 0, moving, walk: o.walk, sneak: false, disguise: false,
       boots: false, jet: false, flying: false, shielded: false, air: f.includes('a'),
-      costume: (COSTUMES.find(c => f.slice(2).includes(c.flag)) || {}).id || '' };
+      costume: (COSTUMES.find(c => f.slice(2).includes(c.flag)) || {}).id || '', mechHurt: f.slice(2).includes('x') };
   }
 }
 
@@ -740,7 +751,7 @@ function sfThings(put) {
   put(p.x, p.z, 4, p.y + 0.01, () => {
     if (p.inv > 0 && Math.sin(R.t * 30) > 0) ctx.globalAlpha = 0.45;
     const pose = { dir: p.dir, moving: p.ground && Math.hypot(p.vx, p.vz) > 0.5, walk: p.walk, sneak: false, disguise: false,
-      fur: S.fur || 0, costume: S.costume || '', boots: false, jet: false, flying: false, shielded: false };
+      fur: S.fur || 0, costume: S.costume || '', boots: false, jet: false, flying: false, shielded: false, ...mechPose() };
     sfBearAt(p.x, p.y, p.z, pose, p.ground ? 1 : p.vy > 0 ? 0.93 : 1.03, SF.done ? clamp(SF.endT / 1.6, 0.05, 1) : 1);
     ctx.globalAlpha = 1;
   });
@@ -882,8 +893,8 @@ function sfLabel(x, y, z, name, me, say) {
 function sfHud() {
   const W2 = cam.w, H2 = cam.h, touch = matchMedia('(pointer:coarse)').matches;
   ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
-  const friends = SF.others.size;
-  ctx.fillStyle = 'rgba(40,24,80,.78)'; rrect(ctx, 12, 12, 196, friends ? 84 : 62, 14); ctx.fill();
+  const friends = SF.others.size, boxH = 62 + (friends ? 22 : 0) + (mechOn() ? 22 : 0);
+  ctx.fillStyle = 'rgba(40,24,80,.78)'; rrect(ctx, 12, 12, 196, boxH, 14); ctx.fill();
   ctx.textAlign = 'left'; ctx.fillStyle = '#ffe0c2'; ctx.font = '400 17px "Lilita One", Nunito, sans-serif';
   ctx.fillText('The Sky Forge', 24, 35);
   starShape(ctx, 32, 55, 8, '#ffe36b', '#c7901c');
@@ -894,6 +905,7 @@ function sfHud() {
   ctx.fillStyle = 'rgba(255,255,255,.18)'; rrect(ctx, 140, 54, 56, 6, 3); ctx.fill();
   ctx.fillStyle = '#ff9b4a'; rrect(ctx, 140, 54, 56 * prog, 6, 3); ctx.fill();
   if (friends) { ctx.font = '800 13px Nunito, sans-serif'; ctx.fillStyle = '#d8f26a'; ctx.fillText(`${friends + 1} bears here`, 24, 84); }
+  mechHudLine(friends ? 106 : 84);
   if (!touch) {
     const keysText = 'Esc: leave the Sky Forge' + (netOnline() ? '   T: chat' : '');
     ctx.textAlign = 'right'; ctx.font = '700 13px Nunito, sans-serif'; ctx.lineJoin = 'round';
@@ -904,7 +916,7 @@ function sfHud() {
     const a = clamp(SF.hint.t * 2, 0, 1), maxW = Math.min(W2 - 32, 560);
     ctx.globalAlpha = a; ctx.font = '700 15px Nunito, sans-serif'; ctx.textAlign = 'center';
     const lines = swWrap(SF.hint.text, maxW - 36), bh = lines.length * 21 + 18;
-    const y = touch ? (friends ? 106 : 84) + bh / 2 : H2 - 46;   // on a phone: just under the box at the top
+    const y = touch ? 22 + boxH + bh / 2 : H2 - 46;   // on a phone: just under the box at the top
     ctx.fillStyle = 'rgba(40,24,80,.85)'; rrect(ctx, W2 / 2 - maxW / 2, y - bh / 2, maxW, bh, 14); ctx.fill();
     ctx.fillStyle = '#fff7ea'; lines.forEach((l, i) => ctx.fillText(l, W2 / 2, y - bh / 2 + 24 + i * 21));
     ctx.globalAlpha = 1;

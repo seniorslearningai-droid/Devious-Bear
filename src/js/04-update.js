@@ -156,8 +156,45 @@ function alarm(msg) {
   if (disguised()) { R.disguise = false; R.disguiseBlownUntil = R.t + 15; msg += ' Your disguise fell off!'; }
   toast(msg, 3);
 }
+// ---- the mech suit's extra life ----
+// While you wear the mech suit, the next thing that would catch or hurt you hits the suit instead.
+// Then the suit is in repair mode (a red core, sparks and smoke) until it heals, MECH_HEAL seconds of play later.
+const MECH_HEAL = 120;
+const mechOn = () => S.costume === 'mech';
+const mechReady = () => mechOn() && !(S.mechHeal > 0);
+const mechFixing = () => mechOn() && S.mechHeal > 0;
+const mechPose = () => ({ mechHurt: mechFixing(), mechHit: R.t - R.mechHit });
+const mechClock = () => swTime(Math.ceil(S.mechHeal));
+// something is about to catch you: if the extra life is ready, the suit takes the hit (true)
+function mechSave() {
+  if (!mechReady()) return false;
+  S.mechHeal = MECH_HEAL; R.mechHit = R.t;
+  save();
+  return true;
+}
+const mechSavedText = fall => (fall ? ' Your mech suit\'s rockets flew you back up!' : ' Your mech suit took the hit!') +
+  ` It needs ${Math.round(MECH_HEAL / 60)} minutes to repair.`;
+function mechTick(dt) {
+  if (!(S.mechHeal > 0)) return;
+  S.mechHeal = Math.max(0, S.mechHeal - dt);
+  if (S.mechHeal) return;
+  save();
+  if (mechOn()) toast('Your mech suit is repaired: you have an extra life again!', 3.5);
+}
+
 // msg: what zapped you, if it wasn't a Zap-bot (a laser on Klank)
 function caught(msg) {
+  if (R.t < R.mechSafe) return;   // the mech suit just took a hit for you: a moment to get away
+  if (mechSave()) {
+    R.mechSafe = R.t + 3;
+    // nothing else changes: you keep your pouch, and a Klank hack goes on. The jolt knocks out the Zap-bot
+    // that got you for a few seconds, and any others chasing you lose you, so you can get away
+    const near = R.bots.filter(b => b.mode !== 'stun' && dist(b.x, b.y, S.x, S.y) < 140).sort((a, b) => dist(a.x, a.y, S.x, S.y) - dist(b.x, b.y, S.x, S.y))[0];
+    if (near) stun(near);
+    R.bots.forEach(b => { if (b.mode === 'chase' && (!shared() || b.target === myId())) { b.mode = 'return'; b.leg = nearestLeg(b); b.target = ''; } });
+    toast((msg ? 'Bzzt! A laser hit you.' : 'Zap! A Zap-bot got you.') + mechSavedText() + (near ? ' The jolt knocked the Zap-bot out for a moment: run!' : ''), 5);
+    return;
+  }
   const lost = S.pouch.length, klank = klankCaught();
   S.pouch = []; S.x = P.spawn.x; S.y = P.spawn.y; R.fishing = null;
   if (!shared()) R.bots.forEach(b => { b.mode = 'patrol'; b.x = b.route[0][0]; b.y = b.route[0][1]; b.leg = 1; });

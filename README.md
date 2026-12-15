@@ -22,7 +22,7 @@ Hover boots are a must for the escape (Zip sells them on Zibbo), and cloak fur, 
 
 ## The Sky Forge
 
-Once the Overbot is asleep, Sprocket gives you Portal star 2. Set it down in the middle of the Rust Ruins (south-east Klank) and a portal opens to the Sky Forge: a real 3D platformer high above the clouds, where you run in every direction across floating metal islands. Reach the forge at the far end and it builds you a **mech suit**, a costume you can only get there (it doesn't do anything, it just looks great). Put it on from the Menu, under Costume.
+Once the Overbot is asleep, Sprocket gives you Portal star 2. Set it down in the middle of the Rust Ruins (south-east Klank) and a portal opens to the Sky Forge: a real 3D platformer high above the clouds, where you run in every direction across floating metal islands. Reach the forge at the far end and it builds you a **mech suit**, a costume you can only get there. Put it on from the Menu, under Costume.
 
 - Run with WASD or the arrow keys (up runs away from you), and jump with Space, J, K or Z. Hold jump to jump higher. Watch your shadow to see where you'll land. On a phone, use the stick and the Jump button.
 - Golden platforms carry you, springs bounce you up a tall wall, spinning arms knock you off (jump over them), and you can jump on Zap-bots to bonk them. Lanterns are checkpoints.
@@ -34,6 +34,15 @@ It's best with friends. Everyone in the Sky Forge sees everyone else, with names
 - **Stand on a friend's head** to reach the copper ledge with the big star-bits. It's too high to jump to alone.
 
 The level is built in `sfLevel()` in `src/js/10-skyforge.js`. Platforms, Zap-bots and spinning arms move with the shared clock, so they're in the same place on every screen.
+
+## The mech suit
+
+While you wear the mech suit, you have an **extra life**. The next time something would catch or hurt you, the suit takes the hit instead:
+
+- On a planet, a Zap-bot or a laser doesn't send you back to your ship. You keep your pouch, a Klank hack or escape carries on, and the jolt knocks out the Zap-bot that got you for a few seconds so you can run.
+- On the Starway or in the Sky Forge, you don't go back to the last lantern. If you fell, the suit's rockets fly you back to where you last stood.
+
+Then the suit is in **repair mode** for 2 minutes of play: the core blinks red, the helmet glass is cracked, sparks fizz at the shoulder and the backpack smokes. The top of the screen counts down ("Mech repairing 1:24"), and when it reaches zero you have your extra life again. While it repairs, getting caught works as usual. Other players see your suit in repair mode too.
 
 ## The Starway
 

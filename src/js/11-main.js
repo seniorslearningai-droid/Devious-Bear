@@ -36,7 +36,7 @@ function render() {
   FRIENDS.forEach(f => add(f.y, f.x, () => { shadow(f.x, f.y, 18, 6); drawFriend(ctx, f.id, f.x, f.y); }));
   R.bots.forEach(b => add(b.y + 1, b.x, () => drawBot(b)));
   netAddBears(add);
-  const alpha = cloaked() ? 0.28 + Math.sin(R.t * 12) * 0.06 : hidden() ? 0.55 : 1;
+  const alpha = cloaked() ? 0.28 + Math.sin(R.t * 12) * 0.06 : hidden() ? 0.55 : R.t < R.mechSafe && Math.sin(R.t * 30) > 0 ? 0.45 : 1;
   add(S.y, S.x, () => drawBear(ctx, S.x, S.y, { alpha }));
   list.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
   drawTaseFx();
@@ -114,7 +114,8 @@ function hud() {
     if (g.id === 'decoy') return `<span class="gad${R.decoy ? ' on' : R.t < R.decoyReady ? ' wait' : ''}">Decoy ${R.decoy ? 'out' : R.t < R.decoyReady ? Math.ceil(R.decoyReady - R.t) + 's' : 'ready'} (F)</span>`;
     return '';
   }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '') + (S.stars[1] === 'have' ? '<span class="gad on">Portal star 1</span>' : '') +
-    (S.stars[2] === 'have' ? '<span class="gad on">Portal star 2</span>' : '');
+    (S.stars[2] === 'have' ? '<span class="gad on">Portal star 2</span>' : '') +
+    (!mechOn() ? '' : mechFixing() ? `<span class="gad wait">Mech repairing ${mechClock()}</span>` : '<span class="gad on">Mech: extra life</span>');
   const online = !S.online || NET.status === 'off' ? '' : NET.status === 'error' ? 'off' : netOnline() ? String(NET.others.size + 1) : '...';
   const key = [S.coins, pouchUsed(), capacity(), P.id, goal, time, gad, online].join('|');
   if (key === lastHud) return;
@@ -137,6 +138,7 @@ function hud() {
 let last = performance.now(), saveTick = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (SW.on || SF.on || R.playing) mechTick(dt);   // the mech suit repairs itself while you play
   if (SW.on) swUpdate(dt);   // through the portal, on the Starway
   else if (SF.on) sfUpdate(dt);   // through portal 2, in the Sky Forge
   else if (R.playing) {

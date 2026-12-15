@@ -12,12 +12,13 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 // stars: portal stars ('have' or 'placed'). starway: each Starway level you've crossed, and your best time
 // costumes: the costumes you've earned. costume: the one you're wearing ('' for none)
 // seen3: been to Klank. klank: { done } once you've switched off the Overbot
+// mechHeal: seconds until the mech suit's extra life is repaired (0: ready)
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
   parts: Object.fromEntries(Object.keys(PARTS).map(k => [k, 'lost'])),   // lost, found, fixed
   x: 470, y: 1880, time: 60, shipFixed: false, talked: {}, tut: null,
   planet: 0, seen2: false, won: false, name: '', fur: 0, online: true, offer: null, stars: {}, starway: {},
-  costumes: {}, costume: '', seen3: false, klank: {},
+  costumes: {}, costume: '', seen3: false, klank: {}, mechHeal: 0,
 });
 let S = fresh();
 
@@ -48,7 +49,7 @@ window.claude?.hot?.snapshot?.(() => S);
 const R = {
   t: 0, dir: 1, walk: 0, moving: false, sneak: false, sneakToggle: false,
   disguise: false, disguiseBlownUntil: 0, cloakUntil: 0, cloakReady: 0,
-  fishing: null, dialog: null, caughtFlash: 0, flying: false, shielded: false, playing: false,
+  fishing: null, dialog: null, caughtFlash: 0, mechSafe: 0, mechHit: -9, flying: false, shielded: false, playing: false,
   decoy: null, decoyReady: 0, taserReady: 0, tase: null, zapFx: null, riverHintAt: 0, chatOpen: false, trade: null,
   bots: [], walkers: [], picnics: [], stalls: [], crystals: [], trees: [], rocks: [],
 };

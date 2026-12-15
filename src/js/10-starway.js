@@ -159,7 +159,7 @@ function swEnter(n) {
     G.rows.push(row);
   });
   Object.assign(SW, {
-    on: true, n, L, G, bits, bots, lamps, spikes, shrooms, start, goal, check: { ...start },
+    on: true, n, L, G, bits, bots, lamps, spikes, shrooms, start, goal, check: { ...start }, safe: { ...start },
     movers: (L.movers || []).map(m => ({ ...m, x0: m.x, y0: m.y, mx: 0, my: 0 })),
     cracks: new Map(), parts: [], pops: [], hintsSeen: new Set(), hint: null,
     t: 0, clock: 0, got: 0, falls: 0, flash: 0.9, done: false, endT: 0, touchJump: false,
@@ -296,6 +296,7 @@ function swStep(h) {
     }
   }
   if (Math.abs(p.vx) > 0.5 && p.ground) p.walk += h * Math.abs(p.vx) * 1.6;
+  if (p.ground && p.on && p.on.c !== 'm' && p.on.c !== '~') SW.safe = { x: p.x, y: p.y };   // solid ground that stays put
   p.inv -= h;
   // Zap-bots roll along and turn around at walls and edges
   for (const b of SW.bots) {
@@ -330,16 +331,23 @@ function swChecks() {
     swBurst(l.x + 0.5, l.y + 1.8, ['#ffe36b', '#fff'], 12);
   }
   if (SW.goal && !SW.done && dist(p.x, cy, SW.goal.x, SW.goal.y + 1.55) < 1.1) swFinish();
-  if (p.y < -6) swHurt('Whoops! You fell off the Starway.');
+  if (p.y < -6) swHurt('Whoops! You fell off the Starway.', true);
   // tips, the first time you get somewhere
   for (const [x, text, touch] of SW.L.hints) if (p.x >= x && !SW.hintsSeen.has(x)) {
     SW.hintsSeen.add(x);
     SW.hint = { text: touch && matchMedia('(pointer:coarse)').matches ? touch : text, t: x ? 4.5 : 7 };
   }
 }
-function swHurt(msg) {
+// fall: you fell off, so the mech suit (if it saves you) puts you back where you last stood
+function swHurt(msg, fall) {
   const p = SW.p;
   if (p.inv > 0 || SW.done) return;
+  if (mechSave()) {
+    if (fall) Object.assign(p, { x: SW.safe.x, y: SW.safe.y, vx: 0, vy: 0, on: null, ground: true });
+    p.inv = 2;
+    swBurst(p.x, p.y + 0.6, ['#7ff5ff', '#ffffff', '#ffd34a'], 16);
+    return toast(msg + mechSavedText(fall), 3);
+  }
   SW.flash = 0.6; SW.falls++;
   Object.assign(p, { x: SW.check.x, y: SW.check.y, vx: 0, vy: 0, inv: 1.3, on: null, ground: true, dir: 1 });
   toast(msg + ' Back to the last lantern.', 2.5);
@@ -575,7 +583,7 @@ function swBear() {
   if (!p.ground) ctx.scale(p.vy > 0 ? 0.93 : 1.03, p.vy > 0 ? 1.08 : 0.97);
   ctx.scale(k, k);
   drawBear(ctx, 0, 0, { noShadow: true, pose: { dir: p.dir, moving: p.ground && Math.abs(p.vx) > 0.5, walk: p.walk, sneak: false, disguise: false,
-    fur: S.fur || 0, costume: S.costume || '', boots: false, jet: false, flying: false, shielded: false } });
+    fur: S.fur || 0, costume: S.costume || '', boots: false, jet: false, flying: false, shielded: false, ...mechPose() } });
   ctx.restore(); ctx.globalAlpha = 1;
 }
 function swBot(b) {
@@ -653,9 +661,11 @@ function swHud() {
   const W2 = cam.w, H2 = cam.h, touch = matchMedia('(pointer:coarse)').matches;
   ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
   // what you've done so far, and how far along you are
-  ctx.fillStyle = 'rgba(20,14,56,.78)'; rrect(ctx, 12, 12, 196, 62, 14); ctx.fill();
+  const boxH = mechOn() ? 84 : 62;
+  ctx.fillStyle = 'rgba(20,14,56,.78)'; rrect(ctx, 12, 12, 196, boxH, 14); ctx.fill();
   ctx.textAlign = 'left'; ctx.fillStyle = '#e4dbff'; ctx.font = '400 17px "Lilita One", Nunito, sans-serif';
   ctx.fillText(SW.L.name, 24, 35);
+  mechHudLine(84);
   starShape(ctx, 32, 55, 8, '#ffe36b', '#c7901c');
   ctx.font = '800 15px Nunito, sans-serif'; ctx.fillStyle = '#fff7ea';
   ctx.fillText(String(SW.got), 46, 61);
@@ -666,13 +676,21 @@ function swHud() {
   if (!touch) { ctx.textAlign = 'right'; ctx.font = '700 13px Nunito, sans-serif'; ctx.fillStyle = 'rgba(228,219,255,.75)'; ctx.fillText('Esc: leave the Starway', W2 - 16, 30); }
   // a tip
   if (SW.hint) {
-    const a = clamp(SW.hint.t * 2, 0, 1), y = touch ? 96 : H2 - 46, maxW = Math.min(W2 - 32, 560);
+    const a = clamp(SW.hint.t * 2, 0, 1), maxW = Math.min(W2 - 32, 560);
     ctx.globalAlpha = a; ctx.font = '700 15px Nunito, sans-serif'; ctx.textAlign = 'center';
     const lines = swWrap(SW.hint.text, maxW - 36), bh = lines.length * 21 + 18;
+    const y = touch ? 22 + boxH + bh / 2 : H2 - 46;   // on a phone: just under the box at the top
     ctx.fillStyle = 'rgba(20,14,56,.85)'; rrect(ctx, W2 / 2 - maxW / 2, y - bh / 2, maxW, bh, 14); ctx.fill();
     ctx.fillStyle = '#fff7ea'; lines.forEach((l, i) => ctx.fillText(l, W2 / 2, y - bh / 2 + 24 + i * 21));
     ctx.globalAlpha = 1;
   }
+}
+// the mech suit's extra life, as a line in the box at the top of the Starway and the Sky Forge
+function mechHudLine(y) {
+  if (!mechOn()) return;
+  ctx.textAlign = 'left'; ctx.font = '800 13px Nunito, sans-serif';
+  ctx.fillStyle = mechFixing() ? '#ff9a9a' : '#7ff5ff';
+  ctx.fillText(mechFixing() ? `Mech repairing ${mechClock()}` : 'Mech: extra life ready', 24, y);
 }
 function swWrap(text, w) {
   const out = [];
