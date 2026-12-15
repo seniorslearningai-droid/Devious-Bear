@@ -13,12 +13,13 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 // costumes: the costumes you've earned. costume: the one you're wearing ('' for none)
 // seen3: been to Klank. klank: { done } once you've switched off the Overbot
 // mechHeal: seconds until the mech suit's extra life is repaired (0: ready)
+// seen4: been to Bimble. bimble: the badges you've won there (hoot, tortle...), crown, and raceBest
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
   parts: Object.fromEntries(Object.keys(PARTS).map(k => [k, 'lost'])),   // lost, found, fixed
   x: 470, y: 1880, time: 60, shipFixed: false, talked: {}, tut: null,
   planet: 0, seen2: false, won: false, name: '', fur: 0, online: true, offer: null, stars: {}, starway: {},
-  costumes: {}, costume: '', seen3: false, klank: {}, mechHeal: 0,
+  costumes: {}, costume: '', seen3: false, klank: {}, mechHeal: 0, seen4: false, bimble: {},
 });
 let S = fresh();
 
@@ -66,7 +67,7 @@ const disguised = () => R.disguise && S.owned.disguise && R.t >= R.disguiseBlown
 function enterPlanet(n) {
   S.planet = n; usePlanet(n);
   makeWorld(); makeArt(); makeActors();
-  R.fishing = null; R.decoy = null; klankReset();
+  R.fishing = null; R.decoy = null; klankReset(); bimReset();
   netJoin();   // online: move your bear to this planet
 }
 

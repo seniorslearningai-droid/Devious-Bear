@@ -38,6 +38,7 @@ function drawBear(c, x, y, opts = {}) {
   c.fillStyle = '#2a1a12'; c.beginPath(); c.arc(20, -42, 2.6, 0, 7); c.fill();
   c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(0, -52, 7, 4, -0.4, 0, 7); c.fill();
   if (p.costume === 'star') starTiara(c, t);
+  if (p.costume === 'crown') flowerCrown(c, t);
   if (p.disguise) {
     c.fillStyle = '#d8f26a'; rrect(c, -2, -52, 22, 9, 4); c.fill();
     c.fillStyle = '#123f3e'; c.beginPath(); c.arc(5, -47.5, 2.5, 0, 7); c.arc(14, -47.5, 2.5, 0, 7); c.fill();
@@ -155,6 +156,18 @@ function starCollar(c) {
   c.fillStyle = '#262a78';
   c.beginPath(); c.moveTo(-13, -37); c.quadraticCurveTo(3, -25, 20, -31);
   c.lineTo(19, -37); c.quadraticCurveTo(3, -31, -10, -41); c.closePath(); c.fill();
+}
+// Bimble's prize: a ring of leaves and flowers resting between the ears
+function flowerCrown(c, t) {
+  c.strokeStyle = '#4fa36b'; c.lineWidth = 3.5; c.lineCap = 'round';
+  c.beginPath(); c.arc(6, -44, 15.5, -2.75, -0.4); c.stroke();
+  const cols = ['#ff8fb8', '#fff6ec', '#ffe36b', '#b49bff', '#ff8fb8', '#fff6ec'];
+  for (let i = 0; i < 6; i++) {
+    const a = -2.7 + i * 0.44, x = 6 + Math.cos(a) * 15.5, y = -44 + Math.sin(a) * 15.5 + (i % 2 ? 0 : Math.sin(t * 2 + i) * 0.5);
+    c.fillStyle = cols[i];
+    for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(x + Math.cos(k * 1.26) * 2.6, y + Math.sin(k * 1.26) * 2.6, 2.2, 0, 7); c.fill(); }
+    c.fillStyle = '#ffd34a'; c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill();
+  }
 }
 function starTiara(c, t) {
   starShape(c, 15, -29, 4.5, '#ffe36b', '#b8860b');   // the clasp holding the cape on
@@ -339,6 +352,95 @@ function drawFriend(c, id, x, y) {
     c.fillStyle = '#ffb0d0'; c.beginPath(); c.arc(-8, -21, 2.5, 0, 7); c.arc(9, -21, 2.5, 0, 7); c.fill();
     c.fillStyle = '#8a5a3b'; rrect(c, -26, -20, 10, 11, 3); c.fill();
     c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(-21, -26 - (t * 10) % 8, 2, 0, 7); c.fill();
+  } else if (id === 'bumble') { // Bimble: a round fuzzy bee who hovers and buzzes
+    c.translate(0, -12 + Math.sin(t * 4) * 3);
+    const flap = Math.abs(Math.sin(t * 30));
+    c.fillStyle = 'rgba(220,245,255,.75)';
+    c.beginPath(); c.ellipse(-7, -38, 8, 12 * flap + 3, -0.5, 0, 7); c.ellipse(7, -38, 8, 12 * flap + 3, 0.5, 0, 7); c.fill();
+    c.fillStyle = '#ffd34a'; c.beginPath(); c.ellipse(0, -22, 17, 16, 0, 0, 7); c.fill();
+    c.save(); c.beginPath(); c.ellipse(0, -22, 17, 16, 0, 0, 7); c.clip();
+    c.fillStyle = '#3a2a1a'; c.fillRect(-20, -20, 40, 5); c.fillRect(-20, -10, 40, 5); c.restore();
+    c.fillStyle = '#3a2a1a'; c.beginPath(); c.moveTo(-3, -6); c.lineTo(0, 1); c.lineTo(3, -6); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(-6, -28, 4.5, 0, 7); c.arc(6, -28, 4.5, 0, 7); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(-5, -28, 2.4, 0, 7); c.arc(7, -28, 2.4, 0, 7); c.fill();
+    c.fillStyle = '#ff9ec7'; c.beginPath(); c.arc(-11, -23, 2.5, 0, 7); c.arc(11, -23, 2.5, 0, 7); c.fill();
+    c.strokeStyle = '#3a2a1a'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -25, 3.5, 0.3, 2.8); c.stroke();
+    c.beginPath(); c.moveTo(-5, -37); c.quadraticCurveTo(-8, -46, -12, -48); c.moveTo(5, -37); c.quadraticCurveTo(8, -46, 12, -48); c.stroke();
+    c.fillStyle = '#3a2a1a'; c.beginPath(); c.arc(-12, -48, 2.4, 0, 7); c.arc(12, -48, 2.4, 0, 7); c.fill();
+  } else if (id === 'hoot') { // a round owl. In the statue game she turns her back while she counts
+    const o = B.ch === 'hoot' && c === ctx ? owlPhase() : { ph: 'look' }, back = o.ph === 'count';
+    const ruffle = o.ph === 'turn' ? Math.sin(t * 40) * 2.5 : 0;
+    c.fillStyle = '#e0a24a'; c.beginPath(); c.ellipse(-6, -1, 5, 3, 0, 0, 7); c.ellipse(6, -1, 5, 3, 0, 0, 7); c.fill();
+    c.fillStyle = '#8b6bb8'; c.beginPath(); c.ellipse(0, -24, 19 + ruffle, 23, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(-15, -40); c.lineTo(-17, -54); c.lineTo(-6, -44); c.moveTo(15, -40); c.lineTo(17, -54); c.lineTo(6, -44); c.fill();
+    if (back) {   // her back: folded wings and feathery lines
+      c.fillStyle = '#6f52a0'; c.beginPath(); c.ellipse(-9, -20, 9, 17, 0.15, 0, 7); c.ellipse(9, -20, 9, 17, -0.15, 0, 7); c.fill();
+      c.strokeStyle = '#b49bff'; c.lineWidth = 1.5;
+      for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, -34 + i * 6, 6, 0.4, Math.PI - 0.4); c.stroke(); }
+    } else {
+      c.fillStyle = '#d9c8f5'; c.beginPath(); c.ellipse(0, -16, 11, 13, 0, 0, 7); c.fill();
+      c.strokeStyle = '#b49bff'; c.lineWidth = 1.4;
+      for (const [x, y] of [[-4, -18], [4, -18], [0, -12], [-4, -7], [4, -7]]) { c.beginPath(); c.arc(x, y, 3, 0.3, Math.PI - 0.3); c.stroke(); }
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(-7, -34, 7, 0, 7); c.arc(7, -34, 7, 0, 7); c.fill();
+      const blink = Math.sin(t * 0.9) > 0.97;
+      c.fillStyle = '#ffd34a'; c.beginPath(); c.arc(-7, -34, blink ? 1 : 4.2, 0, 7); c.arc(7, -34, blink ? 1 : 4.2, 0, 7); c.fill();
+      c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(-7, -34, blink ? 0.5 : 2.3, 0, 7); c.arc(7, -34, blink ? 0.5 : 2.3, 0, 7); c.fill();
+      c.fillStyle = '#ff9a3d'; c.beginPath(); c.moveTo(-3, -28); c.lineTo(3, -28); c.lineTo(0, -23); c.fill();
+    }
+  } else if (id === 'tortle') { // an old tortoise with a white beard and little round glasses
+    const nod = Math.sin(t * 1.2) * 1.5;
+    c.fillStyle = '#9ccf7e'; c.beginPath(); c.ellipse(-14, -3, 6, 4, 0, 0, 7); c.ellipse(12, -3, 6, 4, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(20, -16 + nod, 8, 7, 0, 0, 7); c.fill();   // head, peeking out to the right
+    c.fillStyle = '#5e9e4a'; c.beginPath(); c.ellipse(-2, -14, 22, 17, 0, Math.PI, 0); c.ellipse(-2, -14, 22, 5, 0, 0, Math.PI); c.fill();
+    c.strokeStyle = '#3f7a33'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-10, -14); c.lineTo(-7, -26); c.lineTo(3, -26); c.lineTo(6, -14); c.moveTo(-7, -26); c.lineTo(-14, -18); c.moveTo(3, -26); c.lineTo(10, -20); c.stroke();
+    c.fillStyle = '#c9e8a0'; rrect(c, -24, -15, 44, 5, 2.5); c.fill();
+    c.fillStyle = '#fff6ec'; c.beginPath(); c.moveTo(21, -11 + nod); c.lineTo(25, -11 + nod); c.lineTo(23, -4 + nod); c.fill();
+    c.strokeStyle = '#5a3a2a'; c.lineWidth = 1.4; c.beginPath(); c.arc(22, -18 + nod, 3.2, 0, 7); c.stroke();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(22.5, -18 + nod, 1.4, 0, 7); c.fill();
+  } else if (id === 'splash') { // a bright green frog who loves the sprinklers
+    const hop = Math.max(0, Math.sin(t * 2.2)) ** 8 * 8;
+    c.translate(0, -hop);
+    c.fillStyle = '#4fb84f'; c.beginPath(); c.ellipse(-12, -3, 9, 5, 0, 0, 7); c.ellipse(12, -3, 9, 5, 0, 0, 7); c.fill();
+    c.fillStyle = '#6cd36c'; c.beginPath(); c.ellipse(0, -16, 19, 15, 0, 0, 7); c.fill();
+    c.fillStyle = '#d8f5c0'; c.beginPath(); c.ellipse(0, -11, 11, 8, 0, 0, 7); c.fill();
+    c.fillStyle = '#6cd36c'; c.beginPath(); c.arc(-9, -30, 7, 0, 7); c.arc(9, -30, 7, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(-9, -31, 5, 0, 7); c.arc(9, -31, 5, 0, 7); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(-8, -31, 2.6, 0, 7); c.arc(10, -31, 2.6, 0, 7); c.fill();
+    c.strokeStyle = '#2f7a2f'; c.lineWidth = 2; c.beginPath(); c.arc(0, -22, 9, 0.35, Math.PI - 0.35); c.stroke();
+    c.fillStyle = '#ff9ec7'; c.beginPath(); c.arc(-13, -19, 2.6, 0, 7); c.arc(13, -19, 2.6, 0, 7); c.fill();
+    c.fillStyle = 'rgba(160,220,255,.8)'; c.beginPath(); c.arc(16, -40 - (t * 12) % 10, 2.2, 0, 7); c.fill();   // a little splash of water
+  } else if (id === 'waddles') { // a penguin in a bobble hat, with a fishing rod
+    const sway = Math.sin(t * 2.5) * 0.06;
+    c.rotate(sway);
+    c.fillStyle = '#ff9a3d'; c.beginPath(); c.ellipse(-6, -1, 6, 3, 0, 0, 7); c.ellipse(6, -1, 6, 3, 0, 0, 7); c.fill();
+    c.fillStyle = '#2b2f45'; c.beginPath(); c.ellipse(0, -22, 15, 22, 0, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(1, -18, 10, 16, 0, 0, 7); c.fill();
+    c.fillStyle = '#2b2f45'; c.beginPath(); c.ellipse(-14, -20, 4, 11, 0.3, 0, 7); c.fill();
+    c.strokeStyle = '#9a6b45'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(12, -18); c.lineTo(30, -46); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(30, -46); c.quadraticCurveTo(36, -30, 34, -14 + Math.sin(t * 3) * 2); c.stroke();
+    c.fillStyle = '#2b2f45'; c.beginPath(); c.ellipse(13, -20, 4, 9, -0.4, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(-4, -34, 3.4, 0, 7); c.arc(5, -34, 3.4, 0, 7); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(-3.4, -34, 1.8, 0, 7); c.arc(5.6, -34, 1.8, 0, 7); c.fill();
+    c.fillStyle = '#ff9a3d'; c.beginPath(); c.moveTo(-3, -29); c.lineTo(4, -29); c.lineTo(0.5, -24); c.fill();
+    c.fillStyle = '#4aa8de'; c.beginPath(); c.ellipse(0, -42, 13, 6, 0, Math.PI, 0); c.fill();
+    c.fillStyle = '#fff'; rrect(c, -13, -43, 26, 4, 2); c.fill(); c.beginPath(); c.arc(0, -50, 4, 0, 7); c.fill();
+  } else if (id === 'pip') { // a speedy bunny who can't keep still
+    const hop = Math.abs(Math.sin(t * 5)) * 6, twitch = Math.sin(t * 9) * 0.12;
+    c.fillStyle = 'rgba(20,40,50,.12)'; c.beginPath(); c.ellipse(0, 0, 12 - hop, 4, 0, 0, 7); c.fill();
+    c.translate(0, -hop);
+    c.fillStyle = '#fff6ec'; c.beginPath(); c.ellipse(-9, -2, 8, 4, 0, 0, 7); c.ellipse(9, -2, 8, 4, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(0, -17, 14, 14, 0, 0, 7); c.fill();
+    c.beginPath(); c.arc(-13, -13, 5, 0, 7); c.fill();   // fluffy tail
+    c.save(); c.translate(-4, -38); c.rotate(-0.2 + twitch); c.fillStyle = '#fff6ec'; c.beginPath(); c.ellipse(0, -14, 5, 15, 0, 0, 7); c.fill();
+    c.fillStyle = '#ffb0d0'; c.beginPath(); c.ellipse(0, -14, 2.4, 11, 0, 0, 7); c.fill(); c.restore();
+    c.save(); c.translate(6, -38); c.rotate(0.25 - twitch); c.fillStyle = '#fff6ec'; c.beginPath(); c.ellipse(0, -14, 5, 15, 0, 0, 7); c.fill();
+    c.fillStyle = '#ffb0d0'; c.beginPath(); c.ellipse(0, -14, 2.4, 11, 0, 0, 7); c.fill(); c.restore();
+    c.fillStyle = '#fff6ec'; c.beginPath(); c.arc(2, -36, 11, 0, 7); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(-2, -38, 2.2, 0, 7); c.arc(7, -38, 2.2, 0, 7); c.fill();
+    c.fillStyle = '#ff8fb8'; c.beginPath(); c.arc(2.5, -33, 2, 0, 7); c.fill();
+    c.fillStyle = '#ff5c8a'; rrect(c, -9, -27, 22, 5, 2.5); c.fill();   // a racing scarf
+    c.beginPath(); c.moveTo(-8, -26); c.lineTo(-18, -22 + Math.sin(t * 12) * 3); c.lineTo(-8, -22); c.fill();
   }
   c.restore();
 }

@@ -1,5 +1,6 @@
 // Talking to friends. Zibbo: Zip's shop, Glorp's snack shack, Mossa's hints. Frozzle: Bix's gizmos,
-// Pobble's cocoa hut and Nimbo's Star Lantern. Klank: Sprocket (see 10-klank.js). Tik repairs the ship;
+// Pobble's cocoa hut and Nimbo's Star Lantern. Klank: Sprocket (see 10-klank.js). Bimble's friendly
+// animals are in 10-bimble.js. Tik repairs the ship;
 // once it works you fly it between planets.
 function openDialog(id) {
   R.dialog = id; R.fishing = null;
@@ -43,6 +44,7 @@ function renderDialog(extra) {
     ]);
   } else if (id === 'nimbo') nimboDialog(extra);
   else if (id === 'sprocket') sprocketDialog(extra);
+  else if (id === 'bumble' || BIM[id]) bimbleDialog(id, extra);
   else if (id === 'tik') tikDialog(extra);
   else if (id === 'ship') shipDialog(extra);
   else if (id === 'trade') tradeDialog(extra);
@@ -126,6 +128,7 @@ function shipDialog(extra) {
     { label: 'Fly to planet Frozzle', sub: S.seen2 ? 'Back to the icy planet' : 'Tougher guards and five lost lantern shards', buy: true, fn: () => travel(1) },
     S.won ? { label: 'Fly to planet Klank', sub: S.seen3 ? 'Back to the robot planet' : 'The robot planet, where Zap-bots are built. The hardest of all!', buy: true, fn: () => travel(2) }
       : { label: 'Planet Klank', sub: 'Light the Star Lantern on Frozzle first', off: true, fn: () => {} },
+    { label: 'Fly to planet Bimble', sub: S.seen4 ? 'Back to the peaceful planet' : 'A peaceful planet with no Zap-bots, where friendly animals teach you tricks', buy: true, fn: () => travel(3) },
   ].filter((_, i) => i !== P.id);
   say(extra || 'The engine hums and the lights blink. Your ship is ready to fly. Where to?', trips);
 }
@@ -156,7 +159,11 @@ function travel(to) {
       'This is the hardest planet of all. The bots here are faster still, and they HEAR you: walk near one and it turns to look, so sneak. ' +
       'Laser beams blink on and off, and security cameras see right through disguises. There\'s nothing to collect: your mission is to switch off the Overbot. ' +
       'Find Sprocket, a little runaway cleaning robot, just north of your ship.', 'Let\'s go');
-  } else toast(['Whoosh! Back on cosy Zibbo.', 'Whoosh! Back on chilly Frozzle.', 'Whoosh! Back on clanky Klank. Sneak carefully!'][to], 3);
+  } else if (to === 3 && !S.seen4) {
+    S.seen4 = true;
+    showCard('Planet Bimble', 'Bzzz! You land in a sunny meadow full of flowers, ponds and blossom trees. There are no Zap-bots here, and no aliens: just friendly animals who love to teach. ' +
+      'Each one will teach you a trick and then give you a challenge. Pass a challenge to win a badge. Bumble the bee is waiting for you, just east of your ship.', 'Let\'s go');
+  } else toast(['Whoosh! Back on cosy Zibbo.', 'Whoosh! Back on chilly Frozzle.', 'Whoosh! Back on clanky Klank. Sneak carefully!', 'Whoosh! Back on peaceful Bimble.'][to], 3);
   save();
 }
 // a big card over the game: the ship is fixed, a new planet, you won
@@ -214,6 +221,7 @@ function hint() {
 const TIPS = [
   'Tall glow-grass is the best hiding spot. Sneak inside it and nobody can see you, not even a Zap-bot.',
   'At night the picnic aliens fall asleep, and the Zap-bots can\'t see as far.',
+  'Once your ship is fixed, you can fly to planet Bimble to practise. There are no Zap-bots there, and the friendly animals teach you all sorts of tricks.',
   'A Zap-bot that loses you will look around for a moment and then float back to its route.',
   'Village stall snacks are worth the most, but stall keepers look around a lot.',
   'If a Zap-bot catches you, your pouch spills. Sell your snacks often!',

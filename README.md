@@ -4,6 +4,18 @@ A cozy sneaking game in one web page. You are a bear whose spaceship crashed on 
 
 Once the ship is fixed, fly to the icy planet Frozzle. It is harder: the Zap-bots fly faster than you can walk, purple ones see through your disguise, and the aliens never sleep. Find the five lost shards of Nimbo's Star Lantern to win.
 
+## Bimble, the peaceful planet
+
+Once your ship is fixed, you can also fly to Bimble: a sunny meadow planet with blossom trees, hedges and a lily pond. There are no Zap-bots and no aliens here, so nobody can catch you. Instead, five friendly animals each teach you a trick and then give you a challenge. Pass a challenge to win its badge and 50 star-bits. Slip up and you just go back to the start for another go.
+
+- **Hoot** the owl (Hoot's Field, west): the statue game. Creep up on her while she counts with her back turned. When she turns around, freeze! She only sees what's in her light, and tall grass hides you if you sneak in it.
+- **Tortle** the tortoise (the Duckling Nursery, north-west): tiptoe along the hedge maze past eight napping ducklings and tuck in Dot, the littlest one. Walking wakes them, so sneak the whole way.
+- **Splash** the frog (the Sprinkler Garden, north): get from the gate to the golden bell without the sprinklers soaking you. Each sprinkler dribbles just before it sprays.
+- **Waddles** the penguin (the dock on the Lily Pond, east): a fishing lesson with a borrowed rod. Catch 3 fish for her chicks.
+- **Pip** the bunny (the Bunny Hills, north-east): run through the 8 flower hoops in order and back to the finish within 35 seconds. Your best time is saved.
+
+**Bumble** the bee, next to your ship, welcomes you and tells you where everyone is, and the badge board beside the path shows the badges you've won. Win all five and Bumble gives you the **Flower crown** costume and 100 more star-bits. The challenges are in `src/js/10-bimble.js`; the places (start spots, ducklings, sprinklers, hoops) are in Bimble's entry in `src/js/01-data.js`.
+
 ## Klank, the robot planet
 
 Once the Star Lantern is lit, your ship can fly to Klank, where the Overbot builds every Zap-bot in the galaxy. It is much harder than Zibbo and Frozzle, and there is nothing to collect. Instead you have a mission in three steps:
@@ -96,6 +108,8 @@ On Frozzle:
 - **Bix** (frost beetle, Glim Camp): sells quiet paws, the decoy balloon, the bot taser (sneak up behind a Zap-bot and it freezes for 5 seconds; recharges in 20) and the heat shield.
 - **Pobble** (snow-mite, Glim Camp): buys snacks, fish and ember stones.
 
+On Bimble: **Bumble** the bee, **Hoot** the owl, **Tortle** the tortoise, **Splash** the frog, **Waddles** the penguin and **Pip** the bunny (see Bimble, above).
+
 On Klank:
 
 - **Sprocket** (a runaway cleaning robot, Sprocket's Den, north of the ship): explains the mission step by step, buys snacks and gold bolts from the Scrap Heaps, and gives you Portal star 2 once the Overbot is asleep.
@@ -108,7 +122,7 @@ On Klank:
 |---|---|
 | `src/page.html` | the page: top bar, dialog box, title and ending screens, touch buttons |
 | `src/style.css` | how the page looks |
-| `src/js/01-data.js` | all three planets: maps, colours, friends, picnics, Zap-bot routes and how tough the guards are, plus Klank's walls, lasers and cameras; snacks, gadgets, ship parts and shards |
+| `src/js/01-data.js` | all four planets: maps, colours, friends, picnics, Zap-bot routes and how tough the guards are, plus Klank's walls, lasers and cameras; snacks, gadgets, ship parts and shards |
 | `src/js/02-state.js` | saving and loading, switching planets, trees and rocks, helpers |
 | `src/js/03-input.js` | keyboard and touch controls, disguise, cloak, decoy and taser |
 | `src/js/04-update.js` | walking, Zap-bots, aliens, grabbing, fishing, mining |
@@ -117,6 +131,7 @@ On Klank:
 | `src/js/07-draw-chars.js` | drawing the bear, aliens, Zap-bots, friends, snacks, shards, the decoy |
 | `src/js/08-tutorial.js` | the step-by-step tutorial and its arrow |
 | `src/js/09-online.js` | playing together: the Firebase connection, other bears, names, fur colours, quick chat, the shared world (bots, aliens, snacks), trading, the shared clock |
+| `src/js/10-bimble.js` | Bimble: the five friendly animals' lessons and challenges, the badges, Bumble's prize, and drawing the ducklings, sprinklers, bell and hoops |
 | `src/js/10-klank.js` | Klank: laser beams, security cameras, bots that hear you, hacking the Overbot, the lockdown escape, Sprocket |
 | `src/js/10-skyforge.js` | Portal star 2, its portal in the Rust Ruins, and the Sky Forge: its 3D renderer, running and jumping in 3D, the level, buttons and gates, and seeing other bears there |
 | `src/js/10-starway.js` | Portal star 1, the portal in the Glowshroom Ring, and the Starway: its 3D renderer, the bear's running and jumping, the level map |

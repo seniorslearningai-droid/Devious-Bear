@@ -131,6 +131,7 @@ function drawGrass() {
 
 function drawTree(t) {
   if (P.look.tree === 'gear') return drawGearTree(t);
+  if (P.look.tree === 'blossom') return drawBlossomTree(t);
   const s = t.s;
   shadow(t.x, t.y, 36 * s, 14 * s);
   ctx.fillStyle = '#f4e6c8'; rrect(ctx, t.x - 8 * s, t.y - 46 * s, 16 * s, 48 * s, 6 * s); ctx.fill();
@@ -140,6 +141,40 @@ function drawTree(t) {
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(t.x - 12 * s, t.y - 66 * s, 14 * s, 6 * s, -0.4, 0, 7); ctx.fill();
   ctx.fillStyle = '#fff6ec';
   [[-18, -58, 5], [10, -68, 6], [20, -54, 4], [-4, -74, 3]].forEach(([dx, dy, r], i) => { if ((t.spots * 10 + i) % 3 > 0.6) { ctx.beginPath(); ctx.arc(t.x + dx * s, t.y + dy * s, r * s, 0, 7); ctx.fill(); } });
+}
+// Bimble's trees: puffy blossom trees with flowers dotted all over
+function drawBlossomTree(t) {
+  const s = t.s, sway = Math.sin(R.t * 1.2 + t.spots * 9) * 1.5 * s;
+  shadow(t.x, t.y, 34 * s, 13 * s);
+  ctx.fillStyle = '#9a6b45'; rrect(ctx, t.x - 7 * s, t.y - 44 * s, 14 * s, 46 * s, 5 * s); ctx.fill();
+  ctx.fillStyle = '#7d5434'; ctx.fillRect(t.x + 1 * s, t.y - 42 * s, 5 * s, 42 * s);
+  ctx.fillStyle = t.cap; ctx.beginPath();
+  for (const [dx, dy, r] of [[-20, -56, 20], [18, -58, 21], [0, -76, 24], [-4, -52, 20]]) { ctx.moveTo(t.x + dx * s + sway + r * s, t.y + dy * s); ctx.arc(t.x + dx * s + sway, t.y + dy * s, r * s, 0, 7); }
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(t.x - 10 * s + sway, t.y - 86 * s, 11 * s, 6 * s, -0.4, 0, 7); ctx.fill();
+  [[-24, -60], [14, -70], [24, -52], [-6, -84], [2, -60], [-14, -74]].forEach(([dx, dy], i) => {
+    if ((t.spots * 10 + i) % 3 < 0.8) return;
+    ctx.fillStyle = i % 2 ? '#fff6ec' : '#ff8fb8'; ctx.beginPath(); ctx.arc(t.x + dx * s + sway, t.y + dy * s, 3.4 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffe36b'; ctx.beginPath(); ctx.arc(t.x + dx * s + sway, t.y + dy * s, 1.3 * s, 0, 7); ctx.fill();
+  });
+}
+// Bimble's hedges: a long row of round, leafy bushes with little flowers
+function drawHedge(h) {
+  const long = Math.max(h.w, h.h), along = h.w >= h.h, n = Math.max(1, Math.round(long / 34));
+  ctx.fillStyle = 'rgba(20,40,50,.2)'; rrect(ctx, h.x + 4, h.y + h.h - 10, h.w, 16, 8); ctx.fill();
+  for (const [col, up, r] of [['#3f8f4f', 0, 1], ['#5fae6b', 8, 0.82]]) {
+    ctx.fillStyle = col; ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const k = (i + 0.5) / n, x = along ? h.x + k * h.w : h.x + h.w / 2, y = (along ? h.y + h.h / 2 : h.y + k * h.h) - 14 - up;
+      const rr = (along ? h.h * 0.62 : h.w * 0.62) * r + (i * 7 % 3);
+      ctx.moveTo(x + rr, y); ctx.arc(x, y, rr, 0, 7);
+    }
+    ctx.fill();
+  }
+  for (let i = 0; i < n; i += 2) {
+    const k = (i + 0.5) / n, x = along ? h.x + k * h.w : h.x + h.w / 2, y = (along ? h.y + h.h / 2 : h.y + k * h.h) - 26;
+    ctx.fillStyle = ['#ff8fb8', '#fff6ec', '#ffe36b'][i % 3]; ctx.beginPath(); ctx.arc(x + (i % 4 ? 6 : -6), y, 3, 0, 7); ctx.fill();
+  }
 }
 // Klank's "trees": metal posts with a big gear on top that turns slowly
 function drawGearTree(t) {
@@ -167,6 +202,7 @@ function drawRock(k) {
   if (k.cave) { ctx.fillStyle = spike; ctx.beginPath(); ctx.moveTo(k.x + 8 * k.s, k.y - 10 * k.s); ctx.lineTo(k.x + 14 * k.s, k.y - 34 * k.s); ctx.lineTo(k.x + 20 * k.s, k.y - 8 * k.s); ctx.fill(); }
 }
 function drawHouse(h) {
+  if (h.kind === 'hedge') return drawHedge(h);
   shadow(h.x + h.w / 2, h.y + h.h - 4, h.w * 0.55, 16);
   if (h.kind === 'dome') {
     const cx = h.x + h.w / 2, by = h.y + h.h;

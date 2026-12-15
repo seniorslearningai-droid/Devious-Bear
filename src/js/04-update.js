@@ -6,6 +6,8 @@ const inGoo = (x, y) => GOO.some(g => inRect(x, y, g));
 const inGrass = (x, y) => GRASS.some(g => inRect(x, y, g));
 const hidden = () => cloaked() || (R.sneak && inGrass(S.x, S.y));
 const stallRect = s => ({ x: s.x - 60, y: s.y - 22, w: 120, h: 44 });
+// Bimble's brook is shallow: you just paddle across. The other rivers need a gadget
+const riverStops = () => P.riverNeeds && !S.owned[P.riverNeeds];
 const hitRect = (x, y, r, b) => x > b.x - r && x < b.x + b.w + r && y > b.y - r && y < b.y + b.h + r;
 
 function solid(x, y, r) {
@@ -19,7 +21,7 @@ function solid(x, y, r) {
   for (const s of STALLS) if (hitRect(x, y, r * 0.6, stallRect(s))) return true;
   if (dist(x, y, SHIP.x, SHIP.y) < SHIP.r + r - 10) return true;
   if (inLake(x, y) && !onDock(x, y)) return true;
-  if (!S.owned[P.riverNeeds] && inGoo(x, y)) return true;
+  if (riverStops() && inGoo(x, y)) return true;
   return false;
 }
 
@@ -38,7 +40,7 @@ function update(dt) {
     if (!solid(nx, S.y, BEAR_R)) S.x = nx;
     if (!solid(S.x, ny, BEAR_R)) S.y = ny;
     // bumped into the river without the right gadget: say what would help
-    if (!S.owned[P.riverNeeds] && inGoo(S.x + d.x * 24, S.y + d.y * 24) && R.t > R.riverHintAt) { R.riverHintAt = R.t + 6; toast(P.riverHint, 3.5); }
+    if (riverStops() && inGoo(S.x + d.x * 24, S.y + d.y * 24) && R.t > R.riverHintAt) { R.riverHintAt = R.t + 6; toast(P.riverHint, 3.5); }
     if (Math.abs(d.x) > 0.2) R.dir = d.x > 0 ? 1 : -1;
     R.walk += dt * (R.sneak ? 6 : 11);
     if (R.fishing && dist(S.x, S.y, FISH_SPOT.x, FISH_SPOT.y) > 40) { R.fishing = null; toast('You put the rod away.'); }
@@ -51,6 +53,7 @@ function update(dt) {
   updateBots(dt);
   updateAliens(dt);
   klankTick(dt);   // Klank: lasers, cameras, hacking the Overbot and the lockdown
+  bimbleTick(dt);  // Bimble: the friendly animals' challenges
   updateFishing(dt);
   tutTick(dt);
 }
@@ -271,6 +274,7 @@ function targets() {
   portal2Targets(list); // Portal star 2 and its portal in the Rust Ruins
   coreTargets(list);    // the Overbot's console on Klank
   tradeTargets(list);   // other players' bears, to trade with
+  bimbleTargets(list);  // Bimble's badge board
   return list;
 }
 function nearestTarget() {
@@ -284,7 +288,7 @@ function act() {
   if (t) t.go();
 }
 function addItem(k) {
-  if (pouchFull()) { toast(`Your pouch is full. Sell snacks to ${['Glorp in Friend Hollow', 'Pobble in Glim Camp', 'Sprocket in Sprocket\'s Den'][P.id]}.`); return false; }
+  if (pouchFull()) { toast(`Your pouch is full. Sell snacks to ${['Glorp in Friend Hollow', 'Pobble in Glim Camp', 'Sprocket in Sprocket\'s Den', 'friends on another planet: nobody on Bimble buys snacks'][P.id]}.`); return false; }
   S.pouch.push(k); return true;
 }
 function grab(slot, wait) {
@@ -318,6 +322,11 @@ function findPart(k) {
 
 // fishing: wait for the bobber to glow, then press E
 function fish() {
+  if (bimFishing()) {
+    if (dist(S.x, S.y, FISH_SPOT.x, FISH_SPOT.y) > 60) return;
+    R.fishing = { phase: 'wait', t: 1.5 + Math.random() * 2.5 };
+    return toast(`You cast your line. ${grabKey()[0].toUpperCase() + grabKey().slice(1)} when the bobber flashes green!`, 2.5);
+  }
   if (!S.owned.rod) return toast('You need a plasma fishing rod. Zip sells one for 50 star-bits.');
   if (pouchFull()) return toast('Your pouch is full. Sell to Glorp first.');
   R.fishing = { phase: 'wait', t: 1.5 + Math.random() * 3 };
@@ -327,11 +336,12 @@ function updateFishing(dt) {
   const f = R.fishing; if (!f) return;
   f.t -= dt;
   if (f.phase === 'wait' && f.t <= 0) { f.phase = 'bite'; f.t = 0.9; }
-  else if (f.phase === 'bite' && f.t <= 0) { R.fishing = null; toast('It got away! Press E to cast again.', 2); }
+  else if (f.phase === 'bite' && f.t <= 0) { R.fishing = null; toast(bimFishing() ? `Too slow, it got away! ${grabKey()[0].toUpperCase() + grabKey().slice(1)} to cast again.` : 'It got away! Press E to cast again.', 2.5); }
 }
 function reel() {
   const f = R.fishing; R.fishing = null;
-  if (f.phase !== 'bite') return toast('Too soon! The fish swam off.', 2);
+  if (f.phase !== 'bite') return toast(bimFishing() ? 'Too soon! The fish swam off. Wait for the bobber to flash green, then cast again.' : 'Too soon! The fish swam off.', 2.5);
+  if (bimFishing()) return bimCaught();
   if (P.id === 0 && isNight() && S.parts.chip === 'lost' && Math.random() < 0.3) {
     S.parts.chip = 'found'; save();
     return toast('You caught the Comet Carp! It burped up the Nav chip. Bring it to Tik!', 4.5);

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Devious Bear</title>
-<meta name="claude:search" content="Devious Bear is a cozy top-down sneaking game. You play a bear stranded on an alien planet who sneaks past robot guards to grab snacks from alien picnics, sells them to animal friends, buys alien gadgets like a disguise, hover boots, a cloak and a jet pack, and collects three parts to fix a crashed spaceship. Then you fly to a second, harder icy planet with tougher guards and a lava river, and find five lost shards of a friend's Star Lantern to win. Winning earns a magical portal star that opens a portal to a 3D side-scrolling platformer level among the stars, and unlocks a third, much harder robot planet where the mission is to sneak into a factory past blinking lasers, security cameras and robots that hear footsteps, hack its giant computer, and escape to your ship before the lockdown catches you. Beating the robot planet opens a second portal to a real 3D platformer level high above the clouds, which several players can play together online: they see each other, press buttons that make bridges and open gates for everyone, and stand on each other's heads to reach high ledges. Reaching the forge at the end earns a mech suit costume that gives you an extra life, then needs a while to repair after it saves you. It looks like a colourful storybook planet with mushroom trees, a goo river, a glowing lake and crystal caves. Similar to cozy open-world stealth and life games.">
+<meta name="claude:search" content="Devious Bear is a cozy top-down sneaking game. You play a bear stranded on an alien planet who sneaks past robot guards to grab snacks from alien picnics, sells them to animal friends, buys alien gadgets like a disguise, hover boots, a cloak and a jet pack, and collects three parts to fix a crashed spaceship. Then you fly to a second, harder icy planet with tougher guards and a lava river, and find five lost shards of a friend's Star Lantern to win. Winning earns a magical portal star that opens a portal to a 3D side-scrolling platformer level among the stars, and unlocks a third, much harder robot planet where the mission is to sneak into a factory past blinking lasers, security cameras and robots that hear footsteps, hack its giant computer, and escape to your ship before the lockdown catches you. Beating the robot planet opens a second portal to a real 3D platformer level high above the clouds, which several players can play together online: they see each other, press buttons that make bridges and open gates for everyone, and stand on each other's heads to reach high ledges. Reaching the forge at the end earns a mech suit costume that gives you an extra life, then needs a while to repair after it saves you. There is also a fourth, peaceful meadow planet with no enemies at all, where friendly animals (an owl, a tortoise, a frog, a penguin and a bunny) teach you tricks and give you challenges: a statue game, tiptoeing past napping ducklings, dodging sprinklers, a fishing lesson and a ring race. Win every badge to earn a flower crown. It looks like a colourful storybook planet with mushroom trees, a goo river, a glowing lake and crystal caves. Similar to cozy open-world stealth and life games.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -180,7 +180,7 @@ body.sw #tbtns>#tJump{grid-column:span 2;min-height:78px;font-size:19px;backgrou
   <section id="title" class="over">
     <div class="card">
       <h2>Devious Bear</h2>
-      <p>Your spaceship crashed on planet Zibbo. Sneak past the Zap-bots, grab snacks from alien picnics, and trade with your new friends for alien gadgets. Find three ship parts so Tik can fix your ship. Then fly to the icy planet Frozzle, where tougher guards hide five lost lantern shards. Last of all, if you dare: switch off the Overbot on the robot planet Klank. Beat it and a portal opens to the Sky Forge, a 3D sky level you can climb together with friends.</p>
+      <p>Your spaceship crashed on planet Zibbo. Sneak past the Zap-bots, grab snacks from alien picnics, and trade with your new friends for alien gadgets. Find three ship parts so Tik can fix your ship. Then fly to the icy planet Frozzle, where tougher guards hide five lost lantern shards. Last of all, if you dare: switch off the Overbot on the robot planet Klank. Beat it and a portal opens to the Sky Forge, a 3D sky level you can climb together with friends. Need a break? Peaceful planet Bimble has no Zap-bots at all, just friendly animals with lessons and challenges.</p>
       <div class="keys">
         <span><kbd>WASD</kbd> or arrows: walk</span>
         <span><kbd>Shift</kbd>: sneak</span>
@@ -225,7 +225,7 @@ body.sw #tbtns>#tJump{grid-column:span 2;min-height:78px;font-size:19px;backgrou
   </section>
 </main>
 <script>
-// All three planets: layout, snacks, gadgets, friends, the things you hunt for and how tough the guards are.
+// All four planets: layout, snacks, gadgets, friends, the things you hunt for and how tough the guards are.
 // All positions are in world units. usePlanet() swaps the current planet's data into the names below.
 const W = 3200, H = 2400;
 const DAY_LEN = 240;            // seconds for a full day and night
@@ -272,6 +272,8 @@ const COSTUMES = [
   { id: 'star', name: 'Starway cape', flag: 'k', how: 'Cross the Starway through portal 1 to earn it.' },
   { id: 'mech', name: 'Mech suit', flag: 'M', how: 'Reach the Sky Forge through portal 2 to earn it. It gives you an extra life.',
     does: 'The Mech suit gives you an extra life: the next time you get caught or hurt, it takes the hit for you. Then it needs 2 minutes to repair.' },
+  { id: 'crown', name: 'Flower crown', flag: 'w', how: 'Win all five badges on planet Bimble to earn it.',
+    does: 'The Flower crown is a prize for winning every badge on Bimble. It doesn\'t do anything special: it just looks lovely.' },
 ];
 
 // gadgets: Zip sells the first seven on Zibbo, Bix sells the last four on Frozzle. Klank has no shop
@@ -687,6 +689,104 @@ const PLANETS = [
       alienCone: 'rgba(30,30,60,.16)', label: 'rgba(255,255,255,.35)',
     },
   },
+
+  // ---------------- Bimble: a peaceful meadow planet. No Zap-bots and no aliens at all ----------------
+  // Friendly animals each teach you a trick, then set you a challenge (see 10-bimble.js). The places
+  // below are where those challenges happen: Hoot's Field, the Duckling Nursery, the Sprinkler Garden,
+  // the Lily Pond and the Bunny Hills.
+  {
+    id: 3, name: 'Bimble', seed: 31,
+    spawn: { x: 1600, y: 2000 },
+    zones: [
+      { name: 'Landing Meadow',   x: 1250, y: 1700, w: 780,  h: 640,  ground: '#b8e8a6' },
+      { name: 'Hoot\'s Field',    x: 130,  y: 1180, w: 1000, h: 1120, ground: '#d3eb9e' },
+      { name: 'Duckling Nursery', x: 40,   y: 40,   w: 1150, h: 1040,  ground: '#a9dfb0' },
+      { name: 'Sprinkler Garden', x: 1300, y: 80,   w: 660,  h: 920,  ground: '#c2ead0' },
+      { name: 'Bunny Hills',      x: 2150, y: 100,  w: 960,  h: 1350, ground: '#b0e098' },
+      { name: 'Lily Pond',        x: 2080, y: 1500, w: 1040, h: 830,  ground: '#bde8b0', ly: 2300 },
+    ],
+    rocky: { x: 0, y: 0, w: 0, h: 0 },
+    // a shallow brook: you just paddle across it
+    river: [{ x: 2000, y: 0, w: 70, h: 1460 }],
+    riverNeeds: '',
+    lake: { x: 2640, y: 1880, rx: 380, ry: 250, name: '' },
+    dock: { x: 2190, y: 1857, w: 150, h: 46 },
+    fishSpot: { x: 2315, y: 1880, bob: 60 },
+    pads: [[2760, 1760], [2880, 1990], [2500, 2020], [2700, 1700], [2950, 1830]],
+    // tall flower-grass: sneak in it and nobody can see you (handy in Hoot's statue game)
+    grass: [
+      { x: 260, y: 1960, w: 160, h: 110 }, { x: 760, y: 1880, w: 170, h: 110 }, { x: 470, y: 1690, w: 170, h: 110 },
+      { x: 820, y: 1520, w: 150, h: 100 }, { x: 290, y: 1460, w: 140, h: 110 }, { x: 1860, y: 2190, w: 120, h: 90 },
+    ],
+    houses: [
+      // the Duckling Nursery's hedges make a zig-zag path, so you have to pass every sleeping duckling
+      { kind: 'hedge', x: 30, y: 1040, w: 1000, h: 40 },
+      { kind: 'hedge', x: 300, y: 730, w: 890, h: 40 },
+      { kind: 'hedge', x: 30, y: 450, w: 960, h: 40 },
+      ...[60, 160, 260, 360, 460, 560, 660].map(y => ({ kind: 'hedge', x: 1150, y, w: 40, h: 100 })),
+      { kind: 'dome', x: 150,  y: 130,  w: 110, h: 90,  color: '#c9e8a0' },   // Tortle's house, at the far end of the nursery
+      { kind: 'dome', x: 1290, y: 1740, w: 110, h: 90,  color: '#ffd6a5' },   // Bumble's hive
+      { kind: 'dome', x: 2190, y: 1190, w: 110, h: 90,  color: '#ffe5ec' },   // Pip's burrow
+      { kind: 'dome', x: 2920, y: 2180, w: 120, h: 100, color: '#cfe8ff' },   // Waddles' igloo
+    ],
+    // Splash's Sprinkler Garden: the gate is at the bottom, the golden bell at the top
+    garden: { x: 1360, y: 140, w: 540, h: 720, gate: 110, label: '' },
+    ship: { x: 1430, y: 2140, r: 78 },
+    friends: [
+      { id: 'bumble',  name: 'Bumble',  x: 1800, y: 1990 },   // a fuzzy bee who welcomes you and keeps the badge board
+      { id: 'hoot',    name: 'Hoot',    x: 630,  y: 1300 },   // an owl who loves playing statues
+      { id: 'tortle',  name: 'Tortle',  x: 1240, y: 900 },    // an old tortoise who looks after the ducklings
+      { id: 'splash',  name: 'Splash',  x: 1780, y: 950 },    // a frog with a garden full of sprinklers
+      { id: 'waddles', name: 'Waddles', x: 2140, y: 1990 },   // a penguin who fishes from the dock
+      { id: 'pip',     name: 'Pip',     x: 2320, y: 1380 },   // the fastest bunny on Bimble
+    ],
+    picnics: [], stalls: [], crystals: [], bots: [], walkers: [],
+    // the challenges: where each one starts, Hoot's start line, the ducklings (and Dot's basket at the end),
+    // the sprinkler rows (on for "on" seconds of every "per", shifted by "ph"), the bell, and Pip's hoops
+    starts: { hoot: { x: 630, y: 2240 }, tortle: { x: 1100, y: 960 }, splash: { x: 1630, y: 925 }, pip: { x: 2400, y: 1395 } },
+    startLine: { x0: 200, x1: 1060, y: 2200 },
+    ducklings: [[820, 905], [460, 905], [260, 610], [620, 610], [930, 610], [930, 330], [760, 170], [560, 330]],
+    basket: { x: 320, y: 265 },
+    sign: { x: 1215, y: 1010 },
+    sprinklers: [
+      { x0: 1370, x1: 1890, y: 770, per: 3.4, on: 1.7, ph: 0 },
+      { x0: 1370, x1: 1630, y: 660, per: 3.0, on: 1.6, ph: 0.8 }, { x0: 1630, x1: 1890, y: 660, per: 3.0, on: 1.6, ph: 2.3 },
+      { x0: 1370, x1: 1890, y: 550, per: 4.0, on: 2.0, ph: 1.5 },
+      { x0: 1370, x1: 1630, y: 440, per: 3.6, on: 1.8, ph: 2.6 }, { x0: 1630, x1: 1890, y: 440, per: 3.6, on: 1.8, ph: 0.8 },
+      { x0: 1370, x1: 1890, y: 330, per: 3.2, on: 1.5, ph: 0.4 },
+    ],
+    bell: { x: 1630, y: 225 },
+    hoops: [[2600, 1250], [2900, 1180], [3020, 960], [2720, 720], [3000, 420], [2640, 250], [2300, 420], [2520, 820], [2420, 1290]],
+    board: { x: 1690, y: 1840 },
+    paths: [
+      [[1600, 2000], [1800, 1990]],
+      [[1560, 1960], [1300, 1850], [1140, 1720]],
+      [[1640, 1720], [1640, 1300], [1630, 960]],
+      [[1600, 1700], [1250, 1300], [1110, 1100], [1110, 980]],
+      [[1880, 1940], [2100, 1900], [2190, 1880]],
+      [[1760, 1720], [2050, 1520], [2320, 1430]],
+    ],
+    pave: [[1630, 960, 70], [2390, 1400, 80]],
+    glints: [{ x: 2180, y: 130, w: 900, h: 1250, n: 16, seed: 4 }],
+    cosy: [[1290, 2290], [1990, 2290], [1990, 1730]],
+    alienColors: [],
+    diff: {   // nobody here is guarding anything; these only keep the shared code happy
+      see: 180, seeNight: 125, cone: 0.62, chaseSee: 280, patrol: 62, back: 90, chase: 168, chaseNight: 158, lose: 2.5,
+      alien: 115, alienCone: 0.8, witness: 190, walk: 40, sleep: true, guards: false, stealthParts: false,
+    },
+    look: {
+      void: '#7cc49a', ground: ['#94d996', '#a3e2a2', '#86cc8b', '#fff3b0'],
+      caps: ['#ffb7d5', '#ffd6e8', '#fff0f5', '#ffc4a3', '#e7c6ff'], tree: 'blossom',
+      path: ['#e2c592', '#f6e6c4'], pave: '#f4e2bf', glint: '#bfeaa6',
+      river: ['#5fb8e8', '#8fd3f5', '#e8f8ff'], riverGlow: 'rgba(140,210,255,.3)',
+      shore: '#f3e3b5', lake: ['#4aa8de', '#8ee0f0'], lakeGlow: 'rgba(120,210,240,.3)', pad: ['#7ed37e', '#ffd6e8'],
+      grass: ['#5fae6b', '#9be38f', '#ffe36b'],
+      rock: ['#c9c3b0', '#e6e0cc'], caveRock: ['#c9c3b0', '#e6e0cc', '#ffffff'],
+      fence: ['#c99a6b', '#f0c987'], bed: '#a8e0a3', flowers: ['#ffe36b', '#ff8fa3', '#b49bff', '#ffffff'],
+      blanket: ['#ff8fa3', '#fff6ec'], crystal: ['#ffb7d5', '#ffd6e8', '#fff0f5'], crystalGlow: 'rgba(255,183,213,.5)',
+      alienCone: 'rgba(255,255,255,.12)', label: 'rgba(40,90,60,.45)',
+    },
+  },
 ];
 
 // the current planet's data, under the names the rest of the game uses
@@ -725,12 +825,13 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 // costumes: the costumes you've earned. costume: the one you're wearing ('' for none)
 // seen3: been to Klank. klank: { done } once you've switched off the Overbot
 // mechHeal: seconds until the mech suit's extra life is repaired (0: ready)
+// seen4: been to Bimble. bimble: the badges you've won there (hoot, tortle...), crown, and raceBest
 const fresh = () => ({
   coins: 0, owned: {}, pouch: [],
   parts: Object.fromEntries(Object.keys(PARTS).map(k => [k, 'lost'])),   // lost, found, fixed
   x: 470, y: 1880, time: 60, shipFixed: false, talked: {}, tut: null,
   planet: 0, seen2: false, won: false, name: '', fur: 0, online: true, offer: null, stars: {}, starway: {},
-  costumes: {}, costume: '', seen3: false, klank: {}, mechHeal: 0,
+  costumes: {}, costume: '', seen3: false, klank: {}, mechHeal: 0, seen4: false, bimble: {},
 });
 let S = fresh();
 
@@ -778,7 +879,7 @@ const disguised = () => R.disguise && S.owned.disguise && R.t >= R.disguiseBlown
 function enterPlanet(n) {
   S.planet = n; usePlanet(n);
   makeWorld(); makeArt(); makeActors();
-  R.fishing = null; R.decoy = null; klankReset();
+  R.fishing = null; R.decoy = null; klankReset(); bimReset();
   netJoin();   // online: move your bear to this planet
 }
 
@@ -964,6 +1065,8 @@ const inGoo = (x, y) => GOO.some(g => inRect(x, y, g));
 const inGrass = (x, y) => GRASS.some(g => inRect(x, y, g));
 const hidden = () => cloaked() || (R.sneak && inGrass(S.x, S.y));
 const stallRect = s => ({ x: s.x - 60, y: s.y - 22, w: 120, h: 44 });
+// Bimble's brook is shallow: you just paddle across. The other rivers need a gadget
+const riverStops = () => P.riverNeeds && !S.owned[P.riverNeeds];
 const hitRect = (x, y, r, b) => x > b.x - r && x < b.x + b.w + r && y > b.y - r && y < b.y + b.h + r;
 
 function solid(x, y, r) {
@@ -977,7 +1080,7 @@ function solid(x, y, r) {
   for (const s of STALLS) if (hitRect(x, y, r * 0.6, stallRect(s))) return true;
   if (dist(x, y, SHIP.x, SHIP.y) < SHIP.r + r - 10) return true;
   if (inLake(x, y) && !onDock(x, y)) return true;
-  if (!S.owned[P.riverNeeds] && inGoo(x, y)) return true;
+  if (riverStops() && inGoo(x, y)) return true;
   return false;
 }
 
@@ -996,7 +1099,7 @@ function update(dt) {
     if (!solid(nx, S.y, BEAR_R)) S.x = nx;
     if (!solid(S.x, ny, BEAR_R)) S.y = ny;
     // bumped into the river without the right gadget: say what would help
-    if (!S.owned[P.riverNeeds] && inGoo(S.x + d.x * 24, S.y + d.y * 24) && R.t > R.riverHintAt) { R.riverHintAt = R.t + 6; toast(P.riverHint, 3.5); }
+    if (riverStops() && inGoo(S.x + d.x * 24, S.y + d.y * 24) && R.t > R.riverHintAt) { R.riverHintAt = R.t + 6; toast(P.riverHint, 3.5); }
     if (Math.abs(d.x) > 0.2) R.dir = d.x > 0 ? 1 : -1;
     R.walk += dt * (R.sneak ? 6 : 11);
     if (R.fishing && dist(S.x, S.y, FISH_SPOT.x, FISH_SPOT.y) > 40) { R.fishing = null; toast('You put the rod away.'); }
@@ -1009,6 +1112,7 @@ function update(dt) {
   updateBots(dt);
   updateAliens(dt);
   klankTick(dt);   // Klank: lasers, cameras, hacking the Overbot and the lockdown
+  bimbleTick(dt);  // Bimble: the friendly animals' challenges
   updateFishing(dt);
   tutTick(dt);
 }
@@ -1229,6 +1333,7 @@ function targets() {
   portal2Targets(list); // Portal star 2 and its portal in the Rust Ruins
   coreTargets(list);    // the Overbot's console on Klank
   tradeTargets(list);   // other players' bears, to trade with
+  bimbleTargets(list);  // Bimble's badge board
   return list;
 }
 function nearestTarget() {
@@ -1242,7 +1347,7 @@ function act() {
   if (t) t.go();
 }
 function addItem(k) {
-  if (pouchFull()) { toast(`Your pouch is full. Sell snacks to ${['Glorp in Friend Hollow', 'Pobble in Glim Camp', 'Sprocket in Sprocket\'s Den'][P.id]}.`); return false; }
+  if (pouchFull()) { toast(`Your pouch is full. Sell snacks to ${['Glorp in Friend Hollow', 'Pobble in Glim Camp', 'Sprocket in Sprocket\'s Den', 'friends on another planet: nobody on Bimble buys snacks'][P.id]}.`); return false; }
   S.pouch.push(k); return true;
 }
 function grab(slot, wait) {
@@ -1276,6 +1381,11 @@ function findPart(k) {
 
 // fishing: wait for the bobber to glow, then press E
 function fish() {
+  if (bimFishing()) {
+    if (dist(S.x, S.y, FISH_SPOT.x, FISH_SPOT.y) > 60) return;
+    R.fishing = { phase: 'wait', t: 1.5 + Math.random() * 2.5 };
+    return toast(`You cast your line. ${grabKey()[0].toUpperCase() + grabKey().slice(1)} when the bobber flashes green!`, 2.5);
+  }
   if (!S.owned.rod) return toast('You need a plasma fishing rod. Zip sells one for 50 star-bits.');
   if (pouchFull()) return toast('Your pouch is full. Sell to Glorp first.');
   R.fishing = { phase: 'wait', t: 1.5 + Math.random() * 3 };
@@ -1285,11 +1395,12 @@ function updateFishing(dt) {
   const f = R.fishing; if (!f) return;
   f.t -= dt;
   if (f.phase === 'wait' && f.t <= 0) { f.phase = 'bite'; f.t = 0.9; }
-  else if (f.phase === 'bite' && f.t <= 0) { R.fishing = null; toast('It got away! Press E to cast again.', 2); }
+  else if (f.phase === 'bite' && f.t <= 0) { R.fishing = null; toast(bimFishing() ? `Too slow, it got away! ${grabKey()[0].toUpperCase() + grabKey().slice(1)} to cast again.` : 'It got away! Press E to cast again.', 2.5); }
 }
 function reel() {
   const f = R.fishing; R.fishing = null;
-  if (f.phase !== 'bite') return toast('Too soon! The fish swam off.', 2);
+  if (f.phase !== 'bite') return toast(bimFishing() ? 'Too soon! The fish swam off. Wait for the bobber to flash green, then cast again.' : 'Too soon! The fish swam off.', 2.5);
+  if (bimFishing()) return bimCaught();
   if (P.id === 0 && isNight() && S.parts.chip === 'lost' && Math.random() < 0.3) {
     S.parts.chip = 'found'; save();
     return toast('You caught the Comet Carp! It burped up the Nav chip. Bring it to Tik!', 4.5);
@@ -1301,7 +1412,8 @@ function reel() {
 }
 
 // Talking to friends. Zibbo: Zip's shop, Glorp's snack shack, Mossa's hints. Frozzle: Bix's gizmos,
-// Pobble's cocoa hut and Nimbo's Star Lantern. Klank: Sprocket (see 10-klank.js). Tik repairs the ship;
+// Pobble's cocoa hut and Nimbo's Star Lantern. Klank: Sprocket (see 10-klank.js). Bimble's friendly
+// animals are in 10-bimble.js. Tik repairs the ship;
 // once it works you fly it between planets.
 function openDialog(id) {
   R.dialog = id; R.fishing = null;
@@ -1345,6 +1457,7 @@ function renderDialog(extra) {
     ]);
   } else if (id === 'nimbo') nimboDialog(extra);
   else if (id === 'sprocket') sprocketDialog(extra);
+  else if (id === 'bumble' || BIM[id]) bimbleDialog(id, extra);
   else if (id === 'tik') tikDialog(extra);
   else if (id === 'ship') shipDialog(extra);
   else if (id === 'trade') tradeDialog(extra);
@@ -1428,6 +1541,7 @@ function shipDialog(extra) {
     { label: 'Fly to planet Frozzle', sub: S.seen2 ? 'Back to the icy planet' : 'Tougher guards and five lost lantern shards', buy: true, fn: () => travel(1) },
     S.won ? { label: 'Fly to planet Klank', sub: S.seen3 ? 'Back to the robot planet' : 'The robot planet, where Zap-bots are built. The hardest of all!', buy: true, fn: () => travel(2) }
       : { label: 'Planet Klank', sub: 'Light the Star Lantern on Frozzle first', off: true, fn: () => {} },
+    { label: 'Fly to planet Bimble', sub: S.seen4 ? 'Back to the peaceful planet' : 'A peaceful planet with no Zap-bots, where friendly animals teach you tricks', buy: true, fn: () => travel(3) },
   ].filter((_, i) => i !== P.id);
   say(extra || 'The engine hums and the lights blink. Your ship is ready to fly. Where to?', trips);
 }
@@ -1458,7 +1572,11 @@ function travel(to) {
       'This is the hardest planet of all. The bots here are faster still, and they HEAR you: walk near one and it turns to look, so sneak. ' +
       'Laser beams blink on and off, and security cameras see right through disguises. There\'s nothing to collect: your mission is to switch off the Overbot. ' +
       'Find Sprocket, a little runaway cleaning robot, just north of your ship.', 'Let\'s go');
-  } else toast(['Whoosh! Back on cosy Zibbo.', 'Whoosh! Back on chilly Frozzle.', 'Whoosh! Back on clanky Klank. Sneak carefully!'][to], 3);
+  } else if (to === 3 && !S.seen4) {
+    S.seen4 = true;
+    showCard('Planet Bimble', 'Bzzz! You land in a sunny meadow full of flowers, ponds and blossom trees. There are no Zap-bots here, and no aliens: just friendly animals who love to teach. ' +
+      'Each one will teach you a trick and then give you a challenge. Pass a challenge to win a badge. Bumble the bee is waiting for you, just east of your ship.', 'Let\'s go');
+  } else toast(['Whoosh! Back on cosy Zibbo.', 'Whoosh! Back on chilly Frozzle.', 'Whoosh! Back on clanky Klank. Sneak carefully!', 'Whoosh! Back on peaceful Bimble.'][to], 3);
   save();
 }
 // a big card over the game: the ship is fixed, a new planet, you won
@@ -1516,6 +1634,7 @@ function hint() {
 const TIPS = [
   'Tall glow-grass is the best hiding spot. Sneak inside it and nobody can see you, not even a Zap-bot.',
   'At night the picnic aliens fall asleep, and the Zap-bots can\'t see as far.',
+  'Once your ship is fixed, you can fly to planet Bimble to practise. There are no Zap-bots there, and the friendly animals teach you all sorts of tricks.',
   'A Zap-bot that loses you will look around for a moment and then float back to its route.',
   'Village stall snacks are worth the most, but stall keepers look around a lot.',
   'If a Zap-bot catches you, your pouch spills. Sell your snacks often!',
@@ -1679,6 +1798,7 @@ function drawGrass() {
 
 function drawTree(t) {
   if (P.look.tree === 'gear') return drawGearTree(t);
+  if (P.look.tree === 'blossom') return drawBlossomTree(t);
   const s = t.s;
   shadow(t.x, t.y, 36 * s, 14 * s);
   ctx.fillStyle = '#f4e6c8'; rrect(ctx, t.x - 8 * s, t.y - 46 * s, 16 * s, 48 * s, 6 * s); ctx.fill();
@@ -1688,6 +1808,40 @@ function drawTree(t) {
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(t.x - 12 * s, t.y - 66 * s, 14 * s, 6 * s, -0.4, 0, 7); ctx.fill();
   ctx.fillStyle = '#fff6ec';
   [[-18, -58, 5], [10, -68, 6], [20, -54, 4], [-4, -74, 3]].forEach(([dx, dy, r], i) => { if ((t.spots * 10 + i) % 3 > 0.6) { ctx.beginPath(); ctx.arc(t.x + dx * s, t.y + dy * s, r * s, 0, 7); ctx.fill(); } });
+}
+// Bimble's trees: puffy blossom trees with flowers dotted all over
+function drawBlossomTree(t) {
+  const s = t.s, sway = Math.sin(R.t * 1.2 + t.spots * 9) * 1.5 * s;
+  shadow(t.x, t.y, 34 * s, 13 * s);
+  ctx.fillStyle = '#9a6b45'; rrect(ctx, t.x - 7 * s, t.y - 44 * s, 14 * s, 46 * s, 5 * s); ctx.fill();
+  ctx.fillStyle = '#7d5434'; ctx.fillRect(t.x + 1 * s, t.y - 42 * s, 5 * s, 42 * s);
+  ctx.fillStyle = t.cap; ctx.beginPath();
+  for (const [dx, dy, r] of [[-20, -56, 20], [18, -58, 21], [0, -76, 24], [-4, -52, 20]]) { ctx.moveTo(t.x + dx * s + sway + r * s, t.y + dy * s); ctx.arc(t.x + dx * s + sway, t.y + dy * s, r * s, 0, 7); }
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(t.x - 10 * s + sway, t.y - 86 * s, 11 * s, 6 * s, -0.4, 0, 7); ctx.fill();
+  [[-24, -60], [14, -70], [24, -52], [-6, -84], [2, -60], [-14, -74]].forEach(([dx, dy], i) => {
+    if ((t.spots * 10 + i) % 3 < 0.8) return;
+    ctx.fillStyle = i % 2 ? '#fff6ec' : '#ff8fb8'; ctx.beginPath(); ctx.arc(t.x + dx * s + sway, t.y + dy * s, 3.4 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffe36b'; ctx.beginPath(); ctx.arc(t.x + dx * s + sway, t.y + dy * s, 1.3 * s, 0, 7); ctx.fill();
+  });
+}
+// Bimble's hedges: a long row of round, leafy bushes with little flowers
+function drawHedge(h) {
+  const long = Math.max(h.w, h.h), along = h.w >= h.h, n = Math.max(1, Math.round(long / 34));
+  ctx.fillStyle = 'rgba(20,40,50,.2)'; rrect(ctx, h.x + 4, h.y + h.h - 10, h.w, 16, 8); ctx.fill();
+  for (const [col, up, r] of [['#3f8f4f', 0, 1], ['#5fae6b', 8, 0.82]]) {
+    ctx.fillStyle = col; ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const k = (i + 0.5) / n, x = along ? h.x + k * h.w : h.x + h.w / 2, y = (along ? h.y + h.h / 2 : h.y + k * h.h) - 14 - up;
+      const rr = (along ? h.h * 0.62 : h.w * 0.62) * r + (i * 7 % 3);
+      ctx.moveTo(x + rr, y); ctx.arc(x, y, rr, 0, 7);
+    }
+    ctx.fill();
+  }
+  for (let i = 0; i < n; i += 2) {
+    const k = (i + 0.5) / n, x = along ? h.x + k * h.w : h.x + h.w / 2, y = (along ? h.y + h.h / 2 : h.y + k * h.h) - 26;
+    ctx.fillStyle = ['#ff8fb8', '#fff6ec', '#ffe36b'][i % 3]; ctx.beginPath(); ctx.arc(x + (i % 4 ? 6 : -6), y, 3, 0, 7); ctx.fill();
+  }
 }
 // Klank's "trees": metal posts with a big gear on top that turns slowly
 function drawGearTree(t) {
@@ -1715,6 +1869,7 @@ function drawRock(k) {
   if (k.cave) { ctx.fillStyle = spike; ctx.beginPath(); ctx.moveTo(k.x + 8 * k.s, k.y - 10 * k.s); ctx.lineTo(k.x + 14 * k.s, k.y - 34 * k.s); ctx.lineTo(k.x + 20 * k.s, k.y - 8 * k.s); ctx.fill(); }
 }
 function drawHouse(h) {
+  if (h.kind === 'hedge') return drawHedge(h);
   shadow(h.x + h.w / 2, h.y + h.h - 4, h.w * 0.55, 16);
   if (h.kind === 'dome') {
     const cx = h.x + h.w / 2, by = h.y + h.h;
@@ -1829,6 +1984,7 @@ function drawBear(c, x, y, opts = {}) {
   c.fillStyle = '#2a1a12'; c.beginPath(); c.arc(20, -42, 2.6, 0, 7); c.fill();
   c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(0, -52, 7, 4, -0.4, 0, 7); c.fill();
   if (p.costume === 'star') starTiara(c, t);
+  if (p.costume === 'crown') flowerCrown(c, t);
   if (p.disguise) {
     c.fillStyle = '#d8f26a'; rrect(c, -2, -52, 22, 9, 4); c.fill();
     c.fillStyle = '#123f3e'; c.beginPath(); c.arc(5, -47.5, 2.5, 0, 7); c.arc(14, -47.5, 2.5, 0, 7); c.fill();
@@ -1946,6 +2102,18 @@ function starCollar(c) {
   c.fillStyle = '#262a78';
   c.beginPath(); c.moveTo(-13, -37); c.quadraticCurveTo(3, -25, 20, -31);
   c.lineTo(19, -37); c.quadraticCurveTo(3, -31, -10, -41); c.closePath(); c.fill();
+}
+// Bimble's prize: a ring of leaves and flowers resting between the ears
+function flowerCrown(c, t) {
+  c.strokeStyle = '#4fa36b'; c.lineWidth = 3.5; c.lineCap = 'round';
+  c.beginPath(); c.arc(6, -44, 15.5, -2.75, -0.4); c.stroke();
+  const cols = ['#ff8fb8', '#fff6ec', '#ffe36b', '#b49bff', '#ff8fb8', '#fff6ec'];
+  for (let i = 0; i < 6; i++) {
+    const a = -2.7 + i * 0.44, x = 6 + Math.cos(a) * 15.5, y = -44 + Math.sin(a) * 15.5 + (i % 2 ? 0 : Math.sin(t * 2 + i) * 0.5);
+    c.fillStyle = cols[i];
+    for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(x + Math.cos(k * 1.26) * 2.6, y + Math.sin(k * 1.26) * 2.6, 2.2, 0, 7); c.fill(); }
+    c.fillStyle = '#ffd34a'; c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill();
+  }
 }
 function starTiara(c, t) {
   starShape(c, 15, -29, 4.5, '#ffe36b', '#b8860b');   // the clasp holding the cape on
@@ -2130,6 +2298,95 @@ function drawFriend(c, id, x, y) {
     c.fillStyle = '#ffb0d0'; c.beginPath(); c.arc(-8, -21, 2.5, 0, 7); c.arc(9, -21, 2.5, 0, 7); c.fill();
     c.fillStyle = '#8a5a3b'; rrect(c, -26, -20, 10, 11, 3); c.fill();
     c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(-21, -26 - (t * 10) % 8, 2, 0, 7); c.fill();
+  } else if (id === 'bumble') { // Bimble: a round fuzzy bee who hovers and buzzes
+    c.translate(0, -12 + Math.sin(t * 4) * 3);
+    const flap = Math.abs(Math.sin(t * 30));
+    c.fillStyle = 'rgba(220,245,255,.75)';
+    c.beginPath(); c.ellipse(-7, -38, 8, 12 * flap + 3, -0.5, 0, 7); c.ellipse(7, -38, 8, 12 * flap + 3, 0.5, 0, 7); c.fill();
+    c.fillStyle = '#ffd34a'; c.beginPath(); c.ellipse(0, -22, 17, 16, 0, 0, 7); c.fill();
+    c.save(); c.beginPath(); c.ellipse(0, -22, 17, 16, 0, 0, 7); c.clip();
+    c.fillStyle = '#3a2a1a'; c.fillRect(-20, -20, 40, 5); c.fillRect(-20, -10, 40, 5); c.restore();
+    c.fillStyle = '#3a2a1a'; c.beginPath(); c.moveTo(-3, -6); c.lineTo(0, 1); c.lineTo(3, -6); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(-6, -28, 4.5, 0, 7); c.arc(6, -28, 4.5, 0, 7); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(-5, -28, 2.4, 0, 7); c.arc(7, -28, 2.4, 0, 7); c.fill();
+    c.fillStyle = '#ff9ec7'; c.beginPath(); c.arc(-11, -23, 2.5, 0, 7); c.arc(11, -23, 2.5, 0, 7); c.fill();
+    c.strokeStyle = '#3a2a1a'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -25, 3.5, 0.3, 2.8); c.stroke();
+    c.beginPath(); c.moveTo(-5, -37); c.quadraticCurveTo(-8, -46, -12, -48); c.moveTo(5, -37); c.quadraticCurveTo(8, -46, 12, -48); c.stroke();
+    c.fillStyle = '#3a2a1a'; c.beginPath(); c.arc(-12, -48, 2.4, 0, 7); c.arc(12, -48, 2.4, 0, 7); c.fill();
+  } else if (id === 'hoot') { // a round owl. In the statue game she turns her back while she counts
+    const o = B.ch === 'hoot' && c === ctx ? owlPhase() : { ph: 'look' }, back = o.ph === 'count';
+    const ruffle = o.ph === 'turn' ? Math.sin(t * 40) * 2.5 : 0;
+    c.fillStyle = '#e0a24a'; c.beginPath(); c.ellipse(-6, -1, 5, 3, 0, 0, 7); c.ellipse(6, -1, 5, 3, 0, 0, 7); c.fill();
+    c.fillStyle = '#8b6bb8'; c.beginPath(); c.ellipse(0, -24, 19 + ruffle, 23, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(-15, -40); c.lineTo(-17, -54); c.lineTo(-6, -44); c.moveTo(15, -40); c.lineTo(17, -54); c.lineTo(6, -44); c.fill();
+    if (back) {   // her back: folded wings and feathery lines
+      c.fillStyle = '#6f52a0'; c.beginPath(); c.ellipse(-9, -20, 9, 17, 0.15, 0, 7); c.ellipse(9, -20, 9, 17, -0.15, 0, 7); c.fill();
+      c.strokeStyle = '#b49bff'; c.lineWidth = 1.5;
+      for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, -34 + i * 6, 6, 0.4, Math.PI - 0.4); c.stroke(); }
+    } else {
+      c.fillStyle = '#d9c8f5'; c.beginPath(); c.ellipse(0, -16, 11, 13, 0, 0, 7); c.fill();
+      c.strokeStyle = '#b49bff'; c.lineWidth = 1.4;
+      for (const [x, y] of [[-4, -18], [4, -18], [0, -12], [-4, -7], [4, -7]]) { c.beginPath(); c.arc(x, y, 3, 0.3, Math.PI - 0.3); c.stroke(); }
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(-7, -34, 7, 0, 7); c.arc(7, -34, 7, 0, 7); c.fill();
+      const blink = Math.sin(t * 0.9) > 0.97;
+      c.fillStyle = '#ffd34a'; c.beginPath(); c.arc(-7, -34, blink ? 1 : 4.2, 0, 7); c.arc(7, -34, blink ? 1 : 4.2, 0, 7); c.fill();
+      c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(-7, -34, blink ? 0.5 : 2.3, 0, 7); c.arc(7, -34, blink ? 0.5 : 2.3, 0, 7); c.fill();
+      c.fillStyle = '#ff9a3d'; c.beginPath(); c.moveTo(-3, -28); c.lineTo(3, -28); c.lineTo(0, -23); c.fill();
+    }
+  } else if (id === 'tortle') { // an old tortoise with a white beard and little round glasses
+    const nod = Math.sin(t * 1.2) * 1.5;
+    c.fillStyle = '#9ccf7e'; c.beginPath(); c.ellipse(-14, -3, 6, 4, 0, 0, 7); c.ellipse(12, -3, 6, 4, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(20, -16 + nod, 8, 7, 0, 0, 7); c.fill();   // head, peeking out to the right
+    c.fillStyle = '#5e9e4a'; c.beginPath(); c.ellipse(-2, -14, 22, 17, 0, Math.PI, 0); c.ellipse(-2, -14, 22, 5, 0, 0, Math.PI); c.fill();
+    c.strokeStyle = '#3f7a33'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-10, -14); c.lineTo(-7, -26); c.lineTo(3, -26); c.lineTo(6, -14); c.moveTo(-7, -26); c.lineTo(-14, -18); c.moveTo(3, -26); c.lineTo(10, -20); c.stroke();
+    c.fillStyle = '#c9e8a0'; rrect(c, -24, -15, 44, 5, 2.5); c.fill();
+    c.fillStyle = '#fff6ec'; c.beginPath(); c.moveTo(21, -11 + nod); c.lineTo(25, -11 + nod); c.lineTo(23, -4 + nod); c.fill();
+    c.strokeStyle = '#5a3a2a'; c.lineWidth = 1.4; c.beginPath(); c.arc(22, -18 + nod, 3.2, 0, 7); c.stroke();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(22.5, -18 + nod, 1.4, 0, 7); c.fill();
+  } else if (id === 'splash') { // a bright green frog who loves the sprinklers
+    const hop = Math.max(0, Math.sin(t * 2.2)) ** 8 * 8;
+    c.translate(0, -hop);
+    c.fillStyle = '#4fb84f'; c.beginPath(); c.ellipse(-12, -3, 9, 5, 0, 0, 7); c.ellipse(12, -3, 9, 5, 0, 0, 7); c.fill();
+    c.fillStyle = '#6cd36c'; c.beginPath(); c.ellipse(0, -16, 19, 15, 0, 0, 7); c.fill();
+    c.fillStyle = '#d8f5c0'; c.beginPath(); c.ellipse(0, -11, 11, 8, 0, 0, 7); c.fill();
+    c.fillStyle = '#6cd36c'; c.beginPath(); c.arc(-9, -30, 7, 0, 7); c.arc(9, -30, 7, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(-9, -31, 5, 0, 7); c.arc(9, -31, 5, 0, 7); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(-8, -31, 2.6, 0, 7); c.arc(10, -31, 2.6, 0, 7); c.fill();
+    c.strokeStyle = '#2f7a2f'; c.lineWidth = 2; c.beginPath(); c.arc(0, -22, 9, 0.35, Math.PI - 0.35); c.stroke();
+    c.fillStyle = '#ff9ec7'; c.beginPath(); c.arc(-13, -19, 2.6, 0, 7); c.arc(13, -19, 2.6, 0, 7); c.fill();
+    c.fillStyle = 'rgba(160,220,255,.8)'; c.beginPath(); c.arc(16, -40 - (t * 12) % 10, 2.2, 0, 7); c.fill();   // a little splash of water
+  } else if (id === 'waddles') { // a penguin in a bobble hat, with a fishing rod
+    const sway = Math.sin(t * 2.5) * 0.06;
+    c.rotate(sway);
+    c.fillStyle = '#ff9a3d'; c.beginPath(); c.ellipse(-6, -1, 6, 3, 0, 0, 7); c.ellipse(6, -1, 6, 3, 0, 0, 7); c.fill();
+    c.fillStyle = '#2b2f45'; c.beginPath(); c.ellipse(0, -22, 15, 22, 0, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(1, -18, 10, 16, 0, 0, 7); c.fill();
+    c.fillStyle = '#2b2f45'; c.beginPath(); c.ellipse(-14, -20, 4, 11, 0.3, 0, 7); c.fill();
+    c.strokeStyle = '#9a6b45'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(12, -18); c.lineTo(30, -46); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(30, -46); c.quadraticCurveTo(36, -30, 34, -14 + Math.sin(t * 3) * 2); c.stroke();
+    c.fillStyle = '#2b2f45'; c.beginPath(); c.ellipse(13, -20, 4, 9, -0.4, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(-4, -34, 3.4, 0, 7); c.arc(5, -34, 3.4, 0, 7); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(-3.4, -34, 1.8, 0, 7); c.arc(5.6, -34, 1.8, 0, 7); c.fill();
+    c.fillStyle = '#ff9a3d'; c.beginPath(); c.moveTo(-3, -29); c.lineTo(4, -29); c.lineTo(0.5, -24); c.fill();
+    c.fillStyle = '#4aa8de'; c.beginPath(); c.ellipse(0, -42, 13, 6, 0, Math.PI, 0); c.fill();
+    c.fillStyle = '#fff'; rrect(c, -13, -43, 26, 4, 2); c.fill(); c.beginPath(); c.arc(0, -50, 4, 0, 7); c.fill();
+  } else if (id === 'pip') { // a speedy bunny who can't keep still
+    const hop = Math.abs(Math.sin(t * 5)) * 6, twitch = Math.sin(t * 9) * 0.12;
+    c.fillStyle = 'rgba(20,40,50,.12)'; c.beginPath(); c.ellipse(0, 0, 12 - hop, 4, 0, 0, 7); c.fill();
+    c.translate(0, -hop);
+    c.fillStyle = '#fff6ec'; c.beginPath(); c.ellipse(-9, -2, 8, 4, 0, 0, 7); c.ellipse(9, -2, 8, 4, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(0, -17, 14, 14, 0, 0, 7); c.fill();
+    c.beginPath(); c.arc(-13, -13, 5, 0, 7); c.fill();   // fluffy tail
+    c.save(); c.translate(-4, -38); c.rotate(-0.2 + twitch); c.fillStyle = '#fff6ec'; c.beginPath(); c.ellipse(0, -14, 5, 15, 0, 0, 7); c.fill();
+    c.fillStyle = '#ffb0d0'; c.beginPath(); c.ellipse(0, -14, 2.4, 11, 0, 0, 7); c.fill(); c.restore();
+    c.save(); c.translate(6, -38); c.rotate(0.25 - twitch); c.fillStyle = '#fff6ec'; c.beginPath(); c.ellipse(0, -14, 5, 15, 0, 0, 7); c.fill();
+    c.fillStyle = '#ffb0d0'; c.beginPath(); c.ellipse(0, -14, 2.4, 11, 0, 0, 7); c.fill(); c.restore();
+    c.fillStyle = '#fff6ec'; c.beginPath(); c.arc(2, -36, 11, 0, 7); c.fill();
+    c.fillStyle = '#1a1a2e'; c.beginPath(); c.arc(-2, -38, 2.2, 0, 7); c.arc(7, -38, 2.2, 0, 7); c.fill();
+    c.fillStyle = '#ff8fb8'; c.beginPath(); c.arc(2.5, -33, 2, 0, 7); c.fill();
+    c.fillStyle = '#ff5c8a'; rrect(c, -9, -27, 22, 5, 2.5); c.fill();   // a racing scarf
+    c.beginPath(); c.moveTo(-8, -26); c.lineTo(-18, -22 + Math.sin(t * 12) * 3); c.lineTo(-8, -22); c.fill();
   }
   c.restore();
 }
@@ -2969,6 +3226,400 @@ function whoRead() {
     b.addEventListener('click', () => sayChat(i));
     box.append(b);
   });
+}
+
+// Planet Bimble: the fourth world, a peaceful meadow planet. No Zap-bots and no aliens: just friendly
+// animals who each teach you a trick and then set you a challenge. Pass a challenge to win its badge and
+// some star-bits; win all five and Bumble the bee gives you the Flower crown.
+//   Hoot the owl:        the statue game. Freeze while she looks at you; tall grass hides you
+//   Tortle the tortoise: tiptoe past the napping ducklings to tuck in Dot (sneaking is quiet)
+//   Splash the frog:     reach the golden bell without the sprinklers soaking you (timing, like Klank's lasers)
+//   Waddles the penguin: catch three fish with a borrowed rod (fishing)
+//   Pip the bunny:       run through the flower hoops before the time runs out
+// The owl and the sprinklers run on the shared clock, so everyone online sees the same thing.
+// The places (start spots, ducklings, sprinklers, hoops) are in PLANETS[3] in 01-data.js.
+const BIM_REWARD = 50, BIM_PRIZE = 100, RACE_SECS = 35, WAKE_R = 150, FISH_GOAL = 3, HOOT_CONE = 1;
+const BIM_TEACH = ['hoot', 'tortle', 'splash', 'waddles', 'pip'];
+// each challenge: its name, the badge it wins, where it happens (you leave that place: it's over) and its colour
+const BIM = {
+  hoot:    { title: 'Statue game',      badge: 'Statue badge',    zone: 'Hoot\'s Field',    col: '#b38cff' },
+  tortle:  { title: 'Tiptoe challenge', badge: 'Tiptoe badge',    zone: 'Duckling Nursery', col: '#5cc46a' },
+  splash:  { title: 'Sprinkler dash',   badge: 'Sprinkler badge', zone: 'Sprinkler Garden', col: '#4aa8de' },
+  waddles: { title: 'Fishing lesson',   badge: 'Fishing badge',   zone: 'Lily Pond',        col: '#ffb347' },
+  pip:     { title: 'Ring race',        badge: 'Race badge',      zone: 'Bunny Hills',      col: '#ff8fb8' },
+};
+// ch: the challenge you're doing ('' for none). n: fish caught or hoops passed. t: the race clock.
+// tries: how many goes it took. wake: when each duckling falls back asleep. ding: when you rang the bell.
+// calm: after a slip-up, a moment to let go of the keys before anyone can catch you again
+const B = { ch: '', n: 0, t: 0, tries: 0, wake: [], ding: -9, calm: 0 };
+const onBimble = () => P.id === 3;
+const badges = () => BIM_TEACH.filter(id => S.bimble[id]).length;
+const bimFishing = () => onBimble() && B.ch === 'waddles';
+const bimbleStatus = () => `${badges()}/5`;
+function bimReset() { B.ch = ''; B.n = 0; B.t = 0; B.wake = []; }
+const sneakKey = () => touch() ? 'tap Sneak' : 'hold Shift';
+const grabKey = () => touch() ? 'tap Grab' : 'press E';
+
+// ---- Hoot's statue game ----
+// every 8 seconds on the shared clock: Hoot counts with her back turned (3 to 5.5 seconds), ruffles her
+// feathers as she turns (0.8 seconds: your warning), then looks at the field until the 8 seconds are up
+function owlPhase(t = S.time) {
+  const k = Math.floor(t / 8), u = t - k * 8, count = 3 + (k * 7919 % 11) / 4;
+  if (u < count) return { ph: 'count', since: u };
+  if (u < count + 0.8) return { ph: 'turn', since: u - count };
+  return { ph: 'look', since: u - count - 0.8 };
+}
+// Hoot only sees what's in her light: down the field, HOOT_CONE either side of straight ahead
+function hootSees(x, y) {
+  const h = friendAt('hoot');
+  return Math.abs(Math.atan2(x - h.x, y - h.y)) < HOOT_CONE;
+}
+
+// ---- Splash's sprinklers ----
+const sprayOn = (s, t = S.time) => wrap(t + s.ph, s.per) < s.on;
+const spraySoon = s => !sprayOn(s) && sprayOn(s, S.time + 0.7);   // it dribbles just before it sprays
+const sprayHits = (s, x, y) => sprayOn(s) && Math.abs(y - s.y) < 34 && x > s.x0 - 8 && x < s.x1 + 8;
+
+// ---- starting, slipping up, winning ----
+const BIM_GO = {
+  hoot: () => 'Walk up to Hoot while her back is turned. When she turns around: FREEZE! Or hide in the tall grass, or stay out of her light.',
+  tortle: () => `Tiptoe through the nursery and tuck in Dot, in the basket at the far end. ${sneakKey()[0].toUpperCase() + sneakKey().slice(1)} to sneak!`,
+  splash: () => 'Get to the golden bell at the top without getting wet. Wait for a gap, then dash!',
+  waddles: () => `Walk to the end of the dock and ${grabKey()} to cast. When the bobber flashes, ${grabKey()} again!`,
+  pip: () => `Run through the glowing hoops in order, then back to me. You have ${RACE_SECS} seconds. Go go go!`,
+};
+function bimStart(id) {
+  closeDialog();
+  Object.assign(B, { ch: id, n: 0, t: 0, tries: 1, calm: R.t + 1 });
+  const st = P.starts[id];
+  if (st) { S.x = st.x; S.y = st.y; R.caughtFlash = 0.5; }
+  R.fishing = null;
+  toast(BIM_GO[id](), 5);
+}
+// you slipped up: back to the start for another go
+function bimOops(msg) {
+  const st = P.starts[B.ch];
+  B.tries++; B.calm = R.t + 1.5;
+  S.x = st.x; S.y = st.y; R.caughtFlash = 0.5;
+  toast(msg, 4);
+}
+function bimQuit(msg) { B.ch = ''; R.fishing = null; toast(msg, 4.5); }
+const BIM_WIN = {
+  hoot: n => `Tag! "Hoo-hoo, you got me!" laughs Hoot. ${n > 1 ? `It took you ${n} goes.` : 'First go!'} Remember: aliens and Zap-bots look one way at a time too, and nobody can see a bear sneaking in tall grass.`,
+  tortle: () => 'You tucked Dot in without a single quack. "Quiet as a feather," whispers Tortle. On Klank the Zap-bots hear footsteps too, so sneak whenever one is close.',
+  splash: () => 'Ding ding! You rang the golden bell and stayed perfectly dry. "Ribbit-tastic!" says Splash. The laser beams on Klank blink on and off just like those sprinklers.',
+  waddles: () => 'Three fish for the chicks\' supper! "You\'re a natural," says Waddles. With your own rod from Zip you can fish on any planet, and some fish only bite at night.',
+  pip: (n, secs, best) => `You zoomed through every hoop in ${swTime(secs)}!${best ? ' That\'s your best time yet.' : ''} "Whoa, nearly as fast as me!" says Pip.`,
+};
+function bimWin(id) {
+  const first = !S.bimble[id], secs = B.t;
+  S.bimble = { ...S.bimble, [id]: true };
+  let best = false;
+  if (id === 'pip' && !(S.bimble.raceBest <= secs)) { S.bimble.raceBest = secs; best = !first; }
+  if (id === 'splash') B.ding = R.t;
+  if (first) S.coins += BIM_REWARD;
+  B.ch = ''; R.fishing = null;
+  save();
+  const name = friendAt(id).name, all = badges() === BIM_TEACH.length && !S.bimble.crown;
+  showCard(`You passed the ${BIM[id].title}!`, BIM_WIN[id](B.tries, secs, best) +
+    (first ? ` ${name} gives you the ${BIM[id].badge} and ${BIM_REWARD} star-bits.` : '') +
+    (all ? ' That\'s all five badges! Go and see Bumble, next to your ship: there\'s a prize waiting.' : first ? ` You have ${badges()} of 5 badges.` : ''), 'Yay!');
+}
+// Waddles' fishing lesson: you borrow a rod, and the fish go into Waddles' bucket, not your pouch
+function bimCaught() {
+  B.n++;
+  if (B.n >= FISH_GOAL) return bimWin('waddles');
+  toast(`You caught a fish! Waddles pops it in her bucket. That's ${B.n} of ${FISH_GOAL}. ${grabKey()[0].toUpperCase() + grabKey().slice(1)} to cast again.`, 3.5);
+}
+
+// every frame on Bimble
+function bimbleTick(dt) {
+  if (!onBimble()) return;
+  // a duckling wakes up for a moment when a bear thumps past without sneaking
+  const loud = R.playing && R.moving && !R.sneak;
+  for (let i = 0; i < P.ducklings.length; i++) {
+    const [x, y] = P.ducklings[i];
+    if (!loud || dist(S.x, S.y, x, y) > WAKE_R) continue;
+    if (B.ch !== 'tortle') { if (!(B.wake[i] > R.t)) B.wake[i] = R.t + 2.2; continue; }
+    if (R.t < B.calm) continue;
+    B.wake[i] = R.t + 2.2;
+    return bimOops(`Quack! You woke a duckling. Back to the gate: ${sneakKey()} to tiptoe past them.`);
+  }
+  if (!B.ch || !R.playing || R.dialog) return;
+  const z = ZONES.find(q => q.name === BIM[B.ch].zone);
+  if (!hitRect(S.x, S.y, 40, z)) return bimQuit(`You left the ${z.name}, so the ${BIM[B.ch].title} is over. Talk to ${friendAt(B.ch).name} to try again.`);
+  if (B.ch === 'hoot') {
+    const o = owlPhase(), h = friendAt('hoot');
+    if (dist(S.x, S.y, h.x, h.y) < 80) return bimWin('hoot');
+    // a moment to stop once she's looking, and sneaking in tall grass hides you
+    if (o.ph === 'look' && o.since > 0.3 && R.moving && !hidden() && hootSees(S.x, S.y) && R.t > B.calm) bimOops('Hoot saw you move! Back to the start line. Freeze when she turns around, or sneak in the tall grass.');
+  } else if (B.ch === 'tortle') {
+    if (dist(S.x, S.y, P.basket.x, P.basket.y) < 70) bimWin('tortle');
+  } else if (B.ch === 'splash') {
+    if (R.t > B.calm && P.sprinklers.some(s => sprayHits(s, S.x, S.y))) bimOops('Splash! You got soaked. Back to the gate. Watch for the dribble: it comes just before the spray.');
+    else if (dist(S.x, S.y, P.bell.x, P.bell.y) < 60) bimWin('splash');
+  } else if (B.ch === 'pip') {
+    B.t += dt;
+    const h = P.hoops[B.n];
+    if (h && dist(S.x, S.y, h[0], h[1]) < 48 && ++B.n >= P.hoops.length) return bimWin('pip');
+    if (B.t > RACE_SECS) bimQuit(`Out of time! ${B.n >= P.hoops.length - 1 ? 'So close: you just needed to get back to Pip.' : `You got through ${B.n} of ${P.hoops.length - 1} hoops.`} Talk to Pip to race again.`);
+  }
+}
+function bimbleTargets(list) {
+  if (!onBimble()) return;
+  list.push({ x: P.board.x, y: P.board.y, r: 60, label: 'Read the badge board', go: () => toast(BIM_TEACH.map(id => `${BIM[id].badge}: ${S.bimble[id] ? 'won!' : 'not yet'}`).join('. ') + '.', 5) });
+}
+
+// ---- talking: Bumble, and the five teachers ----
+const BIM_LESSON = {
+  hoot: () => 'Hoo-hoo! I\'m Hoot, and I LOVE playing statues. I count with my back to you while you creep up on me. When I turn around, FREEZE! If I see you move in my light, back to the start line you go. ' +
+    `My secret: tall grass. Sneak inside it (${sneakKey()}) and nobody can see you, not even me. Aliens and Zap-bots look one way at a time too, so always watch where they're looking!`,
+  tortle: () => 'Shh, not so loud! I\'m Tortle, and these are my ducklings, having their nap. Big bear feet go thump, thump, thump, ' +
+    `but when you sneak (${sneakKey()}) you're as quiet as a feather. The littlest one, Dot, has kicked off her blanket in her basket at the far end. ` +
+    'Can you tiptoe all the way there and tuck her in, without waking anyone? The Zap-bots on Klank hear footsteps too, so this is good practice.',
+  splash: () => 'Ribbit! I\'m Splash. The sprinklers in my garden go on and off, on and off. Can you get from the gate to the golden bell at the top without getting wet? ' +
+    'Watch closely: a sprinkler dribbles just before it sprays. Wait for a gap, then dash! The laser beams on Klank blink just like this.',
+  waddles: () => `Hello there! I'm Waddles. Shall I teach you to fish? ${S.owned.rod ? 'Bring your own rod.' : 'You can borrow my spare rod.'} ` +
+    `Walk to the end of the dock and ${grabKey()} to cast. Then wait... wait... When the bobber flashes green, ${grabKey()} again, quick! ` +
+    'Too soon and the fish swims off, too slow and it gets away. Catch 3 fish for my chicks\' supper!',
+  pip: () => `Hi hi hi! I'm Pip, the fastest bunny on Bimble! Race me! Run through my flower hoops in order, then back here, all in ${RACE_SECS} seconds. ` +
+    'The next hoop glows, and an arrow points the way. Run straight from hoop to hoop. Hover boots from Zip make you super speedy!',
+};
+const BIM_AGAIN = {
+  hoot: () => 'Hoo-hoo! Another game of statues?',
+  tortle: () => 'Dot is fast asleep, all tucked in. Thank you! Would you like to tiptoe through again?',
+  splash: () => 'Ribbit! The sprinklers are ready when you are.',
+  waddles: () => 'Hello again! My chicks loved those fish. Fancy another lesson?',
+  pip: () => `Your best time is ${swTime(S.bimble.raceBest || 0)}. Can you beat it?`,
+};
+const BIM_TIP = {
+  hoot: 'Watch my feathers! They ruffle just before I turn around. That\'s your moment to stop. And I can only see where my light shines...',
+  tortle: 'The dotted circles around the ducklings show how far they can hear you. Quiet paws from Bix, on Frozzle, let you sneak almost as fast as you walk.',
+  splash: 'Some rows have two sprinklers, one on each side. If one side is spraying, try the other side!',
+  waddles: 'Some fish only bite at night. On Zibbo, the Comet Carp only comes up after dark!',
+  pip: 'Don\'t go round the hoops: cut straight through them. And if you have hover boots, you\'ll fly!',
+};
+const BIM_WHERE = {
+  hoot: 'Hoot the owl plays statues at the top of Hoot\'s Field, to the west.',
+  tortle: 'Tortle the tortoise looks after the ducklings at the Duckling Nursery gate, to the north-west.',
+  splash: 'Splash the frog sits by the gate of the Sprinkler Garden, to the north.',
+  waddles: 'Waddles the penguin fishes from the dock on the Lily Pond, to the east.',
+  pip: 'Pip the bunny races in the Bunny Hills, to the north-east.',
+};
+function bimbleDialog(id, extra) {
+  if (id === 'bumble') return bumbleDialog(extra);
+  const T = BIM[id], done = S.bimble[id];
+  const opts = B.ch === id
+    ? [{ label: `Stop the ${T.title}`, fn: () => { closeDialog(); bimQuit(`You stopped the ${T.title}.`); } }]
+    : [{ label: `${done ? 'Play' : 'Start'} the ${T.title}`, sub: done ? 'Just for fun' : `Win the ${T.badge} and ${BIM_REWARD} star-bits`, buy: true, fn: () => bimStart(id) }];
+  opts.push({ label: 'Teach me again', fn: () => renderDialog(BIM_LESSON[id]()) }, { label: 'Any tips?', fn: () => renderDialog(BIM_TIP[id]) });
+  say(extra || (B.ch === id ? 'You can do it! Keep going.' : done ? BIM_AGAIN[id]() : BIM_LESSON[id]()), opts);
+}
+function bumbleDialog(extra) {
+  const n = badges(), prize = n === BIM_TEACH.length && !S.bimble.crown, next = BIM_TEACH.find(k => !S.bimble[k]);
+  const opts = [];
+  if (prize) opts.push({ label: 'Take your prize', sub: 'For winning all five badges', buy: true, fn: bimPrize });
+  opts.push({ label: 'Where is everyone?', fn: () => renderDialog(BIM_TEACH.map(k => BIM_WHERE[k] + (S.bimble[k] ? ' (Badge won!)' : '')).join(' ')) });
+  opts.push({ label: 'Why are there no Zap-bots here?', fn: () => renderDialog('The Overbot never found Bimble! We\'re too small and too far away. So we spend our days teaching each other tricks and having picnics. Bzzz!') });
+  const text = S.talked.bumble === 1 && !n
+    ? 'Bzzz! Welcome to Bimble! I\'m Bumble. There are no Zap-bots here, ever: just friends who love to teach. Five of my friends each have a lesson and a challenge for you. ' +
+      `Pass a challenge to win a badge and ${BIM_REWARD} star-bits. Win all five badges and I'll give you something very special! ${BIM_WHERE.hoot}`
+    : prize ? 'Bzzz bzzz! All five badges! You\'re a Bimble champion! I have something for you.'
+    : S.bimble.crown ? 'Bzzz! Hello again, champion! Every friend on Bimble is still talking about you.'
+    : `You have ${n} of 5 badges. ${BIM_WHERE[next]}`;
+  say(extra || text, opts);
+}
+function bimPrize() {
+  if (S.bimble.crown) return;
+  S.bimble = { ...S.bimble, crown: true }; S.costumes = { ...S.costumes, crown: true }; S.coins += BIM_PRIZE;
+  save(); closeDialog();
+  showCard('Bimble champion!', 'Bumble buzzes three happy loops around your head, and every friend on Bimble cheers. Then Bumble hands you a crown woven from Bimble flowers: the Flower crown! ' +
+    `Put it on from the Menu, under Costume. And here are ${BIM_PRIZE} star-bits too. Come back and play any time!`, 'Thank you!');
+}
+
+// ---- drawing ----
+// on the ground: Hoot's start line and where she's looking, how far the ducklings hear, and the sprinkler water
+function bimbleGround() {
+  if (!onBimble()) return;
+  const L = P.startLine;
+  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 6; ctx.setLineDash([22, 14]);
+  ctx.beginPath(); ctx.moveTo(L.x0, L.y); ctx.lineTo(L.x1, L.y); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(40,90,60,.55)'; ctx.font = '400 26px "Lilita One", Nunito, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('START', (L.x0 + L.x1) / 2, L.y + 40);
+  if (B.ch === 'hoot') {
+    const o = owlPhase(), h = friendAt('hoot');
+    if (o.ph !== 'count') {
+      ctx.fillStyle = o.ph === 'look' ? 'rgba(255,236,140,.22)' : `rgba(255,236,140,${Math.sin(R.t * 20) > 0 ? 0.14 : 0.04})`;
+      ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.arc(h.x, h.y, 1060, Math.PI / 2 - HOOT_CONE, Math.PI / 2 + HOOT_CONE); ctx.closePath(); ctx.fill();
+    }
+  }
+  if (B.ch === 'tortle') {
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 3; ctx.setLineDash([10, 10]);
+    for (const [x, y] of P.ducklings) if (visible(x, y, WAKE_R)) { ctx.beginPath(); ctx.arc(x, y - 8, WAKE_R, 0, 7); ctx.stroke(); }
+    ctx.setLineDash([]);
+  }
+  for (const s of P.sprinklers) {
+    if (!visible((s.x0 + s.x1) / 2, s.y, 400)) continue;
+    const len = s.x1 - s.x0;
+    if (sprayOn(s)) {
+      ctx.fillStyle = 'rgba(150,215,255,.6)'; rrect(ctx, s.x0, s.y - 26, len, 52, 22); ctx.fill();
+      ctx.fillStyle = 'rgba(235,250,255,.9)';
+      for (let i = 0; i < 28; i++) {   // droplets arcing out from both ends
+        const k = (R.t * 1.5 + i / 28) % 1, x = i % 2 ? s.x0 + k * len : s.x1 - k * len;
+        ctx.beginPath(); ctx.arc(x, s.y - Math.sin(k * Math.PI) * 32 + (i * 7 % 5 - 2) * 5, 2.6, 0, 7); ctx.fill();
+      }
+    } else {
+      ctx.strokeStyle = 'rgba(60,130,190,.35)'; ctx.lineWidth = 2.5; ctx.setLineDash([8, 10]);   // a dotted line: where the water lands
+      rrect(ctx, s.x0, s.y - 26, len, 52, 22); ctx.stroke(); ctx.setLineDash([]);
+      if (spraySoon(s)) {
+        ctx.fillStyle = 'rgba(120,200,255,.8)';
+        for (const [ex, d] of [[s.x0, 1], [s.x1, -1]]) for (let i = 0; i < 3; i++) {
+          const k = (R.t * 3 + i / 3) % 1;
+          ctx.beginPath(); ctx.arc(ex + d * (8 + k * 20), s.y - 12 + k * 16, 2.6, 0, 7); ctx.fill();
+        }
+      }
+    }
+    for (const ex of [s.x0, s.x1]) {   // the sprinkler heads
+      ctx.fillStyle = '#8a8f99'; ctx.fillRect(ex - 3, s.y - 12, 6, 14);
+      ctx.fillStyle = sprayOn(s) ? '#7fd6ff' : '#4a7fa8'; ctx.beginPath(); ctx.arc(ex, s.y - 13, 5, 0, 7); ctx.fill();
+    }
+  }
+}
+// things that stand up: ducklings, Dot's basket, the sign, the bell, the hoops and the badge board
+function bimbleAdd(add) {
+  if (!onBimble()) return;
+  P.ducklings.forEach((d, i) => add(d[1], d[0], () => drawDuckling(d, i)));
+  add(P.basket.y, P.basket.x, drawBasket);
+  add(P.sign.y, P.sign.x, drawNurserySign);
+  add(P.bell.y, P.bell.x, drawBell);
+  P.hoops.forEach((h, i) => add(h[1], h[0], () => drawHoop(h, i)));
+  add(P.board.y, P.board.x, drawBoard);
+}
+function bimbleGlows(glows) {
+  if (!onBimble()) return;
+  glows.push([P.bell.x, P.bell.y - 60, 90, 'rgba(255,227,107,.45)'], [P.board.x, P.board.y - 70, 70, 'rgba(255,240,200,.35)']);
+  const h = B.ch === 'pip' && P.hoops[B.n];
+  if (h) glows.push([h[0], h[1] - 44, 90, 'rgba(255,227,107,.55)']);
+}
+function bubble(text, x, y) {   // a little speech bubble
+  ctx.font = '800 13px Nunito, sans-serif'; ctx.textAlign = 'center';
+  const w = ctx.measureText(text).width + 16;
+  ctx.fillStyle = '#fff'; rrect(ctx, x - w / 2, y - 14, w, 22, 11); ctx.fill();
+  ctx.fillStyle = '#1a1a2e'; ctx.fillText(text, x, y + 2);
+}
+function drawDuckling([x, y], i) {
+  const awake = B.wake[i] > R.t, hop = awake ? Math.abs(Math.sin(R.t * 14)) * 4 : 0;
+  shadow(x, y, 18, 6);
+  ctx.fillStyle = '#b98a5e'; ctx.beginPath(); ctx.ellipse(x, y - 4, 20, 9, 0, 0, 7); ctx.fill();   // the nest
+  ctx.fillStyle = '#d9b486'; ctx.beginPath(); ctx.ellipse(x, y - 7, 15, 6, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffe36b'; ctx.beginPath(); ctx.ellipse(x, y - 13 - hop, 10, 8, 0, 0, 7); ctx.fill();
+  const hx = x + (awake ? 7 : 6), hy = awake ? y - 24 - hop : y - 15;   // asleep: head tucked down
+  ctx.beginPath(); ctx.arc(hx, hy, 6, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ff9a3d'; ctx.beginPath(); ctx.ellipse(hx + 6, hy + 1, 3.5, 2, 0, 0, 7); ctx.fill();
+  if (awake) {
+    ctx.fillStyle = '#1a1a2e'; ctx.beginPath(); ctx.arc(hx + 2, hy - 1.5, 1.6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f5cf3a'; ctx.beginPath(); ctx.ellipse(x - 8, y - 15 - hop, 6, 3, Math.sin(R.t * 24) * 0.8, 0, 7); ctx.fill();
+    bubble('Quack!', x, y - 48);
+  } else {
+    ctx.strokeStyle = '#1a1a2e'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(hx + 2, hy - 1, 1.6, 0.2, Math.PI - 0.2); ctx.stroke();
+    const k = (R.t * 0.5 + i * 0.37) % 1;
+    ctx.fillStyle = `rgba(60,80,130,${1 - k})`; ctx.font = `800 ${10 + k * 6}px Nunito, sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText('z', x + 10 + k * 8, y - 26 - k * 18);
+  }
+}
+// Dot, the littlest duckling, in her basket at the far end of the nursery
+function drawBasket() {
+  const { x, y } = P.basket, tucked = S.bimble.tortle && B.ch !== 'tortle';
+  shadow(x, y, 26, 7);
+  ctx.fillStyle = '#c98a4a'; rrect(ctx, x - 24, y - 22, 48, 22, 8); ctx.fill();
+  ctx.strokeStyle = '#a86a32'; ctx.lineWidth = 2;
+  for (let i = -16; i <= 16; i += 8) { ctx.beginPath(); ctx.moveTo(x + i, y - 20); ctx.lineTo(x + i, y - 2); ctx.stroke(); }
+  ctx.fillStyle = '#ffe36b'; ctx.beginPath(); ctx.arc(x - 4, y - 26, 7, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ff9a3d'; ctx.beginPath(); ctx.ellipse(x + 3, y - 25, 3.5, 2, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#1a1a2e'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x - 3, y - 27, 1.6, 0.2, Math.PI - 0.2); ctx.stroke();
+  ctx.fillStyle = '#ff8fa3';   // the blanket: kicked off, or tucked right up
+  if (tucked) { rrect(ctx, x - 22, y - 24, 44, 10, 5); ctx.fill(); }
+  else { ctx.beginPath(); ctx.ellipse(x + 30, y - 4, 14, 6, 0.3, 0, 7); ctx.fill(); }
+  ctx.fillStyle = 'rgba(40,90,60,.6)'; ctx.font = '800 13px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Dot', x, y + 18);
+}
+function drawNurserySign() {
+  const { x, y } = P.sign;
+  ctx.fillStyle = '#9a6b45'; ctx.fillRect(x - 3, y - 40, 6, 40);
+  ctx.fillStyle = '#e9c48f'; rrect(ctx, x - 56, y - 70, 112, 34, 8); ctx.fill();
+  ctx.fillStyle = '#5a3a2a'; ctx.font = '800 12px Nunito, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Shh! Ducklings', x, y - 56); ctx.fillText('napping', x, y - 42);
+}
+function drawBell() {
+  const { x, y } = P.bell, k = R.t - B.ding, swing = k < 2 ? Math.sin(k * 16) * 0.5 * (1 - k / 2) : 0;
+  shadow(x, y, 26, 7);
+  ctx.fillStyle = '#b98a5e'; ctx.fillRect(x - 25, y - 64, 6, 64); ctx.fillRect(x + 19, y - 64, 6, 64);
+  ctx.fillStyle = '#9a6b45'; rrect(ctx, x - 30, y - 70, 60, 9, 4); ctx.fill();
+  ctx.save(); ctx.translate(x, y - 62); ctx.rotate(swing);
+  ctx.fillStyle = '#ffd34a'; ctx.beginPath(); ctx.moveTo(-13, 26); ctx.quadraticCurveTo(-13, 3, 0, 3); ctx.quadraticCurveTo(13, 3, 13, 26); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e0a92a'; ctx.beginPath(); ctx.arc(0, 28, 4, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(-5, 12, 2.5, 6, 0.2, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function drawHoop([x, y], i) {
+  const racing = B.ch === 'pip', next = racing && i === B.n, last = i === P.hoops.length - 1;
+  ctx.globalAlpha = racing && i < B.n ? 0.35 : 1;
+  shadow(x, y, 30, 7);
+  ctx.fillStyle = '#b98a5e'; ctx.fillRect(x - 33, y - 40, 5, 40); ctx.fillRect(x + 28, y - 40, 5, 40);
+  const cy = y - 46 + (next ? Math.sin(R.t * 4) * 3 : 0);
+  ctx.strokeStyle = next ? '#ffe36b' : last ? '#ff8fb8' : '#6cc46f'; ctx.lineWidth = next ? 7 : 5;
+  ctx.beginPath(); ctx.arc(x, cy, 30, 0, 7); ctx.stroke();
+  for (let j = 0; j < 8; j++) {   // flowers all the way round
+    const a = j * Math.PI / 4 + 0.3;
+    ctx.fillStyle = ['#ff8fa3', '#fff', '#b49bff', '#ffe36b'][(j + i) % 4]; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 30, cy + Math.sin(a) * 30, 4.5, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = next ? '#fff7ea' : 'rgba(40,90,60,.7)'; ctx.font = `800 ${last ? 13 : 16}px Nunito, sans-serif`; ctx.textAlign = 'center';
+  ctx.fillText(last ? 'Finish' : String(i + 1), x, cy + 5);
+  ctx.globalAlpha = 1;
+}
+function drawBoard() {
+  const { x, y } = P.board;
+  shadow(x, y, 40, 8);
+  ctx.fillStyle = '#9a6b45'; ctx.fillRect(x - 4, y - 50, 8, 50);
+  ctx.fillStyle = '#c99a6b'; rrect(ctx, x - 64, y - 96, 128, 52, 10); ctx.fill();
+  ctx.fillStyle = '#fff7ea'; ctx.font = '800 12px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Badges', x, y - 80);
+  BIM_TEACH.forEach((id, i) => {
+    const bx = x - 48 + i * 24, by = y - 61, got = S.bimble[id];
+    ctx.fillStyle = got ? BIM[id].col : 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.arc(bx, by, 9, 0, 7); ctx.fill();
+    if (got) starShape(ctx, bx, by, 5, '#fff7ea', 'rgba(0,0,0,0)');
+  });
+}
+// at the top during a challenge: what to do right now. In the race, an arrow points to the next hoop
+function drawBimbleHud() {
+  if (!onBimble() || !B.ch || !R.playing) return;
+  ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+  let text = '', col = '#fff7ea';
+  if (B.ch === 'hoot') {
+    const o = owlPhase();
+    text = o.ph === 'count' ? `Hoot is counting... ${Math.floor(o.since) + 1}! Go!` : o.ph === 'turn' ? 'Hoot is turning around!' : 'FREEZE!';
+    col = o.ph === 'count' ? '#d8f26a' : o.ph === 'turn' ? '#ffb0b0' : '#ffd34a';
+  } else if (B.ch === 'tortle') {
+    text = R.sneak ? 'Sneaking: quiet as a feather' : R.moving ? `Thump, thump! ${sneakKey()[0].toUpperCase() + sneakKey().slice(1)} to sneak` : 'Shh... tiptoe to Dot';
+    col = R.sneak ? '#d8f26a' : R.moving ? '#ffb0b0' : col;
+  } else if (B.ch === 'splash') text = 'Get to the golden bell, and stay dry!';
+  else if (B.ch === 'waddles') text = `Fish caught: ${B.n} of ${FISH_GOAL}`;
+  else if (B.ch === 'pip') {
+    const left = Math.max(0, Math.ceil(RACE_SECS - B.t));
+    text = `${B.n >= P.hoops.length - 1 ? 'Back to Pip!' : `Hoop ${B.n + 1} of ${P.hoops.length - 1}`}   ${left}s`;
+    if (left <= 10) col = '#ffd34a';
+  }
+  ctx.font = `400 ${cam.w < 500 ? 18 : 22}px "Lilita One", Nunito, sans-serif`; ctx.textAlign = 'center';
+  const tw = ctx.measureText(text).width + 36;
+  const top = Math.max(14, $('gadgets').getBoundingClientRect().bottom - cv.getBoundingClientRect().top + 8);   // below the gadget buttons
+  ctx.fillStyle = 'rgba(30,70,50,.82)'; rrect(ctx, cam.w / 2 - tw / 2, top, tw, 40, 20); ctx.fill();
+  ctx.fillStyle = col; ctx.fillText(text, cam.w / 2, top + 28);
+  const h = B.ch === 'pip' && P.hoops[B.n];
+  if (h && dist(S.x, S.y, h[0], h[1]) > 150) {
+    const a = Math.atan2(h[1] - S.y, h[0] - S.x), sx = (S.x - cam.x) * cam.z + Math.cos(a) * 64, sy = (S.y - 30 - cam.y) * cam.z + Math.sin(a) * 64;
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(a);
+    ctx.fillStyle = '#ffe36b'; ctx.strokeStyle = 'rgba(30,70,50,.85)'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-9, -12); ctx.lineTo(-3, 0); ctx.lineTo(-9, 12); ctx.closePath(); ctx.stroke(); ctx.fill();
+    ctx.restore();
+  }
 }
 
 // Planet Klank: the robot planet, where every Zap-bot is built. The third and hardest world.
@@ -4949,7 +5600,7 @@ function render() {
   ctx.fillStyle = P.look.void; ctx.fillRect(0, 0, cam.w, cam.h);
   ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, -cam.x * cam.z * cam.dpr, -cam.y * cam.z * cam.dpr);
 
-  drawGround(); drawBelts(); drawWater(); drawGrass(); drawFence(); drawWalls();
+  drawGround(); drawBelts(); drawWater(); drawGrass(); drawFence(); drawWalls(); bimbleGround();
   R.picnics.forEach(p => visible(p.x, p.y) && drawPicnic(p));
   ctx.font = '400 30px "Lilita One", Nunito, sans-serif'; ctx.textAlign = 'center';
   ZONES.forEach(z => { ctx.fillStyle = z.ink || P.look.label; ctx.fillText(z.name, z.x + z.w / 2, z.ly || z.y + 46); });
@@ -4974,6 +5625,7 @@ function render() {
   portalAdd(add);
   portal2Add(add);
   klankAdd(add);   // Klank's lasers, cameras and the Overbot
+  bimbleAdd(add);  // Bimble's ducklings, bell, hoops and badge board
   if (R.decoy) add(R.decoy.y, R.decoy.x, () => drawDecoy(R.decoy));
   FRIENDS.forEach(f => add(f.y, f.x, () => { shadow(f.x, f.y, 18, 6); drawFriend(ctx, f.id, f.x, f.y); }));
   R.bots.forEach(b => add(b.y + 1, b.x, () => drawBot(b)));
@@ -4998,7 +5650,7 @@ function render() {
     R.crystals.forEach(c => R.t >= c.back && glows.push([c.x, c.y - 20, 70, L.crystalGlow]));
     R.picnics.forEach(p => glows.push([p.x, p.y, 90, 'rgba(255,200,120,.35)']));
     R.stalls.forEach(s => glows.push([s.x, s.y - 30, 110, 'rgba(255,200,120,.4)']));
-    HOUSES.forEach(h => glows.push([h.x + h.w / 2, h.y + h.h / 2, 100, 'rgba(255,230,150,.35)']));
+    HOUSES.forEach(h => h.kind !== 'hedge' && glows.push([h.x + h.w / 2, h.y + h.h / 2, 100, 'rgba(255,230,150,.35)']));
     for (const r of GOO) {   // a glow every so often along the river
       if (r.h > r.w) for (let y = 60; y < r.h; y += 180) glows.push([r.x + r.w / 2, r.y + y, 110, L.riverGlow]);
       else if (P.id) for (let x = 60; x < r.w; x += 180) glows.push([r.x + x, r.y + r.h / 2, 100, L.riverGlow]);
@@ -5014,6 +5666,7 @@ function render() {
     portalGlows(glows);
     portal2Glows(glows);
     klankGlows(glows);
+    bimbleGlows(glows);
     R.bots.forEach(b => glows.push([b.x, b.y - 30, 60, b.mode === 'chase' ? 'rgba(255,80,80,.5)' : 'rgba(255,230,90,.45)']));
     spots.forEach(k => glows.push([PARTS[k].x, PARTS[k].y - 20, 90, 'rgba(216,242,106,.5)']));
   }
@@ -5038,6 +5691,7 @@ function render() {
   }
   if (R.playing) { tutArrow(); netEdgeMarkers(); }
   drawLockdown();
+  drawBimbleHud();
   if (R.caughtFlash > 0) { ctx.fillStyle = `rgba(255,255,255,${R.caughtFlash / 1.2})`; ctx.fillRect(0, 0, cam.w, cam.h); }
 }
 
@@ -5047,7 +5701,7 @@ function hud() {
   const p = (S.time % DAY_LEN) / DAY_LEN;
   const time = p < 0.55 ? 'Day' : p < 0.62 ? 'Dusk' : p < 0.94 ? 'Night' : 'Dawn';
   const ks = partsOn(P.id), parts = ks.filter(k => S.parts[k] === 'fixed').length;
-  const goal = onKlank() ? klankStatus() : `${parts}/${ks.length}`;   // Klank has a mission instead of things to find
+  const goal = onKlank() ? klankStatus() : onBimble() ? bimbleStatus() : `${parts}/${ks.length}`;   // Klank has a mission, Bimble has badges
   // chips for the gadgets you switch on yourself
   const gad = GADGETS.filter(g => S.owned[g.id] && g.key).map(g => {
     if (g.id === 'disguise') return `<span class="gad${disguised() ? ' on' : ''}">Disguise ${disguised() ? 'on' : R.t < R.disguiseBlownUntil ? 'fixing' : 'off'} (Q)</span>`;
@@ -5065,9 +5719,9 @@ function hud() {
   $('sCoins').textContent = S.coins;
   $('sPouch').textContent = `${pouchUsed()}/${capacity()}`;
   $('sParts').textContent = goal;
-  $('sParts').dataset.label = ['Ship parts', 'Lantern shards', 'Mission'][P.id];
-  $('sParts').dataset.short = [' parts', ' shards', ''][P.id];
-  $('sParts').title = ['Ship parts', 'Star Lantern shards', 'Your mission: switch off the Overbot'][P.id];
+  $('sParts').dataset.label = ['Ship parts', 'Lantern shards', 'Mission', 'Badges'][P.id];
+  $('sParts').dataset.short = [' parts', ' shards', '', ' badges'][P.id];
+  $('sParts').title = ['Ship parts', 'Star Lantern shards', 'Your mission: switch off the Overbot', 'Bimble badges'][P.id];
   $('sTime').textContent = time;
   $('gadgets').innerHTML = gad;
   $('tDis').hidden = !S.owned.disguise; $('tCloak').hidden = !S.owned.cloak; $('tDecoy').hidden = !S.owned.decoy; $('tTaser').hidden = !S.owned.taser;
@@ -5101,6 +5755,8 @@ function play() {
   else if (S.won && !S.seen3 && P.id !== 2) toast('Your ship\'s radio is picking up a call for help from planet Klank!', 5);
   if (P.id === 2 && !S.talked.sprocket) toast('Find Sprocket, the little cleaning robot, just north of your ship.', 5);
   else if (P.id === 2 && klankDone() && !S.stars[2]) toast('Sprocket has a present for you, just north of your ship.', 5);
+  if (onBimble() && !S.talked.bumble) toast('Say hello to Bumble the bee, just east of your ship.', 5);
+  else if (onBimble() && badges() === BIM_TEACH.length && !S.bimble.crown) toast('Bumble has a prize for you, just east of your ship!', 5);
 }
 // title card buttons: a new player picks tutorial or not; a returning player can continue or replay it
 let newPlayer = true;
