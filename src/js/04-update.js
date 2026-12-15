@@ -231,6 +231,7 @@ function targets() {
   R.walkers.forEach(w => { if (w.carries && S.parts[w.carries] === 'lost') list.push({ x: w.x, y: w.y, r: 50, label: 'Swipe ' + PARTS[w.carries].name, go: () => findPart(w.carries) }); });
   list.push({ x: FISH_SPOT.x, y: FISH_SPOT.y, r: 60, label: 'Fish', go: fish });
   portalTargets(list);  // Portal star 1 and its portal in the Glowshroom Ring
+  portal2Targets(list); // Portal star 2 and its portal in the Rust Ruins
   coreTargets(list);    // the Overbot's console on Klank
   tradeTargets(list);   // other players' bears, to trade with
   return list;

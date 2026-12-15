@@ -196,7 +196,8 @@ function giveShards() {
 
 function hint() {
   const o = S.owned, p = S.parts;
-  if (S.klank.done) return 'You switched off the Overbot on Klank! You\'re the sneakiest bear in the galaxy, little one.';
+  if (S.klank.done && !(S.starway[2] && S.starway[2].done)) return 'You switched off the Overbot on Klank! Sprocket says the Overbot was hiding a Portal star. I wonder where its portal goes?';
+  if (S.klank.done) return 'You switched off the Overbot on Klank and reached the Sky Forge! You\'re the sneakiest bear in the galaxy, little one.';
   if (S.won) return 'You lit the Star Lantern on Frozzle! Now there\'s a call for help from planet Klank, where the Zap-bots are built. It\'s the hardest planet of all: take every gadget you can get, especially hover boots.';
   if (S.shipFixed) return 'Your ship is fixed! Climb in and fly to the icy planet Frozzle, where someone needs help. Its guards are much tougher, so hover boots and cloak fur from Zip will help a lot.';
   if (partsOn(0).some(k => p[k] === 'found')) return 'You have a ship part! Take it to Tik at your ship, just over there.';

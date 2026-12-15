@@ -139,7 +139,8 @@ function klankWin() {
   showCard('You beat Klank!', 'You dive into your ship just as the sirens stop. Deep in the Bolt Works, the Overbot yawns, beeps once and falls fast asleep. ' +
     'No more Zap-bots will be built here: tomorrow the factory starts making ice-cream machines instead. ' +
     (first ? 'Sprocket sends you 400 star-bits to say thank you. ' : '') +
-    'The lasers and cameras on Klank are switched off for you now. You are the sneakiest bear in the galaxy!', 'Hooray!');
+    'The lasers and cameras on Klank are switched off for you now. You are the sneakiest bear in the galaxy! ' +
+    (S.stars[2] ? '' : 'Go and see Sprocket: there\'s a present waiting for you.'), 'Hooray!');
 }
 function klankTick(dt) {
   if (!onKlank()) return;
@@ -157,14 +158,15 @@ function klankStatus() {
 function sprocketDialog(extra) {
   const total = S.pouch.reduce((s, k) => s + ITEMS[k].value, 0);
   const first = S.talked.sprocket === 1 && !klankDone();
-  const text = klankDone() ? 'Squeak! You did it! The Overbot is snoring and the Bolt Works is quiet. I still buy snacks and gold bolts, if you have any.'
+  const text = klankDone() ? sprocketStarText()
     : first ? 'Psst! Down here! I\'m Sprocket. I used to sweep the floors in the Bolt Works, where the Overbot builds every Zap-bot in the galaxy. ' +
       'Will you help me switch it off? There\'s nothing to find: you have to sneak into its Core, hack it, and get out alive. ' + klankHint(0)
     : S.pouch.length ? `Ooh, ${ITEMS[S.pouch[0]].name.toLowerCase()}! I\'ll swap you ${total} star-bits for everything in your pouch.`
     : klankHint(K.hintN);
   say(extra || text, [
+    ...(klankDone() && !S.stars[2] ? [{ label: 'Take Portal star 2', sub: 'Sprocket found it inside the Overbot', buy: true, fn: takeStar2 }] : []),
     { label: S.pouch.length ? `Sell everything (${S.pouch.length} things)` : 'Nothing to sell yet', price: total ? total + ' bits' : '', off: !S.pouch.length, buy: !!S.pouch.length, fn: sell },
-    { label: 'How do I switch off the Overbot?', fn: () => renderDialog(klankHint(K.hintN++)) },
+    { label: klankDone() ? 'Where does Portal star 2 go?' : 'How do I switch off the Overbot?', fn: () => renderDialog(klankHint(K.hintN++)) },
     { label: 'Any tips?', fn: () => renderDialog(TIPS3[(S.talked.sprocket + R.t | 0) % TIPS3.length]) },
     { label: 'Who is the Overbot?', fn: () => renderDialog('The Overbot is a giant computer with one big red eye. It builds Zap-bots and sends them to every planet to guard the snacks. It never sleeps, it never blinks, and it HATES bears. Squeak!') },
   ]);
@@ -172,7 +174,7 @@ function sprocketDialog(extra) {
 // what to do next. Once you're ready, asking again goes through the plan: get in, hack, get out
 function klankHint(n) {
   const o = S.owned;
-  if (klankDone()) return 'The Overbot is asleep. Thank you, bear!';
+  if (klankDone()) return sprocketStarText();
   if (K.escape) return 'RUN! Back to your ship, quick!';
   if (K.hack > 0) return `The hack is ${hackPct()}% done. Get back to the console in the Core and finish it. Make sure nobody is looking!`;
   if (!o.boots) return 'First, get hover boots from Zip on Zibbo. When the alarm goes off you\'ll need to outrun the Zap-bots here, and a walking bear can\'t.';

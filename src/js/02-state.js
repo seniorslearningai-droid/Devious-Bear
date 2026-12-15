@@ -29,6 +29,7 @@ function restore(data) {
   if (!FURS[S.fur]) S.fur = 0;
   if (S.offer && !ITEMS[S.offer.give]) S.offer = null;
   if (S.starway[1] && S.starway[1].done) S.costumes = { ...S.costumes, star: true };   // crossed it before costumes existed
+  if (S.starway[2] && S.starway[2].done) S.costumes = { ...S.costumes, mech: true };
   if (!S.costumes[S.costume]) S.costume = '';
 }
 function load() {

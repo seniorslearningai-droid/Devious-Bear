@@ -8,6 +8,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   keys[k] = true;
   if (SW.on) return swKey(k, e);   // on the Starway, through the portal
+  if (SF.on) return sfKey(k, e);   // in the Sky Forge, through portal 2
   if (!R.playing) return;
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (e.repeat) return;

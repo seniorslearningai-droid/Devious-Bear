@@ -20,13 +20,16 @@ function drawBear(c, x, y, opts = {}) {
   // feet
   c.fillStyle = F.feet;
   c.beginPath(); c.ellipse(-8 + step, -2, 7, 5, 0, 0, 7); c.ellipse(8 - step, -2, 7, 5, 0, 0, 7); c.fill();
+  if (p.costume === 'mech') mechBoots(c, step);
   c.translate(0, -bob);
   if (p.jet) { c.fillStyle = '#8f9bb0'; rrect(c, -22, -40, 12, 24, 4); c.fill(); }
   if (p.costume === 'star') starCape(c, p, t);
+  if (p.costume === 'mech') mechPack(c, p, t);
   // body
   c.fillStyle = F.body; c.beginPath(); c.ellipse(0, -20, 18, 18, 0, 0, 7); c.fill();
   c.fillStyle = F.belly; c.beginPath(); c.ellipse(3, -16, 10, 11, 0, 0, 7); c.fill();
   if (p.costume === 'star') starCollar(c);
+  if (p.costume === 'mech') mechArmour(c, p, t);
   // head
   c.fillStyle = F.body; c.beginPath(); c.arc(6, -44, 15, 0, 7); c.fill();
   c.beginPath(); c.arc(-4, -57, 6, 0, 7); c.arc(15, -57, 6, 0, 7); c.fill();
@@ -44,11 +47,59 @@ function drawBear(c, x, y, opts = {}) {
   } else {
     c.fillStyle = '#2a1a12'; c.beginPath(); c.arc(10, -47, 2.4, 0, 7); c.fill();
   }
+  if (p.costume === 'mech') mechHelmet(c, t);
   if (p.shielded) { // heat shield bubble over the lava
     c.fillStyle = 'rgba(170,230,255,.28)'; c.strokeStyle = 'rgba(220,245,255,.9)'; c.lineWidth = 2.5;
     c.beginPath(); c.ellipse(2, -30, 34, 40, 0, 0, 7); c.fill(); c.stroke();
   }
   c.restore();
+}
+
+// the mech suit: shiny steel armour with a glowing core, a big robot arm, thruster vents and a glass helmet
+// with an antenna. Only earned by reaching the Sky Forge through portal 2. It doesn't do anything: it just looks great.
+function mechBoots(c, step) {
+  for (const fx of [-8 + step, 8 - step]) {
+    c.fillStyle = '#6c7a96'; rrect(c, fx - 8, -9, 16, 11, 4); c.fill();
+    c.fillStyle = '#b8c4d8'; rrect(c, fx - 7, -9, 14, 4, 2); c.fill();
+    c.fillStyle = '#ffd34a'; c.fillRect(fx - 6, -3, 12, 2);
+  }
+}
+function mechPack(c, p, t) {
+  c.fillStyle = '#56627e'; rrect(c, -29, -44, 14, 30, 5); c.fill();
+  c.fillStyle = '#ffd34a'; c.fillRect(-27, -38, 10, 3);
+  c.fillStyle = '#3c4660'; rrect(c, -27, -16, 5, 6, 2); c.fill(); rrect(c, -21, -16, 5, 6, 2); c.fill();
+  const f = p.moving ? 7 + Math.sin(t * 30) * 2 : 3 + Math.sin(t * 8);   // little blue thruster flames
+  c.fillStyle = 'rgba(111,245,232,.85)';
+  for (const vx of [-24.5, -18.5]) { c.beginPath(); c.moveTo(vx - 2.5, -10); c.lineTo(vx, -10 + f); c.lineTo(vx + 2.5, -10); c.fill(); }
+}
+function mechArmour(c, p, t) {
+  c.fillStyle = '#aebbd0'; rrect(c, -13, -35, 29, 28, 10); c.fill();
+  c.strokeStyle = '#6c7a96'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = '#8d9ab3'; rrect(c, -13, -13, 29, 6, 3); c.fill();   // a belt
+  c.fillStyle = '#123f3e'; c.beginPath(); c.arc(5, -23, 6, 0, 7); c.fill();   // the core, softly glowing
+  c.fillStyle = `rgba(111,245,232,${0.7 + 0.3 * Math.sin(t * 4)})`; c.beginPath(); c.arc(5, -23, 4, 0, 7); c.fill();
+  c.fillStyle = '#ffd34a';
+  [[-9, -31], [12, -31], [-9, -16], [12, -16]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill(); });
+  // the robot arm, swinging as you walk
+  const sw = p.moving ? Math.sin(p.walk) * 0.45 : Math.sin(t * 2) * 0.06;
+  c.save(); c.translate(-2, -30); c.rotate(-0.35 + sw);
+  c.fillStyle = '#8d9ab3'; c.beginPath(); c.arc(0, 0, 7, 0, 7); c.fill();   // shoulder
+  c.fillStyle = '#6c7a96'; rrect(c, -3.5, 0, 7, 13, 3); c.fill();
+  c.translate(0, 13); c.rotate(-0.7);
+  c.fillStyle = '#56627e'; c.beginPath(); c.arc(0, 0, 4, 0, 7); c.fill();   // elbow
+  c.fillStyle = '#aebbd0'; rrect(c, -4.5, 0, 9, 12, 3); c.fill();
+  c.fillStyle = '#56627e'; c.beginPath(); c.arc(0, 14, 5.5, 0, 7); c.fill();   // fist
+  c.fillStyle = '#ffd34a'; c.fillRect(-4, 10.5, 8, 2);
+  c.restore();
+}
+function mechHelmet(c, t) {
+  c.fillStyle = '#6c7a96'; rrect(c, -10, -34, 32, 6, 3); c.fill();   // the collar
+  c.fillStyle = 'rgba(170,230,255,.25)'; c.strokeStyle = '#dff6ff'; c.lineWidth = 2.5;
+  c.beginPath(); c.arc(6, -47, 22, 0, 7); c.fill(); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3; c.lineCap = 'round';
+  c.beginPath(); c.arc(6, -47, 17, -2.7, -2.0); c.stroke();
+  c.strokeStyle = '#6c7a96'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-6, -66); c.lineTo(-11, -77); c.stroke();
+  c.fillStyle = Math.sin(t * 5) > 0 ? '#ff5c5c' : '#ffb0b0'; c.beginPath(); c.arc(-11, -78, 3.2, 0, 7); c.fill();   // a blinking light
 }
 
 // the Starway cape: midnight blue with twinkling gold stars, swishing out behind you as you walk,

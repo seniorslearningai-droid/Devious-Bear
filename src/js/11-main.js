@@ -30,6 +30,7 @@ function render() {
   add(SHIP.y + 20, SHIP.x, drawShip);
   if (P.lantern) add(P.lantern.y, P.lantern.x, drawLantern);
   portalAdd(add);
+  portal2Add(add);
   klankAdd(add);   // Klank's lasers, cameras and the Overbot
   if (R.decoy) add(R.decoy.y, R.decoy.x, () => drawDecoy(R.decoy));
   FRIENDS.forEach(f => add(f.y, f.x, () => { shadow(f.x, f.y, 18, 6); drawFriend(ctx, f.id, f.x, f.y); }));
@@ -69,6 +70,7 @@ function render() {
     }
     FRIENDS.forEach(f => glows.push([f.x, f.y - 20, 70, 'rgba(255,240,200,.3)']));
     portalGlows(glows);
+    portal2Glows(glows);
     klankGlows(glows);
     R.bots.forEach(b => glows.push([b.x, b.y - 30, 60, b.mode === 'chase' ? 'rgba(255,80,80,.5)' : 'rgba(255,230,90,.45)']));
     spots.forEach(k => glows.push([PARTS[k].x, PARTS[k].y - 20, 90, 'rgba(216,242,106,.5)']));
@@ -111,7 +113,8 @@ function hud() {
     if (g.id === 'taser') return `<span class="gad${R.t < R.taserReady ? ' wait' : ''}">Taser ${R.t < R.taserReady ? Math.ceil(R.taserReady - R.t) + 's' : 'ready'} (R)</span>`;
     if (g.id === 'decoy') return `<span class="gad${R.decoy ? ' on' : R.t < R.decoyReady ? ' wait' : ''}">Decoy ${R.decoy ? 'out' : R.t < R.decoyReady ? Math.ceil(R.decoyReady - R.t) + 's' : 'ready'} (F)</span>`;
     return '';
-  }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '') + (S.stars[1] === 'have' ? '<span class="gad on">Portal star 1</span>' : '');
+  }).join('') + (R.sneak ? '<span class="gad on">Sneaking</span>' : '') + (S.stars[1] === 'have' ? '<span class="gad on">Portal star 1</span>' : '') +
+    (S.stars[2] === 'have' ? '<span class="gad on">Portal star 2</span>' : '');
   const online = !S.online || NET.status === 'off' ? '' : NET.status === 'error' ? 'off' : netOnline() ? String(NET.others.size + 1) : '...';
   const key = [S.coins, pouchUsed(), capacity(), P.id, goal, time, gad, online].join('|');
   if (key === lastHud) return;
@@ -135,12 +138,13 @@ let last = performance.now(), saveTick = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (SW.on) swUpdate(dt);   // through the portal, on the Starway
+  else if (SF.on) sfUpdate(dt);   // through portal 2, in the Sky Forge
   else if (R.playing) {
     update(dt);
     saveTick += dt; if (saveTick > 10) { saveTick = 0; save(); }
   } else R.t += dt;
   netTick(dt);
-  if (cam.w) SW.on ? swRender() : render();
+  if (cam.w) SW.on ? swRender() : SF.on ? sfRender() : render();
   hud();
   requestAnimationFrame(frame);
 }
@@ -152,6 +156,7 @@ function play() {
   else if (P.id === 1 && S.won && !S.stars[1]) toast('Nimbo has something magical for you in Glim Camp.', 5);
   else if (S.won && !S.seen3 && P.id !== 2) toast('Your ship\'s radio is picking up a call for help from planet Klank!', 5);
   if (P.id === 2 && !S.talked.sprocket) toast('Find Sprocket, the little cleaning robot, just north of your ship.', 5);
+  else if (P.id === 2 && klankDone() && !S.stars[2]) toast('Sprocket has a present for you, just north of your ship.', 5);
 }
 // title card buttons: a new player picks tutorial or not; a returning player can continue or replay it
 let newPlayer = true;
@@ -177,7 +182,7 @@ function start(data) {
     S = Object.assign(fresh(), keep); save(); enterPlanet(0); sure = false; $('bNew').textContent = 'New game'; titleButtons(true);
   });
   $('bMenu').addEventListener('click', () => {
-    swLeave(true);
+    swLeave(true); sfLeave(true);
     if (R.dialog) closeDialog();
     chatMenu(false);
     R.playing = false; titleButtons(false); whoSetup(); $('title').hidden = false; save();

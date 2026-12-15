@@ -91,6 +91,7 @@ function lookOf() {
   return (p.dir < 0 ? 'l' : 'r') + p.fur + (p.moving ? 'm' : '') + (p.sneak ? 's' : '') + (p.disguise ? 'd' : '') +
     (p.boots ? 'b' : '') + (p.jet ? 'j' : '') + (p.flying ? 'f' : '') + (p.shielded ? 'h' : '') + (hidden() ? 'c' : '') +
     (COSTUMES.find(k => k.id === S.costume)?.flag || '') +   // the costume you're wearing
+    (P.id === 2 && S.stars[2] === 'placed' ? 'p' : '') +      // p: your portal to the Sky Forge is open, so friends can use it
     (R.playing ? '' : 'z') + 'n' +   // z: on the title screen, so the bots leave you alone. n: shares the world
     (R.tase && R.t < R.tase.until ? 'T' + R.tase.i + '.' + R.tase.n : '');   // T: you just tased bot i (n: when)
 }

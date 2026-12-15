@@ -103,14 +103,14 @@ function starShape(c, x, y, r, fill, line, sx = 1) {
   if (line) { c.strokeStyle = line; c.lineWidth = Math.max(1, r * 0.14); c.lineJoin = 'round'; c.stroke(); }
 }
 // where the star goes: a ring of golden dots on the ground
-function drawStarSpot() {
-  const { x, y } = PORTAL, a = 0.45 + Math.sin(R.t * 3) * 0.25;
+function drawStarSpot(at = PORTAL) {
+  const { x, y } = at, a = 0.45 + Math.sin(R.t * 3) * 0.25;
   ctx.fillStyle = `rgba(255,227,107,${a})`;
   for (let i = 0; i < 14; i++) { const t = i / 14 * Math.PI * 2 + R.t * 0.5; ctx.beginPath(); ctx.arc(x + Math.cos(t) * 38, y + Math.sin(t) * 13, 3, 0, 7); ctx.fill(); }
 }
-// the open portal: a stone base, a swirling ring and Portal star 1 shining on top
-function drawPortalGate() {
-  const { x, y } = PORTAL, t = R.t, cx = x, cy = y - 64;
+// the open portal: a stone base, a swirling ring and the Portal star shining on top. Portal 2's ring is orange
+function drawPortalGate(at = PORTAL, n = 1) {
+  const { x, y } = at, t = R.t, cx = x, cy = y - 64;
   shadow(x, y, 44, 12);
   ctx.fillStyle = '#4b4e78'; ctx.beginPath(); ctx.ellipse(x, y, 42, 13, 0, 0, 7); ctx.fill();
   ctx.fillStyle = '#7276a6'; ctx.beginPath(); ctx.ellipse(x, y - 5, 38, 10, 0, 0, 7); ctx.fill();
@@ -125,8 +125,8 @@ function drawPortalGate() {
     ctx.stroke();
   }
   ctx.restore();
-  ctx.lineWidth = 9; ctx.strokeStyle = '#8f7bff'; ctx.beginPath(); ctx.ellipse(cx, cy, 36, 56, 0, 0, 7); ctx.stroke();
-  ctx.lineWidth = 3; ctx.strokeStyle = '#e4dbff'; ctx.beginPath(); ctx.ellipse(cx, cy, 36, 56, 0, 0, 7); ctx.stroke();
+  ctx.lineWidth = 9; ctx.strokeStyle = n === 2 ? '#ff9b4a' : '#8f7bff'; ctx.beginPath(); ctx.ellipse(cx, cy, 36, 56, 0, 0, 7); ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = n === 2 ? '#ffe0c2' : '#e4dbff'; ctx.beginPath(); ctx.ellipse(cx, cy, 36, 56, 0, 0, 7); ctx.stroke();
   starShape(ctx, cx, cy - 60 + Math.sin(t * 2) * 2, 13, '#ffe36b', '#b8860b');
   for (let i = 0; i < 6; i++) {   // sparkles drifting around the ring
     const a = t * 1.3 + i * 1.05, r = 46 + Math.sin(t * 2 + i) * 6;

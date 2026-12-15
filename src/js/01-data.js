@@ -42,6 +42,7 @@ const FURS = [
 // costumes you can only earn, then put on from the menu. flag: how other players' games know you're wearing it
 const COSTUMES = [
   { id: 'star', name: 'Starway cape', flag: 'k', how: 'Cross the Starway through portal 1 to earn it.' },
+  { id: 'mech', name: 'Mech suit', flag: 'M', how: 'Reach the Sky Forge through portal 2 to earn it.' },
 ];
 
 // gadgets: Zip sells the first seven on Zibbo, Bix sells the last four on Frozzle. Klank has no shop

@@ -91,6 +91,7 @@ kbd{font:800 13px Nunito,sans-serif;background:var(--bar2);border:1px solid var(
 body.sw #gadgets{display:none}
 body.sw #tbtns>button{display:none}
 body.sw #tbtns>#tJump,body.sw #tbtns>#tLeave{display:block}
+body.sf #tbtns>#tChat:not([hidden]){display:block}
 body.sw #tbtns>#tJump{grid-column:span 2;min-height:78px;font-size:19px;background:var(--accent);border-color:var(--accent)}
 @media (pointer:coarse){
  #touch{display:block}
