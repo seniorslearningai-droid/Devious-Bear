@@ -6,6 +6,11 @@ addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
   if (e.target.matches && e.target.matches('input')) return;   // typing your name
   const k = e.key.toLowerCase();
+  if (R.dialog && ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+    e.preventDefault();
+    moveDialogFocus(k === 'arrowup' || k === 'arrowleft' ? -1 : 1);
+    return;
+  }
   keys[k] = true;
   if (SW.on) return swKey(k, e);   // on the Starway, through the portal
   if (SF.on) return sfKey(k, e);   // in the Sky Forge, through portal 2

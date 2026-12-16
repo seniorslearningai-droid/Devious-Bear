@@ -15,10 +15,19 @@ function openDialog(id) {
 }
 function closeDialog() { R.dialog = null; $('dlg').hidden = true; save(); }
 
+function moveDialogFocus(step) {
+  const choices = [...$('dlgOpts').querySelectorAll('button:enabled')];
+  if (!choices.length) return;
+  const current = choices.indexOf(document.activeElement);
+  const next = current < 0 ? (step > 0 ? 0 : choices.length - 1)
+    : (current + step + choices.length) % choices.length;
+  choices[next].focus();
+}
+
 function say(text, opts) {
   $('dlgText').textContent = text;
   const box = $('dlgOpts'); box.innerHTML = '';
-  [...opts, { label: 'Bye', fn: closeDialog }].forEach((o, i) => {
+  [...opts, { label: 'Bye', fn: closeDialog }].forEach(o => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'opt' + (o.buy ? ' buy' : '');
     b.disabled = !!o.off;
@@ -29,8 +38,8 @@ function say(text, opts) {
     if (o.price) { const p = document.createElement('span'); p.className = 'price'; p.textContent = o.price; b.append(p); }
     b.addEventListener('click', o.fn);
     box.append(b);
-    if (i === 0) setTimeout(() => b.focus({ preventScroll: true }), 0);
   });
+  box.querySelector("button:enabled")?.focus();
 }
 
 function renderDialog(extra) {
