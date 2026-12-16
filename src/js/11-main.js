@@ -18,7 +18,10 @@ function render() {
   // everything that stands up, drawn back to front
   const list = [];
   const add = (y, x, fn) => { if (visible(x, y)) list.push([y, fn]); };
-  R.trees.forEach(t => add(t.y, t.x, () => drawTree(t)));
+  R.trees.forEach(t => add(t.y, t.x, () => {
+    if (!mushroomWorld() || t.y <= S.y || t.y - S.y > 84 * t.s || Math.abs(t.x - S.x) > 38 * t.s + 20) return drawTree(t);
+    ctx.save(); ctx.globalAlpha *= 0.32; drawTree(t); ctx.restore();
+  }));
   R.rocks.forEach(k => add(k.y, k.x, () => drawRock(k)));
   HOUSES.forEach(h => add(h.y + h.h, h.x + h.w / 2, () => drawHouse(h)));
   R.stalls.forEach(s => { add(s.y + 22, s.x, () => drawStall(s)); add(s.alien.y, s.x, () => drawAlien(s.alien, true)); });
@@ -184,7 +187,13 @@ function titleButtons(isNew) {
 }
 function start(data) {
   const had = data && data.parts ? (restore(data), true) : load();
-  enterPlanet(S.planet); resize();
+  enterPlanet(S.planet);
+  if (!S.mushroomFix) {
+    freeFromMushrooms();
+    S.mushroomFix = true;
+    save();
+  }
+  resize();
   titleButtons(!had);
   whoSetup();
   $('bPlay').addEventListener('click', () => { whoRead(); if (newPlayer) tutStart(); play(); });

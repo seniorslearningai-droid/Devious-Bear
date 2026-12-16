@@ -16,7 +16,7 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 // seen4: been to Bimble. bimble: the badges you've won there (hoot, tortle...), crown, and raceBest
 // seen5: been to Earth. earth: { done } once every lost thing is back home
 const fresh = () => ({
-  coins: 0, owned: {}, pouch: [],
+  mushroomFix: true, coins: 0, owned: {}, pouch: [],
   parts: Object.fromEntries(Object.keys(PARTS).map(k => [k, 'lost'])),   // lost, found, fixed
   x: 470, y: 1880, time: 60, shipFixed: false, talked: {}, tut: null,
   planet: 0, seen2: false, won: false, name: '', fur: 0, online: true, offer: null, stars: {}, starway: {},
@@ -26,7 +26,7 @@ let S = fresh();
 
 // older saves only know the three ship parts, so fill in the rest
 function restore(data) {
-  S = Object.assign(fresh(), data);
+  S = Object.assign(fresh(), { mushroomFix: false }, data);
   S.parts = Object.assign(fresh().parts, data.parts);
   if (!PLANETS[S.planet]) S.planet = 0;
   if (!FURS[S.fur]) S.fur = 0;

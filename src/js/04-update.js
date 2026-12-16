@@ -12,9 +12,12 @@ const riverStops = () => P.riverNeeds && !S.owned[P.riverNeeds];
 const onBridge = (x, y) => (P.bridges || []).some(b => inRect(x, y, b));   // Earth's brook has little bridges
 const hitRect = (x, y, r, b) => x > b.x - r && x < b.x + b.w + r && y > b.y - r && y < b.y + b.h + r;
 
+// Zibbo and Frozzle grow mushrooms. Let bears walk between overlapping stems.
+const mushroomWorld = () => P.id === 0 || P.id === 1;
+
 function solid(x, y, r) {
   if (x < 30 || y < 30 || x > W - 30 || y > H - 30) return true;
-  for (const t of R.trees) if (Math.abs(t.x - x) < 80 && Math.abs(t.y - y) < 80 && dist(x, y, t.x, t.y) < t.r * 0.5 + r) return true;
+  if (!mushroomWorld()) for (const t of R.trees) if (Math.abs(t.x - x) < 80 && Math.abs(t.y - y) < 80 && dist(x, y, t.x, t.y) < t.r * 0.5 + r) return true;
   for (const k of R.rocks) if (dist(x, y, k.x, k.y) < 20 * k.s + r) return true;
   for (const h of HOUSES) if (hitRect(x, y, r, h)) return true;
   for (const f of FENCE) if (hitRect(x, y, r * 0.6, f)) return true;
@@ -25,6 +28,28 @@ function solid(x, y, r) {
   if (inLake(x, y) && !onDock(x, y)) return true;
   if (riverStops() && inGoo(x, y) && !onBridge(x, y)) return true;
   return false;
+}
+
+// Once per old save, walk out of tight clusters without crossing solid terrain.
+function freeFromMushrooms() {
+  if (!mushroomWorld()) return;
+  const nearStem = (x, y, pad) => R.trees.some(t => dist(x, y, t.x, t.y) < t.r * 0.5 + BEAR_R + pad);
+  if (!nearStem(S.x, S.y, 24)) return;
+  const clustered = R.trees.filter(t => dist(S.x, S.y, t.x, t.y) < t.r * 0.5 + BEAR_R + 24).length > 1;
+  if (!clustered && !nearStem(S.x, S.y, 0) && !solid(S.x, S.y, BEAR_R + 24)) return;
+  const directions = Array.from({ length: 16 }, (_, i) => ({
+    x: Math.cos(i * Math.PI / 8), y: Math.sin(i * Math.PI / 8),
+  }));
+  for (let step = 4; step <= 160; step += 4) {
+    for (const d of directions) {
+      if (d.blocked) continue;
+      const x = S.x + step * d.x, y = S.y + step * d.y;
+      if (solid(x, y, BEAR_R) || inGoo(x, y) || inLake(x, y)) { d.blocked = true; continue; }
+      if (nearStem(x, y, 24) || solid(x, y, BEAR_R + 12)) continue;
+      S.x = x; S.y = y;
+      return;
+    }
+  }
 }
 
 function update(dt) {
